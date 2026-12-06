@@ -3,6 +3,7 @@ import app from '../src/index';
 import { redactPii } from '../src/middleware/pii_redactor';
 import { TEMPLATE_ITEMS, TriageResponseSchema } from '../src/schemas/triage';
 import { SummaryResponseSchema } from '../src/schemas/summary';
+import { authEnv, token } from './helpers';
 
 const jsonHeaders = { 'content-type': 'application/json' };
 
@@ -18,12 +19,17 @@ function post(path: string, body: unknown) {
   );
 }
 
+async function postAuthed(path: string, body: unknown) {
+  const headers = { ...jsonHeaders, authorization: `Bearer ${await token('client-a')}` };
+  return app.request(path, { method: 'POST', headers, body: JSON.stringify(body) }, await authEnv());
+}
+
 describe('GET /v1/ai/health', () => {
   it('returns the Hono gateway envelope', async () => {
     const res = await app.request('/v1/ai/health', undefined, {});
     expect(res.status).toBe(200);
     const body = await readJson(res);
-    expect(body.provider).toBe('local');
+    expect(body.provider).toBe('mock');
     expect(body.framework).toBe('hono');
     expect(typeof body.reachable).toBe('boolean');
   });
@@ -49,12 +55,12 @@ describe('redactPii', () => {
 
 describe('POST /v1/ai/triage', () => {
   it('rejects an invalid body with 400', async () => {
-    const res = await post('/v1/ai/triage', { case_type: 'nope', answers: {} });
+    const res = await postAuthed('/v1/ai/triage', { case_type: 'nope', answers: {} });
     expect(res.status).toBe(400);
   });
 
   it('returns a schema-valid, template-filtered draft', async () => {
-    const res = await post('/v1/ai/triage', { case_type: 'bail', answers: { arrested: true } });
+    const res = await postAuthed('/v1/ai/triage', { case_type: 'bail', answers: { arrested: true } });
     expect(res.status).toBe(200);
     const body = await readJson(res);
     expect(() => TriageResponseSchema.parse(body)).not.toThrow();

@@ -1,56 +1,16 @@
 import { beforeAll, describe, expect, it } from 'vitest';
-import { exportJWK, generateKeyPair, SignJWT, type JWK } from 'jose';
+import { SignJWT } from 'jose';
 import app from '../src/index';
 import { checkAndConsume, LIMITS } from '../src/services/rate_limiter';
-
-const SUPABASE_URL = 'https://test-project.supabase.co';
-const ISSUER = `${SUPABASE_URL}/auth/v1`;
-const HOUR = 60 * 60 * 1000;
-
-class MemoryKV {
-  readonly store = new Map<string, string>();
-  async get(key: string) {
-    return this.store.get(key) ?? null;
-  }
-  async put(key: string, value: string) {
-    this.store.set(key, value);
-  }
-}
-
-class BrokenKV {
-  async get(): Promise<string | null> {
-    throw new Error('kv down');
-  }
-  async put(): Promise<void> {
-    throw new Error('kv down');
-  }
-}
+import { BrokenKV, HOUR, ISSUER, MemoryKV, SUPABASE_URL, testKeys, token } from './helpers';
 
 let signingKey: CryptoKey;
 let otherKey: CryptoKey;
 let jwks: string;
 
 beforeAll(async () => {
-  const pair = await generateKeyPair('ES256');
-  signingKey = pair.privateKey;
-  otherKey = (await generateKeyPair('ES256')).privateKey;
-  const publicJwk: JWK = { ...(await exportJWK(pair.publicKey)), kid: 'test-key', alg: 'ES256' };
-  jwks = JSON.stringify({ keys: [publicJwk] });
+  ({ signingKey, otherKey, jwks } = await testKeys());
 });
-
-function token(
-  sub: string,
-  opts: { key?: CryptoKey; exp?: string | number; aud?: string; iss?: string } = {},
-) {
-  return new SignJWT({ role: 'authenticated' })
-    .setProtectedHeader({ alg: 'ES256', kid: 'test-key' })
-    .setSubject(sub)
-    .setAudience(opts.aud ?? 'authenticated')
-    .setIssuer(opts.iss ?? ISSUER)
-    .setIssuedAt()
-    .setExpirationTime(opts.exp ?? '15m')
-    .sign(opts.key ?? signingKey);
-}
 
 function env(kv: unknown = new MemoryKV(), extra: Record<string, unknown> = {}) {
   return { SUPABASE_URL, SUPABASE_JWKS: jwks, RATE_LIMIT: kv, ...extra };

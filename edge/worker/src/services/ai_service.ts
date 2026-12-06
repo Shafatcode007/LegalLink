@@ -1,22 +1,31 @@
 import type { Bindings } from '../env';
 import {
   DISCLAIMER_TRIAGE,
-  TEMPLATE_ITEMS,
-  filterChecklist,
+  TEMPLATES,
   hasBannedPhrase,
   type CaseType,
-  type ChecklistItem,
   type TriageResponseBody,
 } from '../schemas/triage';
 import { DISCLAIMER_SUMMARY, type SummaryResponseBody } from '../schemas/summary';
 import { TRIAGE_PROMPT_VERSION, TRIAGE_SYSTEM_PROMPT } from '../../prompts/triage_v1';
 import { SUMMARY_PROMPT_VERSION, SUMMARY_SYSTEM_PROMPT } from '../../prompts/summary_v1';
+import { selectHttpProvider, selectTriageProvider } from './providers';
+import type { TriageProvider } from './providers/types';
+import { redactAnswers } from './redact_answers';
+import {
+  TriageOutputError,
+  containsBannedPhrase,
+  parseTriageOutput,
+  restoreTriage,
+  type TriageFailure,
+} from './triage_output';
 
 const TIMEOUT_MS = 30_000;
 
 export interface TriageInput {
   case_type: CaseType;
   answers: Record<string, unknown>;
+  names?: string[];
 }
 
 export interface SummaryInput {
@@ -25,39 +34,31 @@ export interface SummaryInput {
   language: 'bn' | 'en';
 }
 
-type Provider = 'local' | 'huggingface';
+export interface AiServiceOptions {
+  /** Defaults to the provider selected by AI_PROVIDER; null = template only. */
+  triageProvider?: TriageProvider | null;
+  timeoutMs?: number;
+}
 
 function nonEmpty(value: unknown): string | undefined {
   return typeof value === 'string' && value.trim().length > 0 ? value : undefined;
 }
 
-function isUrgency(value: unknown): value is 'high' | 'medium' | 'low' {
-  return value === 'high' || value === 'medium' || value === 'low';
-}
-
 export class TemplateAIService {
-  triage(input: TriageInput): TriageResponseBody {
-    const checklist: ChecklistItem[] = TEMPLATE_ITEMS[input.case_type]
-      .slice(0, 3)
-      .map((item_name_bn) => ({
-        template_id: null,
-        item_name_bn,
-        importance: 'high',
-        reason_bn: 'মামলার জন্য প্রয়োজনীয় মূল দলিল।',
-      }));
-
+  triage(caseType: CaseType): TriageResponseBody {
     return {
-      case_type: input.case_type,
-      urgency: 'medium',
+      case_type: caseType,
+      urgency: caseType === 'bail' ? 'high' : 'medium',
       overview_bn:
         'আপনার মামলার জন্য প্রাথমিক তথ্য ও প্রয়োজনীয় কাগজপত্রের তালিকা নিচে দেওয়া হলো।',
       actions_bn: ['সংশ্লিষ্ট কাগজপত্র সংগ্রহ করুন।', 'স্থানীয় আইনজীবীর সাথে যোগাযোগ করুন।'],
-      checklist,
+      checklist: TEMPLATES[caseType].map((t) => ({ template_id: null, ...t })),
       questions_to_ask_lawyer_bn: ['পরবর্তী শুনানির তারিখ কী?'],
       disclaimer_bn: DISCLAIMER_TRIAGE,
       model: 'template',
       prompt_version: TRIAGE_PROMPT_VERSION,
       cached: false,
+      fallback_used: true,
     };
   }
 
@@ -82,50 +83,52 @@ export class TemplateAIService {
 
 export class AiService {
   private readonly template = new TemplateAIService();
+  private readonly triageProvider: TriageProvider | null;
+  private readonly timeoutMs: number;
 
   constructor(
     private readonly env: Bindings,
-    private readonly fetchImpl: typeof fetch = fetch,
-  ) {}
+    options: AiServiceOptions = {},
+  ) {
+    this.triageProvider =
+      options.triageProvider === undefined ? selectTriageProvider(env) : options.triageProvider;
+    this.timeoutMs = options.timeoutMs ?? TIMEOUT_MS;
+  }
 
+  /**
+   * Redacted input → provider → validated output (TRD §6.4, §7.2). A banned
+   * phrase is regenerated once; any failure answers with the template, so
+   * the AI never fails the request.
+   */
   async triage(input: TriageInput): Promise<TriageResponseBody> {
-    const fallback = this.template.triage(input);
-    const provider = this.resolveProvider();
-    if (!provider) return fallback;
+    const provider = this.triageProvider;
+    if (!provider) return this.triageFallback(input.case_type, 'no_provider', 'none');
 
-    try {
-      const raw = await this.callProvider(provider, TRIAGE_SYSTEM_PROMPT, JSON.stringify(input));
-      const parsed = JSON.parse(raw) as Record<string, unknown>;
-      const checklist = Array.isArray(parsed.checklist)
-        ? (parsed.checklist as ChecklistItem[])
-        : fallback.checklist;
-
-      return {
-        case_type: input.case_type,
-        urgency: isUrgency(parsed.urgency) ? parsed.urgency : fallback.urgency,
-        overview_bn: nonEmpty(parsed.overview_bn) ?? fallback.overview_bn,
-        actions_bn: Array.isArray(parsed.actions_bn)
-          ? parsed.actions_bn.slice(0, 5).map(String)
-          : fallback.actions_bn,
-        checklist: filterChecklist(input.case_type, checklist),
-        questions_to_ask_lawyer_bn: fallback.questions_to_ask_lawyer_bn,
-        disclaimer_bn: nonEmpty(parsed.disclaimer_bn) ?? DISCLAIMER_TRIAGE,
-        model: this.providerLabel(provider),
-        prompt_version: TRIAGE_PROMPT_VERSION,
-        cached: false,
-      };
-    } catch {
-      return fallback;
+    const { answers, restore } = redactAnswers(input.answers, input.names ?? []);
+    const user = JSON.stringify({ case_type: input.case_type, answers });
+    for (let attempt = 0; attempt < 2; attempt++) {
+      let result: TriageResponseBody;
+      try {
+        const raw = await this.withTimeout((signal) => provider.complete(TRIAGE_SYSTEM_PROMPT, user, signal));
+        result = parseTriageOutput(raw, input.case_type, provider.model, TRIAGE_PROMPT_VERSION);
+      } catch (err) {
+        const reason = err instanceof TriageOutputError ? err.reason : 'provider_error';
+        return this.triageFallback(input.case_type, reason, provider.model);
+      }
+      if (!containsBannedPhrase(result)) return restoreTriage(result, restore);
     }
+    return { ...this.triageFallback(input.case_type, 'banned_phrase', provider.model), flagged: true };
   }
 
   async summarize(input: SummaryInput): Promise<SummaryResponseBody> {
     const fallback = this.template.summarize(input);
-    const provider = this.resolveProvider();
+    const provider = selectHttpProvider(this.env);
     if (!provider) return fallback;
 
     try {
-      const raw = await this.callProvider(provider, SUMMARY_SYSTEM_PROMPT, JSON.stringify(input));
+      const raw = await this.withTimeout((signal) =>
+        provider.complete(SUMMARY_SYSTEM_PROMPT, JSON.stringify(input), signal),
+      );
       const parsed = JSON.parse(raw) as Record<string, unknown>;
       const draft = nonEmpty(parsed.draft_bn);
 
@@ -135,7 +138,7 @@ export class AiService {
 
       return {
         draft_bn: draft,
-        model: this.providerLabel(provider),
+        model: provider.model,
         prompt_version: SUMMARY_PROMPT_VERSION,
         tokens: typeof parsed.tokens === 'number' ? parsed.tokens : 0,
         fallback_used: false,
@@ -146,54 +149,27 @@ export class AiService {
     }
   }
 
-  private resolveProvider(): Provider | null {
-    if (this.env.AI_PROVIDER === 'huggingface' && this.env.HF_API_KEY) return 'huggingface';
-    if (this.env.AI_PROVIDER === 'local' && this.env.LOCAL_LLM_URL) return 'local';
-    return null;
+  /** Structured, PII-free degradation log (no answer text, no model output). */
+  private triageFallback(
+    caseType: CaseType,
+    reason: TriageFailure | 'banned_phrase' | 'no_provider',
+    provider: string,
+  ): TriageResponseBody {
+    console.warn('triage_degraded', { reason, case_type: caseType, provider });
+    return this.template.triage(caseType);
   }
 
-  private providerLabel(provider: Provider): string {
-    return provider === 'huggingface' ? 'qwen2.5-7b-instruct' : 'qwen2.5-3b-local';
-  }
-
-  private async callProvider(provider: Provider, system: string, user: string): Promise<string> {
-    const url =
-      provider === 'huggingface'
-        ? 'https://router.huggingface.co/v1/chat/completions'
-        : (this.env.LOCAL_LLM_URL ?? 'http://localhost:8080/v1/chat/completions');
-
+  private async withTimeout(call: (signal: AbortSignal) => Promise<string>): Promise<string> {
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
-
+    let timer: ReturnType<typeof setTimeout> | null = null;
+    const timeout = new Promise<never>((_, reject) => {
+      timer = setTimeout(() => {
+        controller.abort();
+        reject(new TriageOutputError('timeout'));
+      }, this.timeoutMs);
+    });
     try {
-      const response = await this.fetchImpl(url, {
-        method: 'POST',
-        headers: {
-          'content-type': 'application/json',
-          ...(provider === 'huggingface' && this.env.HF_API_KEY
-            ? { authorization: `Bearer ${this.env.HF_API_KEY}` }
-            : {}),
-        },
-        body: JSON.stringify({
-          model: this.providerLabel(provider),
-          temperature: 0.2,
-          response_format: { type: 'json_object' },
-          messages: [
-            { role: 'system', content: system },
-            { role: 'user', content: user },
-          ],
-        }),
-        signal: controller.signal,
-      });
-
-      if (!response.ok) throw new Error(`provider_http_${response.status}`);
-
-      const payload = (await response.json()) as {
-        choices?: Array<{ message?: { content?: string } }>;
-      };
-      const content = payload.choices?.[0]?.message?.content;
-      if (!content) throw new Error('provider_empty');
-      return content;
+      return await Promise.race([call(controller.signal), timeout]);
     } finally {
       clearTimeout(timer);
     }

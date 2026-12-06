@@ -1,5 +1,6 @@
 export interface Bindings {
-  AI_PROVIDER?: 'local' | 'huggingface';
+  /** `mock` (default, W3) | `local` | `huggingface`; selects the triage provider. */
+  AI_PROVIDER?: 'mock' | 'local' | 'huggingface';
   HF_API_KEY?: string;
   LOCAL_LLM_URL?: string;
   SUPABASE_URL?: string;
