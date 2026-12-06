@@ -1,8 +1,12 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../domain/entities/sos_accept_result.dart';
 import '../../domain/entities/sos_request_item.dart';
+import '../../domain/repositories/sos_realtime_repository.dart';
 import '../../domain/repositories/sos_repository.dart';
+import '../../domain/sos_channels.dart';
 
 export '../../domain/entities/case_creation_result.dart';
 export '../../domain/entities/sos_accept_result.dart';
@@ -79,12 +83,68 @@ class SosInboxState {
 /// - Race condition transition -> "This SOS is already taken" when backend returns null
 class SosInboxNotifier extends Notifier<SosInboxState> {
   late SosRepository _repository;
+  ProviderSubscription<AsyncValue<SosChange>>? _feed;
+  StreamSubscription<void>? _resyncs;
+  String? _districtKey;
 
   @override
   SosInboxState build() {
     _repository = ref.watch(sosRepositoryProvider);
+    ref.onDispose(_stopRealtime);
+    ref.listen(
+      advocateSosDistrictsProvider,
+      (_, next) => _followDistricts(next.value ?? const []),
+      fireImmediately: true,
+    );
     final initialItems = _repository.getCachedInbox();
     return SosInboxState(items: initialItems);
+  }
+
+  /// Live `sos:{district}` feed (TRD §6.5); polling via [load]/[refresh]
+  /// stays as the fallback. Feed errors are not shown here: the shared hub
+  /// recovers the channel and a resync re-fetches the inbox.
+  void _followDistricts(List<String> districts) {
+    final key = sosDistrictKey(districts);
+    if (key == _districtKey) return;
+    _stopRealtime();
+    if (key.isEmpty) return;
+    _districtKey = key;
+    _feed = ref.listen(sosDistrictFeedProvider(key), (_, next) {
+      if (next case AsyncData(:final value)) _applyChange(value);
+    });
+    _resyncs = ref
+        .read(sosRealtimeRepositoryProvider)
+        .resyncs
+        .listen((_) => refresh());
+  }
+
+  void _stopRealtime() {
+    _feed?.close();
+    _resyncs?.cancel();
+    _feed = null;
+    _resyncs = null;
+    _districtKey = null;
+  }
+
+  void _applyChange(SosChange change) {
+    final request = change.request;
+    final exists = state.items.any((i) => i.id == request.id);
+    if (request.status.isOpen) {
+      state = state.copyWith(
+        items: exists
+            ? [for (final i in state.items) i.id == request.id ? request : i]
+            : [request, ...state.items],
+      );
+      return;
+    }
+    final protected =
+        state.acceptingIds.contains(request.id) ||
+        state.createdCases.containsKey(request.id) ||
+        state.alreadyTakenIds.contains(request.id);
+    if (!exists || protected) return;
+    state = state.copyWith(
+      items: state.items.where((i) => i.id != request.id).toList(),
+    );
   }
 
   /// Loads open alerts asynchronously from the repository.
