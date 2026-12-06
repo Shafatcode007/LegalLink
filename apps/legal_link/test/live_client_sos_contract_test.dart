@@ -1,7 +1,9 @@
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:legal_link/features/sos/data/sos_channel_hub.dart';
 import 'package:legal_link/features/sos/data/supabase_client_sos_repository.dart';
+import 'package:legal_link/features/sos/data/supabase_sos_channel_opener.dart';
 import 'package:legal_link/features/sos/domain/sos_draft.dart';
 
 import 'support/supabase_fixture.dart';
@@ -39,7 +41,10 @@ void main() {
       });
       addTearDown(fixture.client.dispose);
       await fixture.signIn(role: 'client');
-      final repository = SupabaseClientSosRepository(fixture.client);
+      final repository = SupabaseClientSosRepository(
+        fixture.client,
+        hub: SosChannelHub(SupabaseSosChannelOpener(fixture.client)),
+      );
       const value = SosDraft(
         requestId: 'sos-id',
         personName: 'Person',
@@ -61,8 +66,10 @@ void main() {
       final fixture = SupabaseFixture((request) async => savedRequest());
       addTearDown(fixture.client.dispose);
       await fixture.signIn(role: 'client');
-      final saved = await SupabaseClientSosRepository(fixture.client)
-          .submit(draft);
+      final saved = await SupabaseClientSosRepository(
+        fixture.client,
+        hub: SosChannelHub(SupabaseSosChannelOpener(fixture.client)),
+      ).submit(draft);
       expect(saved.id, 'sos-id');
       expect(saved.status, ClientSosStatus.open);
       final body = jsonDecode(fixture.requests.single.body);
@@ -80,7 +87,10 @@ void main() {
     addTearDown(fixture.client.dispose);
     await fixture.signIn(role: 'client');
     await expectLater(
-      SupabaseClientSosRepository(fixture.client).submit(draft),
+      SupabaseClientSosRepository(
+        fixture.client,
+        hub: SosChannelHub(SupabaseSosChannelOpener(fixture.client)),
+      ).submit(draft),
       throwsA(isA<ClientSosFailure>()),
     );
   });
@@ -95,8 +105,10 @@ void main() {
       );
       addTearDown(fixture.client.dispose);
       await fixture.signIn(role: 'client');
-      final result = await SupabaseClientSosRepository(fixture.client)
-          .cancel('sos-id');
+      final result = await SupabaseClientSosRepository(
+        fixture.client,
+        hub: SosChannelHub(SupabaseSosChannelOpener(fixture.client)),
+      ).cancel('sos-id');
       final request = fixture.requests.single;
       expect(result.status, ClientSosStatus.cancelled);
       expect(request.url.queryParameters['client_id'], 'eq.user-id');

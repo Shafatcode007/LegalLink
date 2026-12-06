@@ -8,7 +8,9 @@ import 'package:legal_link/features/onboarding/data/supabase_advocate_registrati
 import 'package:legal_link/features/onboarding/data/supabase_credential_upload_repository.dart';
 import 'package:legal_link/features/onboarding/domain/advocate_registration.dart';
 import 'package:legal_link/features/onboarding/domain/credential_upload.dart';
+import 'package:legal_link/features/sos/data/sos_channel_hub.dart';
 import 'package:legal_link/features/sos/data/supabase_client_sos_repository.dart';
+import 'package:legal_link/features/sos/data/supabase_sos_channel_opener.dart';
 import 'package:legal_link/features/sos/domain/sos_draft.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -141,7 +143,10 @@ Future<void> sosFlow() async {
     fullName: 'Local Client',
     language: 'en',
   );
-  final repository = SupabaseClientSosRepository(client);
+  final repository = SupabaseClientSosRepository(
+    client,
+    hub: SosChannelHub(SupabaseSosChannelOpener(client)),
+  );
   final request = await repository.submit(
     SosDraft(
       requestId: newSosRequestId(),

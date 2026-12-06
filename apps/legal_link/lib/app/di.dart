@@ -22,8 +22,10 @@ import '../features/documents/data/supabase_document_url_service.dart';
 import '../features/documents/data/unavailable_document_url_service.dart';
 import '../features/documents/domain/document_url_service.dart';
 import '../features/sos/data/repositories/noop_sos_realtime_repository.dart';
-import '../features/sos/data/repositories/supabase_sos_realtime_repository.dart';
+import '../features/sos/data/repositories/shared_sos_realtime_repository.dart';
 import '../features/sos/data/repositories/supabase_sos_repository.dart';
+import '../features/sos/data/sos_channel_hub.dart';
+import '../features/sos/data/supabase_sos_channel_opener.dart';
 import '../features/sos/domain/repositories/sos_realtime_repository.dart';
 import '../features/sos/domain/repositories/sos_repository.dart';
 import '../features/triage/data/template_ai_service.dart';
@@ -79,15 +81,50 @@ List<Override> createDiOverrides({
     aiServiceProvider.overrideWith((ref) => TemplateAIService()),
     sosRealtimeRepositoryProvider.overrideWith(
       (ref) => AppConfig.useSupabaseAuth
-          ? SupabaseSosRealtimeRepository(Supabase.instance.client)
+          ? SharedSosRealtimeRepository(ref.watch(_sosChannelHubProvider))
           : const NoopSosRealtimeRepository(),
     ),
+    advocateSosDistrictsProvider.overrideWith(_advocateDistricts),
     documentUrlServiceProvider.overrideWith(
       (ref) => AppConfig.useSupabaseAuth
           ? SupabaseDocumentUrlService.fromClient(Supabase.instance.client)
           : const UnavailableDocumentUrlService(),
     ),
   ];
+}
+
+/// The one owner of `sos:{district}` channels in live mode (TRD §6.5, §8.3):
+/// shared by the advocate feed and the client SOS status watch.
+final _sosChannelHubProvider = Provider<SosChannelHub>((ref) {
+  final client = Supabase.instance.client;
+  final hub = SosChannelHub(SupabaseSosChannelOpener(client));
+  final lifecycle = AppLifecycleListener(onResume: hub.onResumed);
+  final auth = client.auth.onAuthStateChange.listen((state) {
+    if (state.event == AuthChangeEvent.signedOut) hub.closeAll();
+  });
+  ref.onDispose(() {
+    lifecycle.dispose();
+    auth.cancel();
+    hub.dispose();
+  });
+  return hub;
+});
+
+/// The signed-in advocate's own `advocates.districts` (readable under
+/// `advocates_self_rw`). Re-read when the signed-in user changes.
+Future<List<String>> _advocateDistricts(Ref ref) async {
+  if (!AppConfig.useSupabaseAuth) return const [];
+  final client = Supabase.instance.client;
+  final uid = client.auth.currentUser?.id;
+  final auth = client.auth.onAuthStateChange.listen((state) {
+    if (state.session?.user.id != uid) ref.invalidateSelf();
+  });
+  ref.onDispose(auth.cancel);
+  if (uid == null) return const [];
+  final application = await ref
+      .watch(advocateRegistrationRepositoryProvider)
+      .getApplication(uid);
+  return application?.registration.districts ?? const [];
 }
 
 /// Bindings shared by the app and the admin smoke surface.
@@ -148,7 +185,10 @@ List<Override> _authOverrides() => [
   ),
   client_sos.sosRepositoryProvider.overrideWith(
     (ref) => AppConfig.useSupabaseAuth
-        ? SupabaseClientSosRepository(Supabase.instance.client)
+        ? SupabaseClientSosRepository(
+            Supabase.instance.client,
+            hub: ref.watch(_sosChannelHubProvider),
+          )
         : LocalSosRepository(),
   ),
 ];

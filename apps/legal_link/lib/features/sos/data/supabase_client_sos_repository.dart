@@ -3,10 +3,14 @@ import 'dart:async';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../domain/sos_draft.dart';
+import 'sos_channel_hub.dart';
 
 class SupabaseClientSosRepository extends SosRepository {
-  SupabaseClientSosRepository(this._client);
+  SupabaseClientSosRepository(this._client, {required this._hub});
   final SupabaseClient _client;
+
+  /// Shares the app-wide `sos:{district}` channel (TRD §6.5, §8.3).
+  final SosChannelHub _hub;
   final _attempted = <String>{};
 
   String _owner() {
@@ -122,7 +126,7 @@ class SupabaseClientSosRepository extends SosRepository {
   Stream<ClientSosRequest> watch(String id, String district) {
     final events = StreamController<ClientSosRequest>();
     Timer? timer;
-    RealtimeChannel? channel;
+    StreamSubscription<void>? changes;
     Future<void> refresh() async {
       try {
         final value = await _fetch(id);
@@ -133,28 +137,16 @@ class SupabaseClientSosRepository extends SosRepository {
     }
 
     events.onListen = () {
-      channel = _client
-          .channel('sos:$district')
-          .onPostgresChanges(
-            event: PostgresChangeEvent.all,
-            schema: 'public',
-            table: 'sos_requests',
-            filter: PostgresChangeFilter(
-              type: PostgresChangeFilterType.eq,
-              column: 'district',
-              value: district,
-            ),
-            callback: (payload) {
-              if (payload.newRecord['id'] == id) refresh();
-            },
-          )
-          .subscribe();
+      // Channel errors are recovered by the hub; polling covers the gap.
+      changes = _hub
+          .watchRequest(id, district)
+          .listen((_) => refresh(), onError: (Object _) {});
       refresh();
       timer = Timer.periodic(const Duration(seconds: 10), (_) => refresh());
     };
     events.onCancel = () async {
       timer?.cancel();
-      if (channel != null) await _client.removeChannel(channel!);
+      await changes?.cancel();
       await events.close();
     };
     return events.stream;

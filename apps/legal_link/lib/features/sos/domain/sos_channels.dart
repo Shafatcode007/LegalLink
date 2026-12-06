@@ -8,3 +8,13 @@ Set<String> sosDistricts(Iterable<String> districts) => {
   for (final d in districts)
     if (d.trim().isNotEmpty) d.trim(),
 };
+
+const _keySeparator = '|';
+
+/// Stable String family key for a district set (TRD §8.3): trimmed,
+/// de-duplicated, sorted and joined, never a List/Set identity.
+String sosDistrictKey(Iterable<String> districts) =>
+    (sosDistricts(districts).toList()..sort()).join(_keySeparator);
+
+Set<String> sosDistrictsFromKey(String key) =>
+    sosDistricts(key.split(_keySeparator));
