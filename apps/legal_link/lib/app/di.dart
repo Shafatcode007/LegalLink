@@ -18,6 +18,9 @@ import '../features/admin/presentation/notifiers/admin_verification_notifier.dar
 import '../features/auth/data/mock_auth_repository.dart';
 import '../features/auth/data/supabase_auth_repository.dart';
 import '../features/auth/presentation/providers/auth_controller.dart';
+import '../features/checklist/data/repositories/stub_checklist_repository.dart';
+import '../features/checklist/data/repositories/supabase_checklist_repository.dart';
+import '../features/checklist/domain/repositories/checklist_repository.dart';
 import '../features/documents/data/supabase_document_url_service.dart';
 import '../features/documents/data/unavailable_document_url_service.dart';
 import '../features/documents/domain/document_url_service.dart';
@@ -46,25 +49,12 @@ List<Override> createDiOverrides({
   AdminRepository? adminRepository,
   AdminVerificationRepository? adminVerificationRepository,
   SosRepository? sosRepository,
+  ChecklistRepository? checklistRepository,
 }) {
-  final AdminRepository concreteAdminRepo;
-  if (adminRepository != null) {
-    concreteAdminRepo = adminRepository;
-  } else if (adminVerificationRepository is AdminRepository) {
-    concreteAdminRepo = adminVerificationRepository as AdminRepository;
-  } else {
-    concreteAdminRepo = SupabaseAdminRepository();
-  }
-
-  final AdminVerificationRepository concreteVerificationRepo;
-  if (adminVerificationRepository != null) {
-    concreteVerificationRepo = adminVerificationRepository;
-  } else if (concreteAdminRepo is AdminVerificationRepository) {
-    concreteVerificationRepo = concreteAdminRepo as AdminVerificationRepository;
-  } else {
-    concreteVerificationRepo = SupabaseAdminVerificationRepository();
-  }
-
+  final (concreteAdminRepo, concreteVerificationRepo) = _resolveAdminRepos(
+    adminRepository: adminRepository,
+    adminVerificationRepository: adminVerificationRepository,
+  );
   return [
     adminRepositoryProvider.overrideWith((ref) => concreteAdminRepo),
     adminVerificationRepositoryProvider.overrideWith(
@@ -87,7 +77,38 @@ List<Override> createDiOverrides({
           ? SupabaseDocumentUrlService.fromClient(Supabase.instance.client)
           : const UnavailableDocumentUrlService(),
     ),
+    checklistRepositoryProvider.overrideWith(
+      (ref) =>
+          checklistRepository ??
+          (AppConfig.useSupabaseAuth
+              ? SupabaseChecklistRepository(Supabase.instance.client)
+              : StubChecklistRepository()),
+    ),
   ];
+}
+
+(AdminRepository, AdminVerificationRepository) _resolveAdminRepos({
+  AdminRepository? adminRepository,
+  AdminVerificationRepository? adminVerificationRepository,
+}) {
+  final AdminRepository concreteAdminRepo;
+  if (adminRepository != null) {
+    concreteAdminRepo = adminRepository;
+  } else if (adminVerificationRepository is AdminRepository) {
+    concreteAdminRepo = adminVerificationRepository as AdminRepository;
+  } else {
+    concreteAdminRepo = SupabaseAdminRepository();
+  }
+
+  final AdminVerificationRepository concreteVerificationRepo;
+  if (adminVerificationRepository != null) {
+    concreteVerificationRepo = adminVerificationRepository;
+  } else if (concreteAdminRepo is AdminVerificationRepository) {
+    concreteVerificationRepo = concreteAdminRepo as AdminVerificationRepository;
+  } else {
+    concreteVerificationRepo = SupabaseAdminVerificationRepository();
+  }
+  return (concreteAdminRepo, concreteVerificationRepo);
 }
 
 /// Bindings shared by the app and the admin smoke surface.
@@ -99,12 +120,14 @@ Widget withDependencyInjection({
   AdminRepository? adminRepository,
   AdminVerificationRepository? adminVerificationRepository,
   SosRepository? sosRepository,
+  ChecklistRepository? checklistRepository,
 }) {
   return ProviderScope(
     overrides: createDiOverrides(
       adminRepository: adminRepository,
       adminVerificationRepository: adminVerificationRepository,
       sosRepository: sosRepository,
+      checklistRepository: checklistRepository,
     ),
     child: child,
   );

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../../shared/shared.dart';
 import '../../domain/entities/sos_request_item.dart';
@@ -184,6 +185,11 @@ class _AdvocateSosInboxScreenState
         label: 'মামলার বিবরণ দেখুন →',
         onPressed: () {
           Navigator.of(ctx).pop();
+          final router = GoRouter.maybeOf(context);
+          if (router != null) {
+            router.push('/cases/${Uri.encodeComponent(caseId)}/checklist');
+            return;
+          }
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
               backgroundColor: AppColors.oxford,
