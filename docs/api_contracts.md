@@ -161,7 +161,7 @@ Every route: JWT required → verify with Supabase JWKS → rate limit (KV) → 
 
 | Route | Method | Request Body | Response | Notes |
 |-------|--------|--------------|----------|-------|
-| `/v1/ai/triage` | POST | `{"answers": {...}, "case_type": "bail"}` | `{case_type, urgency, overview_bn, actions_bn[], checklist[], disclaimer_bn, model, prompt_version, cached}` | Rule-based template merged with AI suggestions; template-only on AI failure |
+| `/v1/ai/triage` | POST | `{"answers": {...}, "case_type": "bail", "names"?: [...]}` | `{case_type, urgency, overview_bn, actions_bn[], checklist[], questions_to_ask_lawyer_bn[], disclaimer_bn, model, prompt_version, cached, fallback_used, flagged?}` | Rule-based template merged with AI suggestions; template-only on AI failure (`fallback_used: true`). W3 frozen contract: [`docs/contracts/W3_ai_triage.md`](contracts/W3_ai_triage.md) |
 | `/v1/ai/summarize` | POST | `{"raw_notes": "...", "case_type": "bail", "language": "bn"}` | `{draft_bn, model, prompt_version, tokens, fallback_used}` | JSON mode, temperature 0.2, 30 s timeout |
 | `/v1/ai/chat` | POST | `{"question_bn": "..."}` | `{answer_bn, sources[], disclaimer_bn}` | RAG; no chunk found → `answer_bn` = "consult an advocate" |
 | `/v1/ai/health` | GET | — | `{provider: "huggingface\|local", reachable: bool, latency_ms}` | App health badge |
