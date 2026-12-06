@@ -1,0 +1,37 @@
+{
+  "case_type": "bail",
+  "urgency": "high",
+  "overview_bn": "আপনার মামলার জন্য প্রাথমিক তথ্য ও প্রয়োজনীয় কাগজপত্রের তালিকা নিচে দেওয়া হলো।",
+  "actions_bn": [
+    "সংশ্লিষ্ট কাগজপত্র সংগ্রহ করুন।",
+    "স্থানীয় আইনজীবীর সাথে যোগাযোগ করুন।"
+  ],
+  "checklist": [
+    {
+      "template_id": null,
+      "item_name_bn": "এফআইআর কপি",
+      "importance": "high",
+      "reason_bn": "মামলার মূল দলিল"
+    },
+    {
+      "template_id": null,
+      "item_name_bn": "গ্রেপ্তার মেমো",
+      "importance": "high",
+      "reason_bn": "গ্রেপ্তারের আইনি প্রমাণ"
+    },
+    {
+      "template_id": null,
+      "item_name_bn": "গ্রেপ্তার ব্যক্তির এনআইডি",
+      "importance": "medium",
+      "reason_bn": "পরিচয় যাচাই"
+    }
+  ],
+  "questions_to_ask_lawyer_bn": [
+    "পরবর্তী শুনানির তারিখ কী?"
+  ],
+  "disclaimer_bn": "এটি সাধারণ তথ্য, আইনি পরামর্শ নয়।",
+  "model": "template",
+  "prompt_version": "triage_v1",
+  "cached": false,
+  "fallback_used": true
+}

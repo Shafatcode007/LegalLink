@@ -1,3 +1,6 @@
+import 'dart:convert';
+import 'dart:io';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:legal_link/app/di.dart';
@@ -132,5 +135,55 @@ void main() {
     addTearDown(container.dispose);
 
     expect(container.read(aiServiceProvider), isA<TemplateAIService>());
+  });
+
+  // test/fixtures/triage_*.json are copies of the Worker contract fixtures in
+  // edge/worker/test/fixtures/ (docs/contracts/W3_ai_triage.md). The last
+  // test fails if a copy drifts, keeping the W3 stub → W4 real swap honest.
+  group('W3 triage contract fixtures', () {
+    const fixtures = ['triage_mock_bail.json', 'triage_fallback_bail.json'];
+
+    Map<String, dynamic> load(String name) =>
+        jsonDecode(File('test/fixtures/$name').readAsStringSync())
+            as Map<String, dynamic>;
+
+    test('the mock fixture maps to a schema-complete TriageResult', () {
+      final result = triageResultFromJson(load('triage_mock_bail.json'));
+
+      expect(result.caseType, 'bail');
+      expect(result.model, 'mock');
+      expect(result.fallbackUsed, isFalse);
+      expect(result.checklist.map((i) => i.itemNameBn), [
+        'এফআইআর কপি',
+        'গ্রেপ্তার মেমো',
+        'গ্রেপ্তার ব্যক্তির এনআইডি',
+      ]);
+      expect(result.questionsToAskLawyerBn, isNotEmpty);
+      expect(result.disclaimerBn, canonicalDisclaimerBn);
+    });
+
+    test('the fallback fixture matches the app template checklist', () async {
+      final result = triageResultFromJson(load('triage_fallback_bail.json'));
+      final local = await TemplateAIService().triage(
+        const TriageInput(caseType: 'bail', answers: {}),
+      );
+
+      expect(result.model, 'template');
+      expect(result.fallbackUsed, isTrue);
+      expect(
+        result.checklist.map((i) => (i.itemNameBn, i.importance)),
+        local.checklist.map((i) => (i.itemNameBn, i.importance)),
+      );
+    });
+
+    test('fixture copies match the Worker fixtures byte for byte', () {
+      for (final name in fixtures) {
+        expect(
+          File('test/fixtures/$name').readAsStringSync(),
+          File('../../edge/worker/test/fixtures/$name').readAsStringSync(),
+          reason: '$name drifted from edge/worker/test/fixtures/$name',
+        );
+      }
+    });
   });
 }
