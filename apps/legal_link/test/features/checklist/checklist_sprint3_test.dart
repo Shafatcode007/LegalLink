@@ -318,7 +318,80 @@ void main() {
 
       expect(find.byType(AiDisclaimerBanner), findsOneWidget);
       expect(find.text('এফআইআর কপি (FIR Copy)'), findsOneWidget);
+      expect(
+        find.textContaining('পরবর্তী শুনানির আগে 2টি অত্যন্ত প্রয়োজনীয় নথি'),
+        findsOneWidget,
+      );
       expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('Filter chips and advocate reject reason dialog work', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        buildChecklistApp(
+          caseId: 'CASE-2026-DHAKA-001',
+          role: UserRole.advocate,
+          initialAdvocateView: true,
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // Filter to Approved (0 items initially) -> shows empty filter card
+      final approvedFilter = find.text('অনুমোদিত (0)');
+      await tester.ensureVisible(approvedFilter);
+      await tester.tap(approvedFilter);
+      await tester.pumpAndSettle();
+      expect(find.text('এই ফিল্টারে কোনো নথি নেই।'), findsOneWidget);
+
+      // Return to All filter and open Reject reason dialog
+      final allFilter = find.text('সব (4)');
+      await tester.ensureVisible(allFilter);
+      await tester.tap(allFilter);
+      await tester.pumpAndSettle();
+
+      final rejectBtn = find.text('প্রত্যাখ্যান (Reject)').first;
+      await tester.ensureVisible(rejectBtn);
+      await tester.tap(rejectBtn);
+      await tester.pumpAndSettle();
+
+      expect(find.byType(ChecklistRejectDialog), findsOneWidget);
+      await tester.tap(find.text('অস্পষ্ট বা অসম্পূর্ণ নথি'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('নিশ্চিত করুন'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('প্রত্যাখ্যাত (Rejected)'), findsOneWidget);
+      expect(find.text('কারণ: অস্পষ্ট বা অসম্পূর্ণ নথি'), findsOneWidget);
+    });
+
+    testWidgets('Client tile shows brass upload progress indicator when busy', (
+      tester,
+    ) async {
+      const item = ChecklistItem(
+        id: 'i-1',
+        caseId: 'c-1',
+        itemNameBn: 'এফআইআর কপি',
+        importance: ChecklistImportance.high,
+        status: ChecklistItemState.approved,
+      );
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: Scaffold(
+            body: ChecklistItemTile(
+              item: item,
+              isAdvocateView: false,
+              isBusy: true,
+            ),
+          ),
+        ),
+      );
+
+      expect(find.byType(LinearProgressIndicator), findsOneWidget);
+      expect(
+        find.text('আপলোড হচ্ছে — শুধু এই ডিভাইসে দেখা যাচ্ছে'),
+        findsOneWidget,
+      );
     });
   });
 }

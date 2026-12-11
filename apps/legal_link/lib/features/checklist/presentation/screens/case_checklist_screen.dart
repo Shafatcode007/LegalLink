@@ -10,6 +10,7 @@ import '../../domain/entities/checklist_item.dart';
 import '../notifiers/checklist_notifier.dart';
 import '../widgets/checklist_header_summary.dart';
 import '../widgets/checklist_item_tile.dart';
+import '../widgets/checklist_reject_dialog.dart';
 
 /// Responsive Case Document Checklist screen (Sprint 3 B1, B2, B3, B5).
 ///
@@ -256,10 +257,32 @@ class _CaseChecklistScreenState extends ConsumerState<CaseChecklistScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        _buildFilterBar(state),
+        const SizedBox(height: 16),
+        _buildImportanceGroups(context, state, isAdvocate, advocateId),
+      ],
+    );
+  }
+
+  Widget _buildImportanceGroups(
+    BuildContext context,
+    ChecklistState state,
+    bool isAdvocate,
+    String advocateId,
+  ) {
+    final high = state.itemsForImportance(ChecklistImportance.high);
+    final medium = state.itemsForImportance(ChecklistImportance.medium);
+    final low = state.itemsForImportance(ChecklistImportance.low);
+    if (high.isEmpty && medium.isEmpty && low.isEmpty) {
+      return _buildEmptyFilterCard();
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
         _buildGroup(
           context,
           title: 'অত্যন্ত প্রয়োজনীয় (Critical)',
-          items: state.itemsForImportance(ChecklistImportance.high),
+          items: high,
           state: state,
           isAdvocate: isAdvocate,
           advocateId: advocateId,
@@ -267,7 +290,7 @@ class _CaseChecklistScreenState extends ConsumerState<CaseChecklistScreen> {
         _buildGroup(
           context,
           title: 'প্রয়োজনীয় (Required)',
-          items: state.itemsForImportance(ChecklistImportance.medium),
+          items: medium,
           state: state,
           isAdvocate: isAdvocate,
           advocateId: advocateId,
@@ -275,12 +298,64 @@ class _CaseChecklistScreenState extends ConsumerState<CaseChecklistScreen> {
         _buildGroup(
           context,
           title: 'বিকল্প (Optional)',
-          items: state.itemsForImportance(ChecklistImportance.low),
+          items: low,
           state: state,
           isAdvocate: isAdvocate,
           advocateId: advocateId,
         ),
       ],
+    );
+  }
+
+  Widget _buildFilterBar(ChecklistState state) {
+    final notifier = ref.read(checklistProvider.notifier);
+    final filters = [
+      (ChecklistFilter.all, 'সব (${state.totalCount})'),
+      (ChecklistFilter.suggested, 'প্রস্তাবিত (${state.suggestedCount})'),
+      (ChecklistFilter.approved, 'অনুমোদিত (${state.approvedCount})'),
+      (ChecklistFilter.uploaded, 'আপলোড (${state.uploadedCount})'),
+    ];
+    return Wrap(
+      spacing: 8,
+      runSpacing: 8,
+      children: [
+        for (final entry in filters)
+          MinTapTarget(
+            minHeight: 48,
+            minWidth: 48,
+            child: ChoiceChip(
+              label: Text(entry.$2, style: AppTypography.caption(fontSize: 12)),
+              selected: state.filter == entry.$1,
+              selectedColor: AppColors.brassWash,
+              backgroundColor: AppColors.parchmentElevated,
+              side: BorderSide(
+                color: state.filter == entry.$1
+                    ? AppColors.brass
+                    : AppColors.stone,
+              ),
+              onSelected: (_) => notifier.setFilter(entry.$1),
+            ),
+          ),
+      ],
+    );
+  }
+
+  Widget _buildEmptyFilterCard() {
+    return Container(
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: AppColors.parchmentElevated,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: AppColors.stone),
+      ),
+      child: Text(
+        'এই ফিল্টারে কোনো নথি নেই।',
+        style: AppTypography.banglaBody(
+          fontSize: 16,
+          color: AppColors.oxfordSoft,
+        ),
+        textAlign: TextAlign.center,
+      ),
     );
   }
 
@@ -323,7 +398,13 @@ class _CaseChecklistScreenState extends ConsumerState<CaseChecklistScreen> {
     ChecklistNotifier notifier,
     ChecklistItem item,
   ) async {
-    await notifier.rejectItem(item.id, 'অতিরিক্ত স্পষ্টীকরণ প্রয়োজন');
+    final reason = await ChecklistRejectDialog.show(
+      context,
+      itemNameBn: item.itemNameBn,
+    );
+    if (reason != null && reason.isNotEmpty) {
+      await notifier.rejectItem(item.id, reason);
+    }
   }
 
   void _openTriage(BuildContext context) {

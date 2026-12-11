@@ -44,6 +44,46 @@ class _TriageFormScreenState extends ConsumerState<TriageFormScreen> {
     ('medium', 'সাধারণ (Medium)'),
   ];
 
+  static const _demoScenarios = [
+    (
+      'থানায় গ্রেপ্তার — জামিন',
+      'bail',
+      'yes',
+      'high',
+      'ধানমন্ডি থানা / ঢাকা সিএমএম আদালত',
+      'রাতে সন্দেহভাজন হিসেবে আটক করা হয়েছে। জরুরি জামিনের আবেদন করতে হবে।',
+    ),
+    (
+      'পারিবারিক ভরণপোষণ',
+      'family',
+      'no',
+      'medium',
+      'ঢাকা পারিবারিক আদালত',
+      'পারিবারিক আদালতে কাবিননামা ও ভরণপোষণের আবেদন করতে চাই।',
+    ),
+    (
+      'জমির দলিল বিরোধ',
+      'property',
+      'no',
+      'medium',
+      'ঢাকা জেলা জজ আদালত',
+      'পৈতৃক জমির খতিয়ান ও সীমানা নিয়ে বিরোধ চলছে।',
+    ),
+  ];
+
+  void _applyScenario(
+    TriageNotifier notifier,
+    (String, String, String, String, String, String) scenario,
+  ) {
+    notifier.setCaseType(scenario.$2);
+    notifier.setArrestStatus(scenario.$3);
+    notifier.setUrgency(scenario.$4);
+    _thanaController.text = scenario.$5;
+    _situationController.text = scenario.$6;
+    notifier.setThanaOrCourt(scenario.$5);
+    notifier.setSituationBn(scenario.$6);
+  }
+
   @override
   void dispose() {
     _thanaController.dispose();
@@ -218,6 +258,8 @@ class _TriageFormScreenState extends ConsumerState<TriageFormScreen> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             _buildIntroHeader(),
+            const SizedBox(height: 14),
+            _buildDemoScenarioChips(notifier),
             const SizedBox(height: 18),
             _buildCaseTypeSelector(state, notifier),
             const SizedBox(height: 18),
@@ -257,6 +299,47 @@ class _TriageFormScreenState extends ConsumerState<TriageFormScreen> {
             fontSize: 16,
             color: AppColors.oxfordSoft,
           ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildDemoScenarioChips(TriageNotifier notifier) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          'দ্রুত উদাহরণ (Quick scenarios):',
+          style: AppTypography.caption(
+            fontSize: 12,
+            fontWeight: FontWeight.w600,
+            color: AppColors.brass,
+          ),
+        ),
+        const SizedBox(height: 8),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            for (final scenario in _demoScenarios)
+              ActionChip(
+                avatar: const Icon(
+                  Icons.bolt_rounded,
+                  size: 16,
+                  color: AppColors.brass,
+                ),
+                label: Text(
+                  scenario.$1,
+                  style: AppTypography.caption(
+                    fontSize: 12,
+                    color: AppColors.oxford,
+                  ),
+                ),
+                backgroundColor: AppColors.brassWash,
+                side: const BorderSide(color: AppColors.stone),
+                onPressed: () => _applyScenario(notifier, scenario),
+              ),
+          ],
         ),
       ],
     );

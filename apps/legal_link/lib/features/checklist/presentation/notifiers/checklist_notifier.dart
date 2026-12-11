@@ -3,6 +3,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../domain/entities/checklist_item.dart';
 import '../../domain/repositories/checklist_repository.dart';
 
+/// Filter pills for scanning checklist items by status.
+enum ChecklistFilter { all, suggested, approved, uploaded }
+
 /// Immutable UI state for the Case Document Checklist screen (Sprint 3 B1–B3).
 class ChecklistState {
   const ChecklistState({
@@ -11,6 +14,7 @@ class ChecklistState {
     this.isLoading = false,
     this.updatingItemIds = const {},
     this.hasAssignedAdvocate = true,
+    this.filter = ChecklistFilter.all,
     this.errorMessage,
   });
 
@@ -19,6 +23,7 @@ class ChecklistState {
   final bool isLoading;
   final Set<String> updatingItemIds;
   final bool hasAssignedAdvocate;
+  final ChecklistFilter filter;
   final String? errorMessage;
 
   int get totalCount => items.length;
@@ -34,13 +39,39 @@ class ChecklistState {
       )
       .length;
 
+  int get uploadedCount =>
+      items.where((item) => item.status == ChecklistItemState.uploaded).length;
+
+  /// Count of high-importance documents still missing before the next hearing (`ui_ux.md` §3.7).
+  int get missingCriticalCount => items
+      .where(
+        (item) =>
+            item.importance == ChecklistImportance.high &&
+            item.status != ChecklistItemState.uploaded &&
+            item.status != ChecklistItemState.rejected,
+      )
+      .length;
+
   bool get allSuggestedApproved =>
       items.isNotEmpty && suggestedCount == 0 && approvedCount > 0;
 
   bool isUpdating(String itemId) => updatingItemIds.contains(itemId);
 
   List<ChecklistItem> itemsForImportance(ChecklistImportance importance) =>
-      items.where((item) => item.importance == importance).toList();
+      items
+          .where(
+            (item) => item.importance == importance && _matchesFilter(item),
+          )
+          .toList();
+
+  bool _matchesFilter(ChecklistItem item) {
+    return switch (filter) {
+      ChecklistFilter.all => true,
+      ChecklistFilter.suggested => item.status.isSuggested,
+      ChecklistFilter.approved => item.status.isApproved,
+      ChecklistFilter.uploaded => item.status == ChecklistItemState.uploaded,
+    };
+  }
 
   ChecklistState copyWith({
     String? caseId,
@@ -48,6 +79,7 @@ class ChecklistState {
     bool? isLoading,
     Set<String>? updatingItemIds,
     bool? hasAssignedAdvocate,
+    ChecklistFilter? filter,
     String? errorMessage,
     bool clearError = false,
   }) {
@@ -57,6 +89,7 @@ class ChecklistState {
       isLoading: isLoading ?? this.isLoading,
       updatingItemIds: updatingItemIds ?? this.updatingItemIds,
       hasAssignedAdvocate: hasAssignedAdvocate ?? this.hasAssignedAdvocate,
+      filter: filter ?? this.filter,
       errorMessage: clearError ? null : (errorMessage ?? this.errorMessage),
     );
   }
@@ -112,6 +145,10 @@ class ChecklistNotifier extends Notifier<ChecklistState> {
         state = state.copyWith(isLoading: false, errorMessage: e.toString());
       }
     }
+  }
+
+  void setFilter(ChecklistFilter filter) {
+    state = state.copyWith(filter: filter);
   }
 
   Future<void> approveItem(

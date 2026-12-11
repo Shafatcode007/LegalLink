@@ -40,6 +40,10 @@ class ChecklistHeaderSummary extends StatelessWidget {
           _buildTopRow(),
           const SizedBox(height: 12),
           _buildProgressBadgeRow(),
+          if (state.missingCriticalCount > 0) ...[
+            const SizedBox(height: 12),
+            _buildCriticalReminderChip(),
+          ],
           if (showRoleToggle && onRoleToggle != null) ...[
             const SizedBox(height: 16),
             _buildRoleSwitchRow(),
@@ -113,6 +117,38 @@ class ChecklistHeaderSummary extends StatelessWidget {
     }
     return const ChecklistStatusBadge.suggested(
       customLabel: 'প্রস্তাবিত — আপনার উকিল শীঘ্রই নিশ্চিত করবেন (Suggested)',
+    );
+  }
+
+  Widget _buildCriticalReminderChip() {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      decoration: BoxDecoration(
+        color: AppColors.brassWash,
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: AppColors.brass, width: 1.0),
+      ),
+      child: Row(
+        children: [
+          const Icon(
+            Icons.notifications_active_outlined,
+            size: 18,
+            color: AppColors.brass,
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              'পরবর্তী শুনানির আগে ${state.missingCriticalCount}টি অত্যন্ত প্রয়োজনীয় নথি এখনো বাকি আছে।',
+              style: AppTypography.banglaBody(
+                fontSize: 16,
+                fontWeight: FontWeight.w500,
+                color: AppColors.oxford,
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 
