@@ -45,6 +45,10 @@ class ChecklistItemTile extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           _buildTitleRow(),
+          if (isBusy && !isAdvocateView) ...[
+            const SizedBox(height: 8),
+            _buildUploadProgress(),
+          ],
           if (item.aiReasonBn != null && item.aiReasonBn!.isNotEmpty) ...[
             const SizedBox(height: 6),
             _buildReasonText(),
@@ -117,6 +121,27 @@ class ChecklistItemTile extends StatelessWidget {
               ? AppColors.verifiedForest
               : AppColors.oxfordSoft,
         ),
+      ),
+    );
+  }
+
+  Widget _buildUploadProgress() {
+    return Padding(
+      padding: const EdgeInsets.only(left: 44),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const LinearProgressIndicator(
+            minHeight: 2,
+            color: AppColors.brass,
+            backgroundColor: AppColors.parchmentSunken,
+          ),
+          const SizedBox(height: 4),
+          Text(
+            'আপলোড হচ্ছে — শুধু এই ডিভাইসে দেখা যাচ্ছে',
+            style: AppTypography.caption(color: AppColors.brass),
+          ),
+        ],
       ),
     );
   }

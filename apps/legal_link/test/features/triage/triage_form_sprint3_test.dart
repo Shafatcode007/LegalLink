@@ -173,5 +173,25 @@ void main() {
       expect(find.byType(AiDisclaimerBanner), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
+
+    testWidgets('Quick demo scenario chip pre-fills Bangla Q&A and submits', (
+      tester,
+    ) async {
+      await tester.pumpWidget(buildRouterApp());
+      await tester.pumpAndSettle();
+
+      final scenarioChip = find.text('জমির দলিল বিরোধ');
+      await tester.ensureVisible(scenarioChip);
+      await tester.tap(scenarioChip);
+      await tester.pumpAndSettle();
+
+      final submitBtn = find.text('নথির প্রাথমিক তালিকা দেখুন (Submit Q&A)');
+      await tester.ensureVisible(submitBtn);
+      await tester.tap(submitBtn);
+      await tester.pumpAndSettle();
+
+      expect(find.text('দলিল/খতিয়ান'), findsOneWidget);
+      expect(find.text('মৌজা ম্যাপ'), findsOneWidget);
+    });
   });
 }
