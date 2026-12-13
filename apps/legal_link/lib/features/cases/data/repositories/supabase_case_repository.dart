@@ -1,0 +1,134 @@
+import 'package:supabase_flutter/supabase_flutter.dart';
+
+import '../../domain/entities/case_detail.dart';
+import '../../domain/repositories/case_repository.dart';
+import '../models/case_detail_dto.dart';
+import '../sources/hive_case_cache.dart';
+import 'stub_case_repository.dart';
+
+/// Live Supabase [CaseRepository] with Hive `cache_box` offline fallback (S4-5).
+class SupabaseCaseRepository implements CaseRepository {
+  SupabaseCaseRepository(
+    this._client, {
+    HiveCaseCache? cache,
+    StubCaseRepository? stub,
+  }) : _cache = cache ?? HiveCaseCache(),
+       _stub = stub ?? StubCaseRepository(cache: cache);
+
+  final SupabaseClient _client;
+  final HiveCaseCache _cache;
+  final StubCaseRepository _stub;
+
+  static final _uuidRegex = RegExp(
+    r'^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$',
+  );
+
+  bool _isUuid(String value) => _uuidRegex.hasMatch(value);
+
+  @override
+  Future<CaseDetailResult> getCaseDetail(
+    String caseId, {
+    required bool clientReadOnly,
+    bool forceOffline = false,
+  }) async {
+    if (!_isUuid(caseId)) {
+      return _stub.getCaseDetail(
+        caseId,
+        clientReadOnly: clientReadOnly,
+        forceOffline: forceOffline,
+      );
+    }
+    if (forceOffline) {
+      return _readCacheOrThrow(caseId, clientReadOnly);
+    }
+    try {
+      final row = await _client
+          .from('cases')
+          .select('*, hearings(*)')
+          .eq('id', caseId)
+          .single();
+      final detail = CaseDetailDto.fromJson(row);
+      await _cache.save(detail);
+      return CaseDetailResult(
+        caseDetail: _filterAndSort(detail, clientReadOnly),
+        fromCache: false,
+        cachedAt: DateTime.now().toUtc(),
+      );
+    } catch (_) {
+      return _readCacheOrThrow(caseId, clientReadOnly);
+    }
+  }
+
+  @override
+  Future<HearingEntry> logHearing({
+    required String caseId,
+    required DateTime hearingDate,
+    required String court,
+    required String outcomeNotes,
+    DateTime? nextHearingDate,
+    required bool publishImmediately,
+    required String advocateId,
+  }) async {
+    if (!_isUuid(caseId)) {
+      return _stub.logHearing(
+        caseId: caseId,
+        hearingDate: hearingDate,
+        court: court,
+        outcomeNotes: outcomeNotes,
+        nextHearingDate: nextHearingDate,
+        publishImmediately: publishImmediately,
+        advocateId: advocateId,
+      );
+    }
+    final now = DateTime.now().toUtc();
+    final row = await _client
+        .from('hearings')
+        .insert({
+          'case_id': caseId,
+          'hearing_date': hearingDate
+              .toUtc()
+              .toIso8601String()
+              .split('T')
+              .first,
+          'court': court,
+          'outcome_notes': outcomeNotes,
+          if (nextHearingDate != null)
+            'next_hearing_date': nextHearingDate
+                .toUtc()
+                .toIso8601String()
+                .split('T')
+                .first,
+          'entered_by': advocateId,
+          'published_at': publishImmediately ? now.toIso8601String() : null,
+        })
+        .select()
+        .single();
+    return HearingEntryDto.fromJson(row);
+  }
+
+  @override
+  Future<void> requestUpdate(String caseId) async {
+    if (!_isUuid(caseId)) return;
+    await _client.rpc('request_update', params: {'p_case_id': caseId});
+  }
+
+  CaseDetailResult _readCacheOrThrow(String caseId, bool clientReadOnly) {
+    final cached = _cache.read(caseId);
+    if (cached == null) {
+      throw StateError('অফলাইন ক্যাশে এই মামলার তথ্য পাওয়া যায়নি।');
+    }
+    return CaseDetailResult(
+      caseDetail: _filterAndSort(cached.caseDetail, clientReadOnly),
+      fromCache: true,
+      cachedAt: cached.cachedAt,
+    );
+  }
+
+  CaseDetail _filterAndSort(CaseDetail detail, bool clientReadOnly) {
+    final list = clientReadOnly
+        ? detail.hearings.where((h) => h.isPublished).toList()
+        : List<HearingEntry>.from(detail.hearings);
+    list.sort((a, b) => a.hearingDate.compareTo(b.hearingDate));
+    return detail.copyWith(hearings: list);
+  }
+}

@@ -18,6 +18,8 @@ import '../features/admin/presentation/notifiers/admin_verification_notifier.dar
 import '../features/auth/data/mock_auth_repository.dart';
 import '../features/auth/data/supabase_auth_repository.dart';
 import '../features/auth/presentation/providers/auth_controller.dart';
+import '../features/cases/data/data.dart';
+import '../features/cases/domain/domain.dart';
 import '../features/checklist/data/repositories/stub_checklist_repository.dart';
 import '../features/checklist/data/repositories/supabase_checklist_repository.dart';
 import '../features/checklist/domain/repositories/checklist_repository.dart';
@@ -30,6 +32,8 @@ import '../features/sos/data/repositories/supabase_sos_repository.dart';
 import '../features/sos/domain/repositories/sos_realtime_repository.dart';
 import '../features/sos/domain/repositories/sos_repository.dart';
 import '../features/triage/data/template_ai_service.dart';
+import '../features/triage/data/worker_ai_service.dart';
+import '../features/triage/domain/ai_service.dart';
 import '../features/triage/presentation/providers/ai_service_provider.dart';
 import '../core/app_mode.dart';
 import '../features/onboarding/data/local_onboarding_repositories.dart';
@@ -50,6 +54,9 @@ List<Override> createDiOverrides({
   AdminVerificationRepository? adminVerificationRepository,
   SosRepository? sosRepository,
   ChecklistRepository? checklistRepository,
+  CaseRepository? caseRepository,
+  AIService? aiService,
+  BanglaDictationService? dictationService,
 }) {
   final (concreteAdminRepo, concreteVerificationRepo) = _resolveAdminRepos(
     adminRepository: adminRepository,
@@ -66,7 +73,7 @@ List<Override> createDiOverrides({
     verificationRepositoryProvider.overrideWith(
       (ref) => VerificationRepositoryImpl(),
     ),
-    aiServiceProvider.overrideWith((ref) => TemplateAIService()),
+    aiServiceProvider.overrideWith((ref) => aiService ?? _defaultAIService()),
     sosRealtimeRepositoryProvider.overrideWith(
       (ref) => AppConfig.useSupabaseAuth
           ? SupabaseSosRealtimeRepository(Supabase.instance.client)
@@ -77,15 +84,47 @@ List<Override> createDiOverrides({
           ? SupabaseDocumentUrlService.fromClient(Supabase.instance.client)
           : const UnavailableDocumentUrlService(),
     ),
-    checklistRepositoryProvider.overrideWith(
-      (ref) =>
-          checklistRepository ??
-          (AppConfig.useSupabaseAuth
-              ? SupabaseChecklistRepository(Supabase.instance.client)
-              : StubChecklistRepository()),
+    ..._sprint3And4Overrides(
+      checklistRepository: checklistRepository,
+      caseRepository: caseRepository,
+      dictationService: dictationService,
     ),
   ];
 }
+
+AIService _defaultAIService() {
+  if (AppConfig.workerBaseUrl.isEmpty) return TemplateAIService();
+  return WorkerAIService(
+    baseUrl: AppConfig.workerBaseUrl,
+    getAccessToken: () async => AppConfig.useSupabaseAuth
+        ? Supabase.instance.client.auth.currentSession?.accessToken
+        : null,
+  );
+}
+
+List<Override> _sprint3And4Overrides({
+  ChecklistRepository? checklistRepository,
+  CaseRepository? caseRepository,
+  BanglaDictationService? dictationService,
+}) => [
+  checklistRepositoryProvider.overrideWith(
+    (ref) =>
+        checklistRepository ??
+        (AppConfig.useSupabaseAuth
+            ? SupabaseChecklistRepository(Supabase.instance.client)
+            : StubChecklistRepository()),
+  ),
+  caseRepositoryProvider.overrideWith(
+    (ref) =>
+        caseRepository ??
+        (AppConfig.useSupabaseAuth
+            ? SupabaseCaseRepository(Supabase.instance.client)
+            : StubCaseRepository()),
+  ),
+  banglaDictationServiceProvider.overrideWith(
+    (ref) => dictationService ?? DemoBanglaDictationService(),
+  ),
+];
 
 (AdminRepository, AdminVerificationRepository) _resolveAdminRepos({
   AdminRepository? adminRepository,

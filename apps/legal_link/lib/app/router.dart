@@ -6,6 +6,8 @@ import '../features/auth/presentation/providers/auth_controller.dart';
 import '../features/auth/presentation/screens/otp_screen.dart';
 import '../features/auth/presentation/screens/phone_screen.dart';
 import '../features/auth/presentation/screens/role_selection_screen.dart';
+import '../features/cases/presentation/screens/case_detail_screen.dart';
+import '../features/cases/presentation/screens/hearing_log_screen.dart';
 import '../features/checklist/presentation/screens/case_checklist_screen.dart';
 import '../features/home/presentation/screens/home_screen.dart';
 import '../features/onboarding/presentation/screens/minimal_profile_screen.dart';
@@ -91,9 +93,19 @@ ShellRoute _buildShellRoute(AuthState auth) => ShellRoute(
       ),
     ),
     GoRoute(
+      path: '/cases/:caseId',
+      builder: (context, state) =>
+          CaseDetailScreen(caseId: state.pathParameters['caseId']!),
+    ),
+    GoRoute(
       path: '/cases/:caseId/checklist',
       builder: (context, state) =>
           CaseChecklistScreen(caseId: state.pathParameters['caseId']!),
+    ),
+    GoRoute(
+      path: '/cases/:caseId/hearings/new',
+      builder: (context, state) =>
+          HearingLogScreen(caseId: state.pathParameters['caseId']!),
     ),
   ],
 );
@@ -101,6 +113,9 @@ ShellRoute _buildShellRoute(AuthState auth) => ShellRoute(
 String? _redirect(AuthState auth, String path) {
   if (auth.initializing) return path == '/login' ? null : '/login';
   if (auth.isSignedIn) {
+    if (path.startsWith('/cases/') && path.endsWith('/hearings/new')) {
+      return auth.user!.role == UserRole.advocate ? null : '/home';
+    }
     if (path == '/home' ||
         path == '/triage' ||
         path == '/checklist' ||

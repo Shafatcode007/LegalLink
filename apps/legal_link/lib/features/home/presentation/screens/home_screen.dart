@@ -163,6 +163,15 @@ class HomeScreen extends ConsumerWidget {
         ),
         const SizedBox(height: 12),
         OutlinedButton.icon(
+          onPressed: () => context.push('/cases/CASE-2026-DHAKA-001'),
+          style: OutlinedButton.styleFrom(
+            minimumSize: const Size(double.infinity, 48),
+          ),
+          icon: const Icon(Icons.timeline_rounded),
+          label: const Text('মামলার বিবরণ ও সময়রেখা (Case Timeline)'),
+        ),
+        const SizedBox(height: 12),
+        OutlinedButton.icon(
           onPressed: () => context.push('/cases/CASE-2026-DHAKA-001/checklist'),
           style: OutlinedButton.styleFrom(
             minimumSize: const Size(double.infinity, 48),
@@ -181,6 +190,15 @@ class HomeScreen extends ConsumerWidget {
       ),
       icon: const Icon(Icons.quiz_outlined),
       label: Text(l10n.openTriageAction),
+    ),
+    const SizedBox(height: 12),
+    OutlinedButton.icon(
+      onPressed: () => context.push('/cases/CASE-2026-DHAKA-001'),
+      style: OutlinedButton.styleFrom(
+        minimumSize: const Size(double.infinity, 48),
+      ),
+      icon: const Icon(Icons.timeline_rounded),
+      label: const Text('মামলার বিবরণ ও সময়রেখা (Case Timeline)'),
     ),
     const SizedBox(height: 12),
     OutlinedButton.icon(
