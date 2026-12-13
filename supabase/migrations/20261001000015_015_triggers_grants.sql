@@ -47,9 +47,9 @@ $$;
 -- publish_ai_summary
 -- =====================================================================
 create or replace function publish_ai_summary(
-  p_summary_id uuid,
-  p_pin text,
-  p_final_bn text
+    p_summary_id uuid,
+    p_pin text,
+    p_final_bn text
 ) returns ai_summaries
 language plpgsql security definer
 set search_path = public, extensions as $$
@@ -178,16 +178,22 @@ revoke execute on function complete_signup(user_role, text, text) from public;
 revoke execute on function accept_sos(uuid) from public;
 revoke execute on function create_case_from_sos(uuid) from public;
 revoke execute on function submit_triage(jsonb) from public;
-revoke execute on function advocate_search(text, text, text, numeric, text) from public;
+revoke execute on function advocate_search(
+    text, text, text, numeric, text
+) from public;
 revoke execute on function request_update(uuid) from public;
 revoke execute on function next_invoice_no(uuid) from public;
 revoke execute on function create_invoice(uuid, jsonb, date) from public;
 revoke execute on function publish_ai_summary(uuid, text, text) from public;
 
-grant execute on function complete_signup(user_role, text, text) to authenticated;
+grant execute on function complete_signup(
+    user_role, text, text
+) to authenticated;
 grant execute on function accept_sos(uuid) to authenticated;
 grant execute on function submit_triage(jsonb) to authenticated;
-grant execute on function advocate_search(text, text, text, numeric, text) to authenticated;
+grant execute on function advocate_search(
+    text, text, text, numeric, text
+) to authenticated;
 grant execute on function request_update(uuid) to authenticated;
 grant execute on function create_invoice(uuid, jsonb, date) to authenticated;
 grant execute on function publish_ai_summary(uuid, text, text) to authenticated;

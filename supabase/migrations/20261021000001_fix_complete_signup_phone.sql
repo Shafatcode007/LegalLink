@@ -14,9 +14,9 @@
 -- granted only to authenticated; security definer with explicit search_path.
 
 create or replace function complete_signup(
-  p_role user_role,
-  p_full_name text,
-  p_language text default 'bn'
+    p_role user_role,
+    p_full_name text,
+    p_language text default 'bn'
 )
 returns profiles
 language plpgsql
@@ -80,4 +80,6 @@ begin
 end $$;
 
 revoke execute on function complete_signup(user_role, text, text) from public;
-grant execute on function complete_signup(user_role, text, text) to authenticated;
+grant execute on function complete_signup(
+    user_role, text, text
+) to authenticated;

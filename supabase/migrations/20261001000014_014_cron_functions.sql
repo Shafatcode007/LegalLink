@@ -1,5 +1,7 @@
--- 014: cron function bodies (TRD §5.7). All security definer, own where-clauses,
--- dedupe-safe notification inserts. Ruling k: overdue reminders anchor on due_date.
+-- 014: cron function bodies (TRD §5.7). All security definer, own
+-- where-clauses,
+-- dedupe-safe notification inserts. Ruling k: overdue reminders anchor on
+-- due_date.
 
 create or replace function expire_drafts() returns void
 language plpgsql security definer set search_path = public as $$

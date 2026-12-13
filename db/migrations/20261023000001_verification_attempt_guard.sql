@@ -1,14 +1,19 @@
 -- db/migrations/20261023000001_verification_attempt_guard.sql
--- Sprint 2 Task 3: 3-attempt re-application limit guard for advocate verification.
+-- Sprint 2 Task 3: 3-attempt re-application limit guard for advocate
+-- verification.
 -- Prevents advocates who have been rejected 3 times from submitting further
 -- verification applications. Enforces F2 and TRD §5.7 client protection.
 --
 -- Changes:
--- 1. submit_verification: early check on attempts >= 3, raising a clear DB exception
---    (max_verification_attempts_reached). This is a functional guard, not a policy
---    enforcement — the unique constraint is via `max(1, attempts+1)` inside admin_decide.
--- 2. admin_decide: unchanged except that it already increments `attempts` on every
---    reject (source: 20130130120002_rpc_verification.sql). The guard lives in the
+-- 1. submit_verification: early check on attempts >= 3, raising a clear DB
+-- exception
+-- (max_verification_attempts_reached). This is a functional guard, not a
+-- policy
+-- enforcement — the unique constraint is via `max(1, attempts+1)` inside
+-- admin_decide.
+-- 2. admin_decide: unchanged except that it already increments `attempts` on
+-- every
+-- reject (source: 20130130120002_rpc_verification.sql). The guard lives in the
 --    client entry point (submit_verification) so no abstract policy exists.
 --
 -- No schema changes; only one RPC modified (2021-10-13 source). Mirrors the
@@ -19,14 +24,14 @@
 -- Updated submit_verification: 3-attempt re-application limit guard
 -- =====================================================================
 create or replace function submit_verification(
-  p_bar_council_no text,
-  p_courts text[] default '{}',
-  p_districts text[] default '{}',
-  p_specializations text[] default '{}',
-  p_languages text[] default '{bn}',
-  p_fee_min_bdt numeric default null,
-  p_fee_max_bdt numeric default null,
-  p_pin text default null
+    p_bar_council_no text,
+    p_courts text[] default '{}',
+    p_districts text[] default '{}',
+    p_specializations text[] default '{}',
+    p_languages text[] default '{bn}',
+    p_fee_min_bdt numeric default null,
+    p_fee_max_bdt numeric default null,
+    p_pin text default null
 )
 returns advocates
 language plpgsql
@@ -108,18 +113,23 @@ begin
   return v_row;
 end $$;
 
-revoke execute on function submit_verification(text, text[], text[], text[], text[], numeric, numeric, text) from public;
-grant execute on function submit_verification(text, text[], text[], text[], text[], numeric, numeric, text) to authenticated;
+revoke execute on function submit_verification(
+    text, text[], text[], text[], text[], numeric, numeric, text
+) from public;
+grant execute on function submit_verification(
+    text, text[], text[], text[], text[], numeric, numeric, text
+) to authenticated;
 
 -- admin_decide: canonical verification_state signature only (Iron Law #1).
--- Removes legacy text-typed overload; p_decision is strictly verification_state.
+-- Removes legacy text-typed overload; p_decision is strictly
+-- verification_state.
 drop function if exists admin_decide(uuid, text, text);
 drop function if exists admin_decide(uuid, verification_state, text);
 
 create or replace function admin_decide(
-  p_advocate_id uuid,
-  p_decision verification_state,
-  p_rejection_reason text default null
+    p_advocate_id uuid,
+    p_decision verification_state,
+    p_rejection_reason text default null
 )
 returns void
 language plpgsql
@@ -165,5 +175,9 @@ begin
   );
 end $$;
 
-revoke execute on function admin_decide(uuid, verification_state, text) from public;
-grant execute on function admin_decide(uuid, verification_state, text) to authenticated;
+revoke execute on function admin_decide(
+    uuid, verification_state, text
+) from public;
+grant execute on function admin_decide(
+    uuid, verification_state, text
+) to authenticated;

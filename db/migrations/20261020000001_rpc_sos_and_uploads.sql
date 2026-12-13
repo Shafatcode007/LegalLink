@@ -18,24 +18,25 @@
 --    Idempotent UPDATE; migration 009 inserts the buckets with on conflict.
 -- =====================================================================
 update storage.buckets
-   set public = false,
-       file_size_limit = 52428800,
-       allowed_mime_types = array[
-         'application/pdf',
-         'image/png',
-         'image/jpeg',
-         'image/jpg'
-       ]
- where id in ('documents', 'sanad');
+set
+    public = false,
+    file_size_limit = 52428800,
+    allowed_mime_types = array[
+        'application/pdf',
+        'image/png',
+        'image/jpeg',
+        'image/jpg'
+    ]
+where id in ('documents', 'sanad');
 
 -- =====================================================================
 -- 2) RPC submit_document — case-party guarded document upload record.
 --    Security: SECURITY DEFINER, search_path = public, revoke public.
 -- =====================================================================
 create or replace function submit_document(
-  p_case_id uuid,
-  p_doc_type text,
-  p_storage_path text
+    p_case_id uuid,
+    p_doc_type text,
+    p_storage_path text
 )
 returns uuid
 language plpgsql
@@ -128,38 +129,38 @@ grant execute on function accept_sos(uuid) to authenticated;
 
 drop policy if exists documents_insert_policy on storage.objects;
 create policy documents_insert_policy on storage.objects
-  for insert to authenticated
-  with check (
+for insert to authenticated
+with check (
     bucket_id = 'documents'
     and has_case_access((storage.foldername(name))[1]::uuid)
-  );
+);
 
 drop policy if exists documents_select_policy on storage.objects;
 create policy documents_select_policy on storage.objects
-  for select to authenticated
-  using (
+for select to authenticated
+using (
     bucket_id = 'documents'
     and has_case_access((storage.foldername(name))[1]::uuid)
-  );
+);
 
 drop policy if exists sanad_insert_policy on storage.objects;
 create policy sanad_insert_policy on storage.objects
-  for insert to authenticated
-  with check (
+for insert to authenticated
+with check (
     bucket_id = 'sanad'
     and (storage.foldername(name))[1]::uuid = auth.uid()
-  );
+);
 
 drop policy if exists sanad_select_policy on storage.objects;
 create policy sanad_select_policy on storage.objects
-  for select to authenticated
-  using (
+for select to authenticated
+using (
     bucket_id = 'sanad'
     and (
-      (storage.foldername(name))[1]::uuid = auth.uid()
-      or exists (
-        select 1 from profiles
-        where profiles.id = auth.uid() and profiles.role = 'admin'
-      )
+        (storage.foldername(name))[1]::uuid = auth.uid()
+        or exists (
+            select 1 from profiles
+            where profiles.id = auth.uid() and profiles.role = 'admin'
+        )
     )
-  );
+);

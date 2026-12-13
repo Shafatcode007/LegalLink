@@ -46,7 +46,10 @@ begin
   return new;
 end $$;
 
-revoke execute on function public.enforce_sos_rate_limit() from public, anon, authenticated, service_role;
+revoke execute on function public.enforce_sos_rate_limit() from public,
+anon,
+authenticated,
+service_role;
 
 create or replace function public.expire_sos()
 returns void
@@ -68,6 +71,11 @@ begin
   on conflict (dedupe_key) do nothing;
 end $$;
 
-revoke execute on function public.expire_sos() from public, anon, authenticated, service_role;
+revoke execute on function public.expire_sos() from public,
+anon,
+authenticated,
+service_role;
 
-select cron.schedule('expire_sos', '*/15 * * * *', 'select public.expire_sos();');
+select cron.schedule(
+    'expire_sos', '*/15 * * * *', 'select public.expire_sos();'
+);

@@ -1,10 +1,12 @@
 -- db/migrations/20261013000001_harden_complete_signup.sql
 -- Harden complete_signup: clients cannot self-assign 'admin' role.
--- Replaces 012_rpc_core.sql's complete_signup (create or replace wins on apply order).
+-- Replaces 012_rpc_core.sql's complete_signup (create or replace wins on apply
+-- order).
 --
 -- Security rules enforced here:
 --   * p_role = 'admin' is rejected immediately (forbidden_role_assignment).
---   * Only 'client' and 'advocate' may be self-assigned; NULL defaults to 'client'.
+-- * Only 'client' and 'advocate' may be self-assigned; NULL defaults to
+-- 'client'.
 --   * p_language defaults to 'bn' and is constrained to ('bn', 'en').
 --   * Assigned role is synced to auth.users.raw_app_meta_data so JWT refreshes
 --     carry the assigned claim.
@@ -12,9 +14,9 @@
 --     authenticated (revoked from public).
 
 create or replace function complete_signup(
-  p_role user_role,
-  p_full_name text,
-  p_language text default 'bn'
+    p_role user_role,
+    p_full_name text,
+    p_language text default 'bn'
 )
 returns profiles
 language plpgsql
@@ -68,4 +70,6 @@ begin
 end $$;
 
 revoke execute on function complete_signup(user_role, text, text) from public;
-grant execute on function complete_signup(user_role, text, text) to authenticated;
+grant execute on function complete_signup(
+    user_role, text, text
+) to authenticated;
