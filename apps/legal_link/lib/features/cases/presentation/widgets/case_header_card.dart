@@ -164,7 +164,12 @@ class CaseHeaderCard extends StatelessWidget {
             fontWeight: FontWeight.w600,
           ),
         ),
-        if (detail.advocateVerified) const VerifiedBadge(compact: true),
+        if (detail.advocateVerified)
+          const FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: VerifiedBadge(compact: true),
+          ),
       ],
     );
   }
