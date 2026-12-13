@@ -1,0 +1,84 @@
+# W4–W6 database handoff
+
+These changes extend the existing migrations 005, 007, 010, 013 and 018.
+Apply migrations from one folder only. The other folder is a SHA-256 mirror.
+Run `scripts/w5_schedule_expiry.sql` as the deployment database owner after
+migration. The named hourly job can be registered repeatedly.
+
+## W4 integration
+
+The PostgREST request to `/rest/v1/rpc/submit_triage` wraps the frozen
+payload in the named PostgreSQL parameter.
+
+```json
+{"p_input":{"case_type":"bail","answers":{}}}
+```
+
+The RPC persists a session. It does not invoke the AI provider. A Worker-only
+request does not create a session, consume the database quota or emit
+`triage.run`. Coordinate the Flutter and Worker integration before demo.
+If a Worker result is available, the existing optional `p_input.output`
+field accepts that object. Only active matching templates become case
+checklist rows. Explicit AI extras remain suggestions in the response.
+Treat client-supplied output as untrusted. Do not send raw identity data.
+A case-linked retry returns the original session for the same user.
+On `rate_limited` parse the exception detail JSON for `reset_at`.
+
+Use `case_overview`, `create_hearing` and `amend_hearing` for the timeline.
+Use the newest successor to display a correction. Earlier rows stay intact.
+The assigned advocate sets `p_publish` when ready. Direct hearing writes are
+restricted. `request_update` uses a rolling 24-hour window.
+
+## W5 and W6 integration
+
+- `create_invoice` allocates a number by advocate and Dhaka calendar year.
+  Calling `next_invoice_no` independently consumes a number. Use invoice IDs
+  for lookups. Invoice numbers can repeat across advocates.
+- `record_payment` accepts invoice ID, amount in BDT, method, optional transaction
+  ID and optional expected invoice version. Supply the version on outbox replay.
+  Handle `sync_conflict` by refreshing the invoice before asking for confirmation.
+- A failed `publish_ai_summary` returns null. Commit that call to preserve the
+  failure count. Five failures in 30 minutes lock publishing for 30 minutes.
+  Admin overrides require a reason. `admin_audit_events` follows audit log RLS.
+- `sync_case_details` accepts court, district, case_number and parties.
+  Compare the returned row with local edits. A stale timestamp returns the
+  current row. `sync_hearing_draft` appends a version and rejects changed
+  predecessors. Published hearings require amendment.
+- `sync_document_delete` requires the uploader and the original server
+  `updated_at`. Pull `document_tombstones` with an inclusive timestamp and
+  deduplicate by ID. Protected documents return `sync_conflict`.
+
+## Local verification
+
+On a fresh isolated Supabase instance with migrations applied, run the
+following against its local database. The seed is single-use.
+
+```bash
+set -e
+psql "$LOCAL_DB_URL" -v ON_ERROR_STOP=1 -f db/seed.sql
+psql "$LOCAL_DB_URL" -v ON_ERROR_STOP=1 -f scripts/w5_schedule_expiry.sql
+for run in 1 2; do
+  psql "$LOCAL_DB_URL" -v ON_ERROR_STOP=1 -f db/tests/rls_test.sql
+  psql "$LOCAL_DB_URL" -v ON_ERROR_STOP=1 -f db/tests/w4_w6_denial_matrix.sql
+done
+psql "$LOCAL_DB_URL" -v ON_ERROR_STOP=1 -f db/tests/sos_lifecycle_test.sql
+sqlfluff lint db/migrations supabase/migrations
+```
+
+For the HTTP part of G-4.3, set `G43_SIGNED_URL` privately to a fresh
+15-minute signed test document URL and run `python db/tests/g43_signed_url.py`.
+The probe expects 200 before expiry and 403 afterwards.
+
+## Local results on 14 December 2026
+
+Both SQL suites passed twice after a clean Supabase rebuild. The SOS
+regression passed. SQLFluff 4.6.0 passed on both migration folders and
+all 32 migration pairs matched by SHA-256. Twelve concurrent submissions
+gave ten successes and two rate limits. Four concurrent update requests
+gave one success and three duplicate errors.
+
+G-4.3 remains open. Local Supabase Storage returned HTTP 200 initially
+and HTTP 400 after the full 900-second lifetime. A short probe also returned
+400 with InvalidJWT on expiry. Access was denied. The documented HTTP 403
+requires coordination with Storage and QA. The SQL checks are local evidence
+only. Main-branch verification and team sign-off are pending.
