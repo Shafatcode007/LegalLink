@@ -133,15 +133,9 @@ class HomeScreen extends ConsumerWidget {
     AuthState auth,
     AppLocalizations l10n,
   ) => [
-    if (auth.user!.role == UserRole.client) ...[
-      TextButton.icon(
-        onPressed: () => context.go('/sos'),
-        style: TextButton.styleFrom(minimumSize: const Size(48, 48)),
-        icon: const Icon(Icons.info_outline),
-        label: Text(l10n.openSos),
-      ),
-      const SizedBox(height: 24),
-    ],
+    if (auth.user!.role == UserRole.advocate)
+      ..._advocateActions(context, l10n),
+    if (auth.user!.role == UserRole.client) ..._clientActions(context, l10n),
     AppButton.secondary(
       label: l10n.signOut,
       icon: const Icon(Icons.logout_rounded),
@@ -155,6 +149,56 @@ class HomeScreen extends ConsumerWidget {
       const SizedBox(height: 16),
       Semantics(liveRegion: true, child: Text(l10n.somethingWentWrong)),
     ],
+  ];
+
+  List<Widget> _advocateActions(BuildContext context, AppLocalizations l10n) =>
+      [
+        OutlinedButton.icon(
+          onPressed: () => context.push('/sos/inbox'),
+          style: OutlinedButton.styleFrom(
+            minimumSize: const Size(double.infinity, 48),
+          ),
+          icon: const Icon(Icons.campaign_outlined),
+          label: Text(l10n.openSosInboxAction),
+        ),
+        const SizedBox(height: 12),
+        OutlinedButton.icon(
+          onPressed: () => context.push('/cases/CASE-2026-DHAKA-001/checklist'),
+          style: OutlinedButton.styleFrom(
+            minimumSize: const Size(double.infinity, 48),
+          ),
+          icon: const Icon(Icons.fact_check_outlined),
+          label: Text(l10n.openChecklistAction),
+        ),
+        const SizedBox(height: 24),
+      ];
+
+  List<Widget> _clientActions(BuildContext context, AppLocalizations l10n) => [
+    OutlinedButton.icon(
+      onPressed: () => context.push('/triage'),
+      style: OutlinedButton.styleFrom(
+        minimumSize: const Size(double.infinity, 48),
+      ),
+      icon: const Icon(Icons.quiz_outlined),
+      label: Text(l10n.openTriageAction),
+    ),
+    const SizedBox(height: 12),
+    OutlinedButton.icon(
+      onPressed: () => context.push('/cases/CASE-2026-DHAKA-001/checklist'),
+      style: OutlinedButton.styleFrom(
+        minimumSize: const Size(double.infinity, 48),
+      ),
+      icon: const Icon(Icons.fact_check_outlined),
+      label: Text(l10n.openChecklistAction),
+    ),
+    const SizedBox(height: 12),
+    TextButton.icon(
+      onPressed: () => context.go('/sos'),
+      style: TextButton.styleFrom(minimumSize: const Size(48, 48)),
+      icon: const Icon(Icons.info_outline),
+      label: Text(l10n.openSos),
+    ),
+    const SizedBox(height: 24),
   ];
 }
 

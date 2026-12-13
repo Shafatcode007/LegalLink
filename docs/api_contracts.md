@@ -273,6 +273,10 @@ request
 | `rls_denied` (42501) | any | Never silent: show "you do not have access" + log |
 | `quota_exceeded` | Worker | Fall back to template output where applicable |
 
+An SOS insert that exceeds three requests in a rolling 24-hour window returns HTTP 429
+with `code: "rate_limited"`. PostgREST returns `details` as a JSON string containing
+`reset_at`, an ISO 8601 UTC timestamp for the first available retry.
+
 ---
 
 ## 7. API Security Checklist — exact
