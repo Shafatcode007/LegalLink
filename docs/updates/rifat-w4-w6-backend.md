@@ -5,6 +5,24 @@ Apply migrations from one folder only. The other folder is a SHA-256 mirror.
 Run `scripts/w5_schedule_expiry.sql` as the deployment database owner after
 migration. The named hourly job can be registered repeatedly.
 
+## Flutter RPC examples
+
+[Download the JSON examples](w4-w6-rpc-examples.json) for 14 RPCs. Each
+`rpc` entry contains the POST body for `/rest/v1/rpc/<name>`, the SQL result
+encoded as JSON and the expected application errors. The examples use
+independent rolled-back transactions with synthetic fixtures. IDs and
+timestamps vary. The sample PIN belongs only to the local seed.
+`request_update` returns void, shown as null. Handle an empty HTTP body.
+For set-returning calls, no visible rows means an empty array.
+
+The `columns` map uses PostgreSQL type names. A trailing `?` means nullable.
+Map UUIDs and dates to strings, timestamptz to ISO-8601 UTC, bool to boolean,
+int4 and int8 to integers, numeric to decimal and jsonb to JSON.
+The `enums` map lists database values. For a PostgreSQL exception, read
+`message` for the application error and `code` for SQLSTATE. A duplicate
+amendment can return SQLSTATE 23505. Never expose invoice counters in the UI.
+The expiry job runs only as the database owner.
+
 ## W4 integration
 
 The PostgREST request to `/rest/v1/rpc/submit_triage` wraps the frozen
