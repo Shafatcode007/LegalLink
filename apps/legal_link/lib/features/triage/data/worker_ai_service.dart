@@ -38,9 +38,26 @@ class WorkerAIService implements AIService {
         'answers': input.answers,
       });
       if (response.statusCode == 200) {
-        final decoded = jsonDecode(response.body) as Map<String, dynamic>;
+        final decoded =
+            jsonDecode(utf8.decode(response.bodyBytes)) as Map<String, dynamic>;
         return triageResultFromJson(decoded);
       }
+      if (response.statusCode == 429) {
+        Object? reset;
+        try {
+          final body = jsonDecode(utf8.decode(response.bodyBytes));
+          if (body is Map) reset = body['reset_at'];
+        } on FormatException {
+          // Proxies may return plain text for a rate limit.
+        }
+        throw StateError('rate_limited ${reset ?? ""}');
+      }
+      if (response.statusCode == 403) throw StateError('Account not verified');
+      if (response.statusCode < 500) {
+        throw StateError('অনুরোধ গ্রহণ করা হয়নি।');
+      }
+    } on StateError {
+      rethrow;
     } catch (_) {
       // Fall back to deterministic template checklist on error/timeout.
     }
@@ -56,7 +73,8 @@ class WorkerAIService implements AIService {
         'language': input.language,
       });
       if (response.statusCode == 200) {
-        final decoded = jsonDecode(response.body) as Map<String, dynamic>;
+        final decoded =
+            jsonDecode(utf8.decode(response.bodyBytes)) as Map<String, dynamic>;
         return summaryDraftFromJson(decoded);
       }
     } catch (_) {

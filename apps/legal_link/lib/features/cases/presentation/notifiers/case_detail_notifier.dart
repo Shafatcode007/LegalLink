@@ -58,6 +58,7 @@ class CaseDetailState {
 }
 
 class CaseDetailNotifier extends Notifier<CaseDetailState> {
+  int _request = 0;
   late CaseRepository _repository;
 
   @override
@@ -71,12 +72,12 @@ class CaseDetailNotifier extends Notifier<CaseDetailState> {
     required bool clientReadOnly,
     bool? forceOffline,
   }) async {
+    final request = ++_request;
     final offline = forceOffline ?? state.isOfflineMode;
-    state = state.copyWith(
+    state = CaseDetailState(
       caseId: caseId,
       isLoading: true,
       isOfflineMode: offline,
-      clearError: true,
     );
     try {
       final result = await _repository.getCaseDetail(
@@ -84,7 +85,7 @@ class CaseDetailNotifier extends Notifier<CaseDetailState> {
         clientReadOnly: clientReadOnly,
         forceOffline: offline,
       );
-      if (ref.mounted) {
+      if (ref.mounted && request == _request) {
         state = state.copyWith(
           caseId: caseId,
           caseDetail: result.caseDetail,
@@ -94,7 +95,7 @@ class CaseDetailNotifier extends Notifier<CaseDetailState> {
         );
       }
     } catch (e) {
-      if (ref.mounted) {
+      if (ref.mounted && request == _request) {
         state = state.copyWith(isLoading: false, errorMessage: e.toString());
       }
     }

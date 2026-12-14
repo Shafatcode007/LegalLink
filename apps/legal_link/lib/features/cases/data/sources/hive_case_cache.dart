@@ -24,12 +24,16 @@ class HiveCaseCache {
 
   String _key(String caseId) => 'case:$caseId';
 
-  Future<void> save(CaseDetail detail, {DateTime? cachedAt}) async {
+  Future<void> save(
+    CaseDetail detail, {
+    String? owner,
+    DateTime? cachedAt,
+  }) async {
     final payload = jsonEncode({
       'cached_at': (cachedAt ?? DateTime.now().toUtc()).toIso8601String(),
       'case': CaseDetailDto.toJson(detail),
     });
-    final key = _key(detail.id);
+    final key = _key(owner == null ? detail.id : '$owner:${detail.id}');
     _memoryStore[key] = payload;
     final box = _activeBox;
     if (box != null) {
@@ -37,8 +41,8 @@ class HiveCaseCache {
     }
   }
 
-  CaseDetailResult? read(String caseId) {
-    final key = _key(caseId);
+  CaseDetailResult? read(String caseId, {String? owner}) {
+    final key = _key(owner == null ? caseId : '$owner:$caseId');
     final raw = (_activeBox?.get(key) as String?) ?? _memoryStore[key];
     if (raw == null || raw.isEmpty) return null;
     try {

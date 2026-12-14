@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../app/config.dart';
 import '../../../../shared/shared.dart';
 import '../../../checklist/domain/entities/checklist_item.dart';
 import '../../../checklist/presentation/notifiers/checklist_notifier.dart';
@@ -9,7 +10,7 @@ import '../../domain/entities/triage.dart';
 import '../notifiers/triage_notifier.dart';
 import '../widgets/triage_result_view.dart';
 
-/// Guided Bangla Triage Q&A screen wired to the Sprint 3 template stub (B4 & B5).
+/// Guided Bangla Triage Q&A screen for standalone and case-linked sessions.
 class TriageFormScreen extends ConsumerStatefulWidget {
   const TriageFormScreen({super.key, this.caseId});
 
@@ -29,6 +30,7 @@ class _TriageFormScreenState extends ConsumerState<TriageFormScreen> {
     ('criminal', 'ফৌজদারি (Criminal)'),
     ('family', 'পারিবারিক (Family)'),
     ('property', 'জমি ও সম্পত্তি (Property)'),
+    ('labor', 'শ্রম (Labor)'),
     ('women_child', 'নারী ও শিশু (Women & Child)'),
   ];
 
@@ -95,10 +97,25 @@ class _TriageFormScreenState extends ConsumerState<TriageFormScreen> {
     if (!(_formKey.currentState?.validate() ?? false)) return;
     notifier.setThanaOrCourt(_thanaController.text);
     notifier.setSituationBn(_situationController.text);
-    await notifier.submit();
+    await notifier.submit(caseId: widget.caseId);
+    if (!mounted) return;
+    final error = ref.read(triageProvider).errorMessage;
+    if (error != null) {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(error)));
+    }
   }
 
   Future<void> _openChecklist(TriageResult result) async {
+    if (AppConfig.useSupabaseAuth) {
+      final id = widget.caseId;
+      context.push(
+        id == null
+            ? '/checklist'
+            : '/cases/${Uri.encodeComponent(id)}/checklist',
+      );
+      return;
+    }
     final targetCaseId = widget.caseId ?? 'CASE-2026-DHAKA-001';
     final mapped = _mapSuggestionsToItems(targetCaseId, result.checklist);
     await ref

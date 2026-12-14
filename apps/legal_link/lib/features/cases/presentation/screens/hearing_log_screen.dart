@@ -27,9 +27,11 @@ class _HearingLogScreenState extends ConsumerState<HearingLogScreen> {
   bool _publishImmediately = true;
   bool _isListening = false;
   String? _dictationStatus;
+  BanglaDictationService? _activeSpeech;
 
   @override
   void dispose() {
+    _activeSpeech?.stopListening();
     _courtController.dispose();
     _notesController.dispose();
     super.dispose();
@@ -57,11 +59,19 @@ class _HearingLogScreenState extends ConsumerState<HearingLogScreen> {
       _isListening = true;
       _dictationStatus = 'বাংলায় বলুন (${dictation.localeId})…';
     });
+    _activeSpeech = dictation;
     await dictation.startListening(onResult: _appendDictatedText);
   }
 
   void _appendDictatedText(String text) {
     if (!mounted) return;
+    if (text.isEmpty) {
+      setState(() {
+        _isListening = false;
+        _dictationStatus = 'বাংলা শনাক্ত করা যায়নি। আবার বলুন বা লিখুন।';
+      });
+      return;
+    }
     final current = _notesController.text.trim();
     _notesController.text = current.isEmpty ? text : '$current $text';
     setState(() {

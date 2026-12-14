@@ -76,6 +76,15 @@ class _CaseDetailScreenState extends ConsumerState<CaseDetailScreen> {
         style: AppTypography.displayHeading(fontSize: 20),
       ),
       actions: [
+        if (!isAdvocate)
+          IconButton(
+            tooltip: 'প্রাথমিক প্রশ্নোত্তর',
+            onPressed: () => _navigate(
+              context,
+              '/triage?caseId=${Uri.encodeComponent(widget.caseId)}',
+            ),
+            icon: const Icon(Icons.question_answer_outlined),
+          ),
         MinTapTarget(
           child: IconButton(
             tooltip: 'রিফ্রেশ করুন',
@@ -113,7 +122,9 @@ class _CaseDetailScreenState extends ConsumerState<CaseDetailScreen> {
     }
     return LayoutBuilder(
       builder: (context, constraints) {
-        final isWide = constraints.maxWidth >= 780;
+        final isWide =
+            constraints.maxWidth >= 600 &&
+            MediaQuery.textScalerOf(context).scale(1) <= 1.3;
         return isWide
             ? _buildWideLayout(
                 context,
@@ -180,7 +191,9 @@ class _CaseDetailScreenState extends ConsumerState<CaseDetailScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               SizedBox(
-                width: 360,
+                width: (MediaQuery.sizeOf(context).width * .4)
+                    .clamp(210.0, 360.0)
+                    .toDouble(),
                 child: _buildHeaderCard(
                   context,
                   detail,

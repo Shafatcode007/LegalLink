@@ -19,6 +19,7 @@ import '../features/auth/data/mock_auth_repository.dart';
 import '../features/auth/data/supabase_auth_repository.dart';
 import '../features/auth/presentation/providers/auth_controller.dart';
 import '../features/cases/data/data.dart';
+import '../features/cases/data/sources/speech_dictation.dart';
 import '../features/cases/domain/domain.dart';
 import '../features/checklist/data/repositories/stub_checklist_repository.dart';
 import '../features/checklist/data/repositories/supabase_checklist_repository.dart';
@@ -73,6 +74,29 @@ List<Override> createDiOverrides({
     verificationRepositoryProvider.overrideWith(
       (ref) => VerificationRepositoryImpl(),
     ),
+    if (AppConfig.useSupabaseAuth)
+      saveTriageProvider.overrideWithValue((input) async {
+        if (AppConfig.workerBaseUrl.isEmpty) {
+          throw StateError('WORKER_BASE_URL is missing');
+        }
+        try {
+          final row = await Supabase.instance.client.rpc(
+            'submit_triage',
+            params: {'p_input': input},
+          );
+          if (row == null) throw StateError('Already taken');
+        } on PostgrestException catch (e) {
+          if (e.message.contains('rate_limited')) {
+            final details = e.details;
+            final reset = details is Map ? details['reset_at'] : details;
+            throw StateError('rate_limited ${reset ?? ""}');
+          }
+          if (e.message.contains('not_verified_advocate')) {
+            throw StateError('Account not verified');
+          }
+          rethrow;
+        }
+      }),
     aiServiceProvider.overrideWith((ref) => aiService ?? _defaultAIService()),
     sosRealtimeRepositoryProvider.overrideWith(
       (ref) => AppConfig.useSupabaseAuth
@@ -122,7 +146,7 @@ List<Override> _sprint3And4Overrides({
             : StubCaseRepository()),
   ),
   banglaDictationServiceProvider.overrideWith(
-    (ref) => dictationService ?? DemoBanglaDictationService(),
+    (ref) => dictationService ?? SpeechDictation(),
   ),
 ];
 

@@ -47,7 +47,9 @@ class _CaseChecklistScreenState extends ConsumerState<CaseChecklistScreen> {
   void _loadIfNeeded() {
     if (!mounted) return;
     final state = ref.read(checklistProvider);
-    if (state.caseId != widget.caseId || state.items.isEmpty) {
+    if (ref.read(appModeProvider) != AppMode.demo ||
+        state.caseId != widget.caseId ||
+        state.items.isEmpty) {
       ref
           .read(checklistProvider.notifier)
           .load(widget.caseId, hasAssignedAdvocate: widget.hasAssignedAdvocate);

@@ -19,12 +19,25 @@ import '../features/admin/presentation/screens/admin_verification_queue_screen.d
 import '../features/admin/presentation/screens/advocate_profile_view_screen.dart';
 import '../features/triage/presentation/screens/triage_form_screen.dart';
 import 'client_shell.dart';
+import 'case_picker.dart';
+import 'config.dart';
 
 final routerProvider = Provider<GoRouter>((ref) {
   final auth = ref.watch(authControllerProvider);
   final router = GoRouter(
     initialLocation: '/login',
-    redirect: (context, state) => _redirect(auth, state.uri.path),
+    redirect: (context, state) {
+      final redirect = _redirect(auth, state.uri.path);
+      if (redirect != null || !AppConfig.useSupabaseAuth) return redirect;
+      final id =
+          state.pathParameters['caseId'] ?? state.uri.queryParameters['caseId'];
+      if (id != null &&
+          !RegExp(r'^[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}$')
+              .hasMatch(id)) {
+        return '/home';
+      }
+      return null;
+    },
     routes: _buildRoutes(auth),
   );
   ref.onDispose(router.dispose);
@@ -87,7 +100,18 @@ ShellRoute _buildShellRoute(AuthState auth) => ShellRoute(
           TriageFormScreen(caseId: state.uri.queryParameters['caseId']),
     ),
     GoRoute(
+      path: '/cases',
+      builder: (_, state) => CasePicker(
+        checklist: state.uri.queryParameters['checklist'] == 'true',
+      ),
+    ),
+    GoRoute(
       path: '/checklist',
+      redirect: (_, state) =>
+          AppConfig.useSupabaseAuth &&
+              !state.uri.queryParameters.containsKey('caseId')
+          ? '/cases?checklist=true'
+          : null,
       builder: (context, state) => CaseChecklistScreen(
         caseId: state.uri.queryParameters['caseId'] ?? 'CASE-2026-DHAKA-001',
       ),
@@ -116,7 +140,16 @@ String? _redirect(AuthState auth, String path) {
     if (path.startsWith('/cases/') && path.endsWith('/hearings/new')) {
       return auth.user!.role == UserRole.advocate ? null : '/home';
     }
-    if (path == '/home' ||
+    if (path == '/home') return null;
+    if (path == '/triage' && auth.user!.role != UserRole.client) return '/home';
+    if (auth.user!.role == UserRole.admin) {
+      if (path == '/cases' ||
+          path.startsWith('/cases/') ||
+          path == '/checklist') {
+        return '/home';
+      }
+    }
+    if (path == '/cases' ||
         path == '/triage' ||
         path == '/checklist' ||
         path.startsWith('/cases/')) {

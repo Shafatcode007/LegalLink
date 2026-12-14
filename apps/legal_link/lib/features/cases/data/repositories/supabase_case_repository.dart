@@ -1,3 +1,6 @@
+import 'dart:async';
+
+import 'package:http/http.dart' as http;
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../domain/entities/case_detail.dart';
@@ -38,24 +41,32 @@ class SupabaseCaseRepository implements CaseRepository {
         forceOffline: forceOffline,
       );
     }
+    final owner = _client.auth.currentUser?.id;
+    if (owner == null) throw StateError('Sign in required');
     if (forceOffline) {
-      return _readCacheOrThrow(caseId, clientReadOnly);
+      return _readCacheOrThrow(caseId, clientReadOnly, owner);
     }
     try {
       final row = await _client
           .from('cases')
           .select('*, hearings(*)')
           .eq('id', caseId)
-          .single();
-      final detail = CaseDetailDto.fromJson(row);
-      await _cache.save(detail);
+          .single()
+          .timeout(const Duration(seconds: 12));
+      final detail = _filterAndSort(
+        CaseDetailDto.fromJson(row),
+        clientReadOnly,
+      );
+      await _cache.save(detail, owner: owner);
       return CaseDetailResult(
-        caseDetail: _filterAndSort(detail, clientReadOnly),
+        caseDetail: detail,
         fromCache: false,
         cachedAt: DateTime.now().toUtc(),
       );
-    } catch (_) {
-      return _readCacheOrThrow(caseId, clientReadOnly);
+    } on http.ClientException {
+      return _readCacheOrThrow(caseId, clientReadOnly, owner);
+    } on TimeoutException {
+      return _readCacheOrThrow(caseId, clientReadOnly, owner);
     }
   }
 
@@ -85,16 +96,11 @@ class SupabaseCaseRepository implements CaseRepository {
         .from('hearings')
         .insert({
           'case_id': caseId,
-          'hearing_date': hearingDate
-              .toUtc()
-              .toIso8601String()
-              .split('T')
-              .first,
+          'hearing_date': hearingDate.toIso8601String().split('T').first,
           'court': court,
           'outcome_notes': outcomeNotes,
           if (nextHearingDate != null)
             'next_hearing_date': nextHearingDate
-                .toUtc()
                 .toIso8601String()
                 .split('T')
                 .first,
@@ -112,8 +118,12 @@ class SupabaseCaseRepository implements CaseRepository {
     await _client.rpc('request_update', params: {'p_case_id': caseId});
   }
 
-  CaseDetailResult _readCacheOrThrow(String caseId, bool clientReadOnly) {
-    final cached = _cache.read(caseId);
+  CaseDetailResult _readCacheOrThrow(
+    String caseId,
+    bool clientReadOnly,
+    String owner,
+  ) {
+    final cached = _cache.read(caseId, owner: owner);
     if (cached == null) {
       throw StateError('অফলাইন ক্যাশে এই মামলার তথ্য পাওয়া যায়নি।');
     }
