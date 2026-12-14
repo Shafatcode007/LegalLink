@@ -8,19 +8,39 @@
         }
       },
       "response": {
-        "id": "3e5a1114-0610-490e-ad33-47d542287e7c",
+        "id": "8420ea07-e2ba-4672-9b66-765d5dc04293",
         "model": null,
         "case_id": null,
         "user_id": "11111111-1111-1111-1111-111111111101",
-        "created_at": "2026-12-13T19:17:26.691537+00:00",
+        "created_at": "2026-12-14T18:26:18.179656+00:00",
         "input_hash": "3170b0e0d716f1afa365502be308c7a5365293539187f6c082f6c04fb0b7b1ed",
-        "updated_at": "2026-12-13T19:17:26.691537+00:00",
+        "updated_at": "2026-12-14T18:26:18.179656+00:00",
         "output_json": {
           "case_type": "bail",
-          "checklist": []
+          "checklist": [
+            {
+              "reason_bn": "মামলার মূল দলিল",
+              "importance": "high",
+              "template_id": "a1e707c7-d2c6-4e67-8437-3a35f6a6f70c",
+              "item_name_bn": "এফআইআর কপি"
+            },
+            {
+              "reason_bn": "গ্রেপ্তারের আইনি প্রমাণ",
+              "importance": "high",
+              "template_id": "b37937c8-02ee-4d15-8f6a-4bc12d402e2b",
+              "item_name_bn": "গ্রেপ্তার মেমো"
+            },
+            {
+              "reason_bn": "পরিচয় যাচাই",
+              "importance": "medium",
+              "template_id": "41afe422-6beb-4c6d-8886-facb8107f602",
+              "item_name_bn": "গ্রেপ্তার ব্যক্তির এনআইডি"
+            }
+          ],
+          "fallback_used": true
         },
         "tokens_used": 0,
-        "fallback_used": false,
+        "fallback_used": true,
         "input_redacted": "{}",
         "prompt_version": null
       },

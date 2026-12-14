@@ -2,8 +2,8 @@
 
 These changes extend the existing migrations 005, 007, 010, 013 and 018.
 Apply migrations from one folder only. The other folder is a SHA-256 mirror.
-Run `scripts/w5_schedule_expiry.sql` as the deployment database owner after
-migration. The named hourly job can be registered repeatedly.
+Migration 20261215000101 schedules the hourly draft expiry job using
+pg_cron. The owner can re-register it with `scripts/w5_schedule_expiry.sql`.
 
 ## Flutter RPC examples
 
@@ -32,20 +32,25 @@ payload in the named PostgreSQL parameter.
 {"p_input":{"case_type":"bail","answers":{}}}
 ```
 
-The RPC persists a session. It does not invoke the AI provider. A Worker-only
-request does not create a session, consume the database quota or emit
-`triage.run`. Coordinate the Flutter and Worker integration before demo.
+Live Flutter calls the Worker and then saves the result with this RPC.
+The database quota applies at save time. The RPC does not invoke the Worker.
+When output is omitted it returns active templates with `fallback_used=true`.
+For Flutter payloads, top-level model, prompt_version, tokens_used and
+fallback_used take precedence over nested telemetry.
 If a Worker result is available, the existing optional `p_input.output`
 field accepts that object. Only active matching templates become case
 checklist rows. Explicit AI extras remain suggestions in the response.
 Treat client-supplied output as untrusted. Do not send raw identity data.
-A case-linked retry returns the original session for the same user.
+A case-linked retry returns the original session for the same user and
+records a `triage.run` event with `metadata.replay=true`. Count distinct
+session IDs when measuring usage.
 On `rate_limited` parse the exception detail JSON for `reset_at`.
 
 Use `case_overview`, `create_hearing` and `amend_hearing` for the timeline.
 Use the newest successor to display a correction. Earlier rows stay intact.
-The assigned advocate sets `p_publish` when ready. Direct hearing writes are
-restricted. `request_update` uses a rolling 24-hour window.
+The assigned advocate sets `p_publish` when ready. Flutter can also insert the initial hearing directly as
+the assigned advocate. It must use its own user ID for `entered_by`.
+Amendments and version changes require the RPCs. `request_update` uses a rolling 24-hour window.
 
 ## W5 and W6 integration
 
@@ -74,7 +79,6 @@ following against its local database. The seed is single-use.
 ```bash
 set -e
 psql "$LOCAL_DB_URL" -v ON_ERROR_STOP=1 -f db/seed.sql
-psql "$LOCAL_DB_URL" -v ON_ERROR_STOP=1 -f scripts/w5_schedule_expiry.sql
 for run in 1 2; do
   psql "$LOCAL_DB_URL" -v ON_ERROR_STOP=1 -f db/tests/rls_test.sql
   psql "$LOCAL_DB_URL" -v ON_ERROR_STOP=1 -f db/tests/w4_w6_denial_matrix.sql
@@ -86,6 +90,31 @@ sqlfluff lint db/migrations supabase/migrations
 For the HTTP part of G-4.3, set `G43_SIGNED_URL` privately to a fresh
 15-minute signed test document URL and run `python db/tests/g43_signed_url.py`.
 The probe expects 200 before expiry and 403 afterwards.
+
+## Backend smoke test coverage
+
+The CI database job runs `db/tests/w4_w6_denial_matrix.sql` twice after
+seeding. Each pass rolls back its fixtures.
+
+| Task IDs | Automated checks |
+| --- | --- |
+| S4-1, S4-7, S4-8, S6-5 | Migration sync script, RLS flags and cross-user denials |
+| S4-2, S4-5, S4-6 | Quota, replay audit, template filtering, Flutter metadata |
+| S4-3, S4-4 | Direct hearing insert, author check, amendment history, case visibility, duplicate requests |
+| S5-1, S5-5 | Hourly cron registration, archival and one notification across two sweeps |
+| S5-2, S5-3 | Per-year and per-advocate invoice counters, payments and access rules |
+| S5-4, S6-1 | Server timestamps, stale changes, hearing versions, document tombstones |
+| S5-6, S5-7 | PIN success and lockout, admin reason and override audit |
+| S6-2 | SQLFluff command above |
+| S6-3, S6-4 | SQL denial matrix and admin view. The HTTP probe runs separately. |
+
+## Integration retest on 15 December 2026
+
+With migration 20261215000101 installed on a fresh local database, both
+SQL suites passed twice without running the manual scheduler script.
+The SOS regression, SQLFluff and the sync validator passed. All 33 pairs
+matched by SHA-256. The Flutter payload checks used the column and argument
+names from main at 3396d67. The live application still needs a demo run.
 
 ## Local results on 14 December 2026
 
