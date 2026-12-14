@@ -88,6 +88,12 @@ jobs:
       - name: RLS Test Suite - Run 2 (Idempotency / Drift Guard)
         run: psql -v ON_ERROR_STOP=1 "$PG_URL" -f db/tests/rls_test.sql
 
+      - name: W4-W6 backend smoke tests and denial matrix
+        run: |
+          for run in 1 2; do
+            psql -v ON_ERROR_STOP=1 "$PG_URL" -f db/tests/w4_w6_denial_matrix.sql
+          done
+
       - name: SOS rate limit and expiration
         run: psql -v ON_ERROR_STOP=1 "$PG_URL" -f db/tests/sos_lifecycle_test.sql
 
