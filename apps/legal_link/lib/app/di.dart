@@ -75,28 +75,7 @@ List<Override> createDiOverrides({
       (ref) => VerificationRepositoryImpl(),
     ),
     if (AppConfig.useSupabaseAuth)
-      saveTriageProvider.overrideWithValue((input) async {
-        if (AppConfig.workerBaseUrl.isEmpty) {
-          throw StateError('WORKER_BASE_URL is missing');
-        }
-        try {
-          final row = await Supabase.instance.client.rpc(
-            'submit_triage',
-            params: {'p_input': input},
-          );
-          if (row == null) throw StateError('Already taken');
-        } on PostgrestException catch (e) {
-          if (e.message.contains('rate_limited')) {
-            final details = e.details;
-            final reset = details is Map ? details['reset_at'] : details;
-            throw StateError('rate_limited ${reset ?? ""}');
-          }
-          if (e.message.contains('not_verified_advocate')) {
-            throw StateError('Account not verified');
-          }
-          rethrow;
-        }
-      }),
+      saveTriageProvider.overrideWithValue(_saveTriage),
     aiServiceProvider.overrideWith((ref) => aiService ?? _defaultAIService()),
     sosRealtimeRepositoryProvider.overrideWith(
       (ref) => AppConfig.useSupabaseAuth
@@ -258,3 +237,26 @@ List<Override> _onboardingOverrides() => [
         : LocalAdvocateRegistrationRepository(),
   ),
 ];
+
+Future<void> _saveTriage(Map<String, dynamic> input) async {
+  if (AppConfig.workerBaseUrl.isEmpty) {
+    throw StateError('WORKER_BASE_URL is missing');
+  }
+  try {
+    final row = await Supabase.instance.client.rpc(
+      'submit_triage',
+      params: {'p_input': input},
+    );
+    if (row == null) throw StateError('Already taken');
+  } on PostgrestException catch (e) {
+    if (e.message.contains('rate_limited')) {
+      final details = e.details;
+      final reset = details is Map ? details['reset_at'] : details;
+      throw StateError('rate_limited ${reset ?? ""}');
+    }
+    if (e.message.contains('not_verified_advocate')) {
+      throw StateError('Account not verified');
+    }
+    rethrow;
+  }
+}

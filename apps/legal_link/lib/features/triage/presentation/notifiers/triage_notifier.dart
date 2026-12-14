@@ -94,30 +94,7 @@ class TriageNotifier extends Notifier<TriageFormState> {
       );
       final save = ref.read(saveTriageProvider);
       final result = await ref.read(aiServiceProvider).triage(input);
-      await save?.call({
-        'case_type': input.caseType,
-        'answers': input.answers,
-        'case_id': ?caseId,
-        'model': result.model,
-        'prompt_version': result.promptVersion,
-        'fallback_used': result.fallbackUsed,
-        'output': {
-          'case_type': result.caseType,
-          'urgency': result.urgency,
-          'overview_bn': result.overviewBn,
-          'actions_bn': result.actionsBn,
-          'disclaimer_bn': result.disclaimerBn,
-          'checklist': [
-            for (final item in result.checklist)
-              {
-                'template_id': item.templateId,
-                'item_name_bn': item.itemNameBn,
-                'importance': item.importance.name,
-                'reason_bn': item.reasonBn,
-              },
-          ],
-        },
-      });
+      await save?.call(_sessionPayload(input, result, caseId));
       if (ref.mounted) {
         state = state.copyWith(isSubmitting: false, result: result);
       }
@@ -144,3 +121,32 @@ final triageProvider =
     NotifierProvider.autoDispose<TriageNotifier, TriageFormState>(
       TriageNotifier.new,
     );
+
+Map<String, dynamic> _sessionPayload(
+  TriageInput input,
+  TriageResult result,
+  String? caseId,
+) => {
+  'case_type': input.caseType,
+  'answers': input.answers,
+  'case_id': ?caseId,
+  'model': result.model,
+  'prompt_version': result.promptVersion,
+  'fallback_used': result.fallbackUsed,
+  'output': {
+    'case_type': result.caseType,
+    'urgency': result.urgency,
+    'overview_bn': result.overviewBn,
+    'actions_bn': result.actionsBn,
+    'disclaimer_bn': result.disclaimerBn,
+    'checklist': [
+      for (final item in result.checklist)
+        {
+          'template_id': item.templateId,
+          'item_name_bn': item.itemNameBn,
+          'importance': item.importance.name,
+          'reason_bn': item.reasonBn,
+        },
+    ],
+  },
+};
