@@ -6,6 +6,8 @@ import '../features/auth/presentation/providers/auth_controller.dart';
 import '../features/auth/presentation/screens/otp_screen.dart';
 import '../features/auth/presentation/screens/phone_screen.dart';
 import '../features/auth/presentation/screens/role_selection_screen.dart';
+import '../features/cases/presentation/screens/case_detail_screen.dart';
+import '../features/cases/presentation/screens/hearing_log_screen.dart';
 import '../features/checklist/presentation/screens/case_checklist_screen.dart';
 import '../features/home/presentation/screens/home_screen.dart';
 import '../features/onboarding/presentation/screens/minimal_profile_screen.dart';
@@ -17,12 +19,25 @@ import '../features/admin/presentation/screens/admin_verification_queue_screen.d
 import '../features/admin/presentation/screens/advocate_profile_view_screen.dart';
 import '../features/triage/presentation/screens/triage_form_screen.dart';
 import 'client_shell.dart';
+import 'case_picker.dart';
+import 'config.dart';
 
 final routerProvider = Provider<GoRouter>((ref) {
   final auth = ref.watch(authControllerProvider);
   final router = GoRouter(
     initialLocation: '/login',
-    redirect: (context, state) => _redirect(auth, state.uri.path),
+    redirect: (context, state) {
+      final redirect = _redirect(auth, state.uri.path);
+      if (redirect != null || !AppConfig.useSupabaseAuth) return redirect;
+      final id =
+          state.pathParameters['caseId'] ?? state.uri.queryParameters['caseId'];
+      if (id != null &&
+          !RegExp(r'^[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}$')
+              .hasMatch(id)) {
+        return '/home';
+      }
+      return null;
+    },
     routes: _buildRoutes(auth),
   );
   ref.onDispose(router.dispose);
@@ -84,24 +99,26 @@ ShellRoute _buildShellRoute(AuthState auth) => ShellRoute(
       builder: (context, state) =>
           TriageFormScreen(caseId: state.uri.queryParameters['caseId']),
     ),
-    GoRoute(
-      path: '/checklist',
-      builder: (context, state) => CaseChecklistScreen(
-        caseId: state.uri.queryParameters['caseId'] ?? 'CASE-2026-DHAKA-001',
-      ),
-    ),
-    GoRoute(
-      path: '/cases/:caseId/checklist',
-      builder: (context, state) =>
-          CaseChecklistScreen(caseId: state.pathParameters['caseId']!),
-    ),
+    ..._caseRoutes(),
   ],
 );
 
 String? _redirect(AuthState auth, String path) {
   if (auth.initializing) return path == '/login' ? null : '/login';
   if (auth.isSignedIn) {
-    if (path == '/home' ||
+    if (path.startsWith('/cases/') && path.endsWith('/hearings/new')) {
+      return auth.user!.role == UserRole.advocate ? null : '/home';
+    }
+    if (path == '/home') return null;
+    if (path == '/triage' && auth.user!.role != UserRole.client) return '/home';
+    if (auth.user!.role == UserRole.admin) {
+      if (path == '/cases' ||
+          path.startsWith('/cases/') ||
+          path == '/checklist') {
+        return '/home';
+      }
+    }
+    if (path == '/cases' ||
         path == '/triage' ||
         path == '/checklist' ||
         path.startsWith('/cases/')) {
@@ -128,3 +145,37 @@ String? _redirect(AuthState auth, String path) {
   }
   return path == '/profile' ? null : '/profile';
 }
+
+List<RouteBase> _caseRoutes() => [
+  GoRoute(
+    path: '/cases',
+    builder: (_, state) =>
+        CasePicker(checklist: state.uri.queryParameters['checklist'] == 'true'),
+  ),
+  GoRoute(
+    path: '/checklist',
+    redirect: (_, state) =>
+        AppConfig.useSupabaseAuth &&
+            !state.uri.queryParameters.containsKey('caseId')
+        ? '/cases?checklist=true'
+        : null,
+    builder: (context, state) => CaseChecklistScreen(
+      caseId: state.uri.queryParameters['caseId'] ?? 'CASE-2026-DHAKA-001',
+    ),
+  ),
+  GoRoute(
+    path: '/cases/:caseId',
+    builder: (context, state) =>
+        CaseDetailScreen(caseId: state.pathParameters['caseId']!),
+  ),
+  GoRoute(
+    path: '/cases/:caseId/checklist',
+    builder: (context, state) =>
+        CaseChecklistScreen(caseId: state.pathParameters['caseId']!),
+  ),
+  GoRoute(
+    path: '/cases/:caseId/hearings/new',
+    builder: (context, state) =>
+        HearingLogScreen(caseId: state.pathParameters['caseId']!),
+  ),
+];

@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:legal_link/shared/shared.dart';
 
+import '../../../../app/config.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../auth/domain/app_user.dart';
 import '../../../auth/domain/user_role.dart';
@@ -163,7 +164,18 @@ class HomeScreen extends ConsumerWidget {
         ),
         const SizedBox(height: 12),
         OutlinedButton.icon(
-          onPressed: () => context.push('/cases/CASE-2026-DHAKA-001/checklist'),
+          onPressed: () => context.push(
+            AppConfig.useSupabaseAuth ? '/cases' : '/cases/CASE-2026-DHAKA-001',
+          ),
+          style: OutlinedButton.styleFrom(
+            minimumSize: const Size(double.infinity, 48),
+          ),
+          icon: const Icon(Icons.timeline_rounded),
+          label: const Text('মামলার বিবরণ ও সময়রেখা (Case Timeline)'),
+        ),
+        const SizedBox(height: 12),
+        OutlinedButton.icon(
+          onPressed: () => context.push('/checklist'),
           style: OutlinedButton.styleFrom(
             minimumSize: const Size(double.infinity, 48),
           ),
@@ -184,7 +196,18 @@ class HomeScreen extends ConsumerWidget {
     ),
     const SizedBox(height: 12),
     OutlinedButton.icon(
-      onPressed: () => context.push('/cases/CASE-2026-DHAKA-001/checklist'),
+      onPressed: () => context.push(
+        AppConfig.useSupabaseAuth ? '/cases' : '/cases/CASE-2026-DHAKA-001',
+      ),
+      style: OutlinedButton.styleFrom(
+        minimumSize: const Size(double.infinity, 48),
+      ),
+      icon: const Icon(Icons.timeline_rounded),
+      label: const Text('মামলার বিবরণ ও সময়রেখা (Case Timeline)'),
+    ),
+    const SizedBox(height: 12),
+    OutlinedButton.icon(
+      onPressed: () => context.push('/checklist'),
       style: OutlinedButton.styleFrom(
         minimumSize: const Size(double.infinity, 48),
       ),

@@ -48,6 +48,7 @@ dependencies:
   url_launcher: ^6.3.3
   flutter_localizations:
     sdk: flutter
+  speech_to_text: ^7.5.0
 
 dev_dependencies:
   analyzer: ^14.6.0

@@ -24,7 +24,9 @@ class SupabaseChecklistRepository implements ChecklistRepository {
   @override
   List<ChecklistItem> getCachedChecklist(String caseId) {
     return List.unmodifiable(
-      _cache[caseId] ?? _stub.getCachedChecklist(caseId),
+      _isUuid(caseId)
+          ? const <ChecklistItem>[]
+          : _stub.getCachedChecklist(caseId),
     );
   }
 
@@ -78,6 +80,8 @@ class SupabaseChecklistRepository implements ChecklistRepository {
           'approved_by': advocateId,
           'approved_at': DateTime.now().toUtc().toIso8601String(),
         })
+        .eq('status', ChecklistItemState.suggestedPendingAdvocate.wireValue)
+        .eq('case_id', caseId)
         .eq('id', itemId)
         .select()
         .single();
@@ -101,6 +105,7 @@ class SupabaseChecklistRepository implements ChecklistRepository {
           'status': ChecklistItemState.rejected.wireValue,
           'reject_reason': reason,
         })
+        .eq('case_id', caseId)
         .eq('id', itemId)
         .select()
         .single();
@@ -120,6 +125,7 @@ class SupabaseChecklistRepository implements ChecklistRepository {
     final row = await _client
         .from('checklist_items')
         .update({'status': ChecklistItemState.uploaded.wireValue})
+        .eq('case_id', caseId)
         .eq('id', itemId)
         .select()
         .single();

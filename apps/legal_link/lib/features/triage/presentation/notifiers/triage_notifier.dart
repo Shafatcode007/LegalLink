@@ -50,7 +50,7 @@ class TriageFormState {
   }
 }
 
-/// Manages Bangla Triage Q&A answers and calls the stubbed [aiServiceProvider].
+/// Manages Bangla Triage Q&A answers and calls the [aiServiceProvider].
 class TriageNotifier extends Notifier<TriageFormState> {
   @override
   TriageFormState build() => const TriageFormState();
@@ -75,8 +75,13 @@ class TriageNotifier extends Notifier<TriageFormState> {
     state = state.copyWith(urgency: value);
   }
 
-  Future<TriageResult?> submit() async {
-    state = state.copyWith(isSubmitting: true, clearError: true);
+  Future<TriageResult?> submit({String? caseId}) async {
+    if (state.isSubmitting) return null;
+    state = state.copyWith(
+      isSubmitting: true,
+      clearError: true,
+      clearResult: true,
+    );
     try {
       final input = TriageInput(
         caseType: state.caseType,
@@ -87,14 +92,21 @@ class TriageNotifier extends Notifier<TriageFormState> {
           'urgency': state.urgency,
         },
       );
+      final save = ref.read(saveTriageProvider);
       final result = await ref.read(aiServiceProvider).triage(input);
+      await save?.call(_sessionPayload(input, result, caseId));
       if (ref.mounted) {
         state = state.copyWith(isSubmitting: false, result: result);
       }
       return result;
     } catch (e) {
       if (ref.mounted) {
-        state = state.copyWith(isSubmitting: false, errorMessage: e.toString());
+        state = state.copyWith(
+          isSubmitting: false,
+          errorMessage: e is StateError
+              ? e.message
+              : 'তথ্য পাঠানো যায়নি। আবার চেষ্টা করুন।',
+        );
       }
       return null;
     }
@@ -105,6 +117,36 @@ class TriageNotifier extends Notifier<TriageFormState> {
   }
 }
 
-final triageProvider = NotifierProvider<TriageNotifier, TriageFormState>(
-  TriageNotifier.new,
-);
+final triageProvider =
+    NotifierProvider.autoDispose<TriageNotifier, TriageFormState>(
+      TriageNotifier.new,
+    );
+
+Map<String, dynamic> _sessionPayload(
+  TriageInput input,
+  TriageResult result,
+  String? caseId,
+) => {
+  'case_type': input.caseType,
+  'answers': input.answers,
+  'case_id': ?caseId,
+  'model': result.model,
+  'prompt_version': result.promptVersion,
+  'fallback_used': result.fallbackUsed,
+  'output': {
+    'case_type': result.caseType,
+    'urgency': result.urgency,
+    'overview_bn': result.overviewBn,
+    'actions_bn': result.actionsBn,
+    'disclaimer_bn': result.disclaimerBn,
+    'checklist': [
+      for (final item in result.checklist)
+        {
+          'template_id': item.templateId,
+          'item_name_bn': item.itemNameBn,
+          'importance': item.importance.name,
+          'reason_bn': item.reasonBn,
+        },
+    ],
+  },
+};

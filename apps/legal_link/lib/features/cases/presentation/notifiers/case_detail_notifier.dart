@@ -1,0 +1,175 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../domain/entities/case_detail.dart';
+import '../../domain/repositories/case_repository.dart';
+
+/// UI state for Case Detail + Vertical Timeline + Hive Offline Read (Sprint 4).
+class CaseDetailState {
+  const CaseDetailState({
+    this.caseId = '',
+    this.caseDetail,
+    this.isLoading = false,
+    this.isSavingHearing = false,
+    this.isOfflineMode = false,
+    this.fromCache = false,
+    this.cachedAt,
+    this.isRequestingUpdate = false,
+    this.updateRequested = false,
+    this.errorMessage,
+  });
+
+  final String caseId;
+  final CaseDetail? caseDetail;
+  final bool isLoading;
+  final bool isSavingHearing;
+  final bool isOfflineMode;
+  final bool fromCache;
+  final DateTime? cachedAt;
+  final bool isRequestingUpdate;
+  final bool updateRequested;
+  final String? errorMessage;
+
+  CaseDetailState copyWith({
+    String? caseId,
+    CaseDetail? caseDetail,
+    bool? isLoading,
+    bool? isSavingHearing,
+    bool? isOfflineMode,
+    bool? fromCache,
+    DateTime? cachedAt,
+    bool? isRequestingUpdate,
+    bool? updateRequested,
+    String? errorMessage,
+    bool clearError = false,
+  }) {
+    return CaseDetailState(
+      caseId: caseId ?? this.caseId,
+      caseDetail: caseDetail ?? this.caseDetail,
+      isLoading: isLoading ?? this.isLoading,
+      isSavingHearing: isSavingHearing ?? this.isSavingHearing,
+      isOfflineMode: isOfflineMode ?? this.isOfflineMode,
+      fromCache: fromCache ?? this.fromCache,
+      cachedAt: cachedAt ?? this.cachedAt,
+      isRequestingUpdate: isRequestingUpdate ?? this.isRequestingUpdate,
+      updateRequested: updateRequested ?? this.updateRequested,
+      errorMessage: clearError ? null : (errorMessage ?? this.errorMessage),
+    );
+  }
+}
+
+class CaseDetailNotifier extends Notifier<CaseDetailState> {
+  int _request = 0;
+  late CaseRepository _repository;
+
+  @override
+  CaseDetailState build() {
+    _repository = ref.watch(caseRepositoryProvider);
+    return const CaseDetailState();
+  }
+
+  Future<void> load(
+    String caseId, {
+    required bool clientReadOnly,
+    bool? forceOffline,
+  }) async {
+    final request = ++_request;
+    final offline = forceOffline ?? state.isOfflineMode;
+    state = CaseDetailState(
+      caseId: caseId,
+      isLoading: true,
+      isOfflineMode: offline,
+    );
+    try {
+      final result = await _repository.getCaseDetail(
+        caseId,
+        clientReadOnly: clientReadOnly,
+        forceOffline: offline,
+      );
+      if (ref.mounted && request == _request) {
+        state = state.copyWith(
+          caseId: caseId,
+          caseDetail: result.caseDetail,
+          fromCache: result.fromCache,
+          cachedAt: result.cachedAt,
+          isLoading: false,
+        );
+      }
+    } catch (e) {
+      if (ref.mounted && request == _request) {
+        state = state.copyWith(isLoading: false, errorMessage: e.toString());
+      }
+    }
+  }
+
+  Future<void> toggleOfflineMode(
+    bool offline, {
+    required bool clientReadOnly,
+  }) async {
+    await load(
+      state.caseId,
+      clientReadOnly: clientReadOnly,
+      forceOffline: offline,
+    );
+  }
+
+  Future<bool> logHearing({
+    required String caseId,
+    required DateTime hearingDate,
+    required String court,
+    required String outcomeNotes,
+    DateTime? nextHearingDate,
+    required bool publishImmediately,
+    required String advocateId,
+  }) async {
+    state = state.copyWith(isSavingHearing: true, clearError: true);
+    try {
+      await _repository.logHearing(
+        caseId: caseId,
+        hearingDate: hearingDate,
+        court: court,
+        outcomeNotes: outcomeNotes,
+        nextHearingDate: nextHearingDate,
+        publishImmediately: publishImmediately,
+        advocateId: advocateId,
+      );
+      if (!ref.mounted) return true;
+      state = state.copyWith(isSavingHearing: false);
+      await load(caseId, clientReadOnly: false);
+      return true;
+    } catch (e) {
+      if (ref.mounted) {
+        state = state.copyWith(
+          isSavingHearing: false,
+          errorMessage: e.toString(),
+        );
+      }
+      return false;
+    }
+  }
+
+  Future<void> requestUpdate() async {
+    if (state.caseId.isEmpty || state.updateRequested) return;
+    state = state.copyWith(isRequestingUpdate: true, clearError: true);
+    try {
+      await _repository.requestUpdate(state.caseId);
+      if (ref.mounted) {
+        state = state.copyWith(
+          isRequestingUpdate: false,
+          updateRequested: true,
+        );
+      }
+    } catch (e) {
+      if (ref.mounted) {
+        state = state.copyWith(
+          isRequestingUpdate: false,
+          errorMessage: e.toString(),
+        );
+      }
+    }
+  }
+}
+
+final caseDetailProvider =
+    NotifierProvider<CaseDetailNotifier, CaseDetailState>(
+      CaseDetailNotifier.new,
+    );
