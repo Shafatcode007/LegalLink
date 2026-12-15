@@ -7,4 +7,7 @@ class NoopSosRealtimeRepository implements SosRealtimeRepository {
   @override
   Stream<SosChange> watchDistricts(Iterable<String> districts) =>
       const Stream.empty();
+
+  @override
+  Stream<void> get resyncs => const Stream.empty();
 }
