@@ -7,6 +7,8 @@ export class ApiError extends Error {
     message: string,
     readonly messageBn: string,
     readonly retryable = false,
+    /** Extra fields merged into the §6.7 `error` object, e.g. `reset_at`. */
+    readonly extra: Record<string, unknown> = {},
   ) {
     super(message);
     this.name = 'ApiError';

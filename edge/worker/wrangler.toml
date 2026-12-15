@@ -2,9 +2,10 @@ name = "legallink-llm-gateway"
 main = "src/index.ts"
 compatibility_date = "2024-09-23"
 
-# Local development (`wrangler dev`, TRD §11.2): local AI server, local KV.
+# Local development (`wrangler dev`, TRD §11.2). W3: triage answers from the
+# deterministic mock provider; set "local" to target ai/local_server/hf_server.py.
 [vars]
-AI_PROVIDER = "local"
+AI_PROVIDER = "mock"
 
 [[kv_namespaces]]
 binding = "RATE_LIMIT"
@@ -15,8 +16,10 @@ preview_id = "9fdebab14b9b4a859d8e8b58f0790c84"
 # Environments do not inherit bindings, so KV is repeated here.
 # Secrets: `wrangler secret put HF_API_KEY --env prod`; add SUPABASE_URL once
 # the Supabase project exists (without it /v1/rate/check answers 503).
+# W3 ships the mocked triage provider to prod as well; W4 flips this back to
+# "huggingface" once the golden set passes (G-1.2).
 [env.prod.vars]
-AI_PROVIDER = "huggingface"
+AI_PROVIDER = "mock"
 
 [[env.prod.kv_namespaces]]
 binding = "RATE_LIMIT"

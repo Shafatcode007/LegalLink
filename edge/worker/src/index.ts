@@ -1,5 +1,6 @@
 import { Hono } from 'hono';
 import { cors } from 'hono/cors';
+import { HTTPException } from 'hono/http-exception';
 import type { Bindings } from './env';
 import { ApiError } from './errors';
 import { healthRoutes } from './routes/health';
@@ -40,9 +41,26 @@ app.onError((err, c) => {
           message_bn: err.messageBn,
           retryable: err.retryable,
           request_id: requestId,
+          ...err.extra,
         },
       },
       err.status,
+    );
+  }
+
+  // Malformed JSON is rejected by the validator before any route hook runs.
+  if (err instanceof HTTPException && err.status === 400) {
+    return c.json(
+      {
+        error: {
+          code: 'invalid_request',
+          message: 'Request body is invalid',
+          message_bn: 'অনুরোধটি সঠিক নয়।',
+          retryable: false,
+          request_id: requestId,
+        },
+      },
+      400,
     );
   }
 

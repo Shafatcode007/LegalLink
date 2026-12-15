@@ -4,7 +4,7 @@ import { z } from 'zod';
 import type { Bindings } from '../env';
 import { ApiError } from '../errors';
 import { requireAuth, type AuthVariables } from '../middleware/auth';
-import { checkAndConsume, failOpen, RATE_ACTIONS } from '../services/rate_limiter';
+import { consumeOrFailOpen, RATE_ACTIONS } from '../services/rate_limiter';
 
 const RateRequestSchema = z.object({ action: z.enum(RATE_ACTIONS) });
 
@@ -20,17 +20,6 @@ rateRoutes.post(
   }),
   async (c) => {
     const { action } = c.req.valid('json');
-    const now = Date.now();
-
-    if (!c.env.RATE_LIMIT) {
-      console.warn('rate_limit_degraded', { action, reason: 'kv_binding_missing' });
-      return c.json(failOpen(action, now));
-    }
-    try {
-      return c.json(await checkAndConsume(c.env.RATE_LIMIT, c.get('uid'), action, now));
-    } catch (err) {
-      console.warn('rate_limit_degraded', { action, reason: String(err) });
-      return c.json(failOpen(action, now));
-    }
+    return c.json(await consumeOrFailOpen(c.env.RATE_LIMIT, c.get('uid'), action, Date.now()));
   },
 );

@@ -57,6 +57,28 @@ export async function checkAndConsume(
   return { allowed: true, remaining: limit - hits.length, reset_at: iso(hits[0] + windowMs) };
 }
 
+/**
+ * Consumes one use, failing open when KV is missing or throws so the core
+ * flow is never blocked (TRD P5). The DB stays authoritative.
+ */
+export async function consumeOrFailOpen(
+  kv: Store | undefined,
+  uid: string,
+  action: RateAction,
+  now: number,
+): Promise<RateDecision> {
+  if (!kv) {
+    console.warn('rate_limit_degraded', { action, reason: 'kv_binding_missing' });
+    return failOpen(action, now);
+  }
+  try {
+    return await checkAndConsume(kv, uid, action, now);
+  } catch (err) {
+    console.warn('rate_limit_degraded', { action, reason: String(err) });
+    return failOpen(action, now);
+  }
+}
+
 /** Used when KV is missing or failing: never block the core flow (TRD P5). */
 export function failOpen(action: RateAction, now: number): RateDecision {
   const { limit, windowMs } = LIMITS[action];
