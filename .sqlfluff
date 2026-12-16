@@ -1,0 +1,6 @@
+[sqlfluff]
+dialect = postgres
+
+[sqlfluff:rules:references.keywords]
+# Existing public API column names used by PostgREST clients.
+ignore_words = role,language,version,model,method,action

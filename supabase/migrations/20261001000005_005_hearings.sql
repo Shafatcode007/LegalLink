@@ -11,39 +11,54 @@
 -- supersedes_id; partial unique index prevents double-claims of a predecessor.
 
 create table hearings (
-  id                uuid primary key default gen_random_uuid(),
-  case_id           uuid not null references cases(id),
-  hearing_date      date not null,
-  court             text,
-  outcome_notes     text,                    -- advocate raw notes
-  next_hearing_date date,
-  entered_by        uuid not null references profiles(id),
-  version           int  not null default 1,
-  supersedes_id     uuid references hearings(id),   -- amendment chain
-  is_amended        boolean not null default false,
-  published_at      timestamptz,             -- null = not visible to client
-  created_at        timestamptz not null default now(),
-  updated_at        timestamptz not null default now()
+    id uuid primary key default gen_random_uuid(),
+    case_id uuid not null references cases (id),
+    hearing_date date not null,
+    court text,
+    outcome_notes text,                    -- advocate raw notes
+    next_hearing_date date,
+    entered_by uuid not null references profiles (id),
+    version int not null default 1,
+    supersedes_id uuid references hearings (id),   -- amendment chain
+    is_amended boolean not null default false,
+    published_at timestamptz,             -- null = not visible to client
+    created_at timestamptz not null default now(),
+    updated_at timestamptz not null default now()
 );
 
 alter table hearings enable row level security;
 
 -- hearings: client sees PUBLISHED only; advocate writes own cases
 create policy hearings_client_read on hearings for select
-  using (
+using (
     published_at is not null
-    and exists (select 1 from cases c where c.id = hearings.case_id
-                and c.client_id = auth.uid())
-  );
+    and exists (
+        select 1
+        from cases as c
+        where
+            c.id = hearings.case_id
+            and c.client_id = auth.uid()
+    )
+);
 
 create policy hearings_advocate_rw on hearings for all
-  using (exists (select 1 from cases c where c.id = hearings.case_id
-                 and c.advocate_id = auth.uid()))
-  with check (exists (select 1 from cases c where c.id = hearings.case_id
-                      and c.advocate_id = auth.uid()));
+using (exists (
+    select 1
+    from cases as c
+    where
+        c.id = hearings.case_id
+        and c.advocate_id = auth.uid()
+))
+with check (exists (
+    select 1
+    from cases as c
+    where
+        c.id = hearings.case_id
+        and c.advocate_id = auth.uid()
+));
 
 create policy hearings_admin_all on hearings for all
-  using (is_admin()) with check (is_admin());
+using (is_admin()) with check (is_admin());
 
 -- Ruling c: structural immutability. The trigger — not the FOR ALL policy —
 -- is what makes the chain append-only.
@@ -87,10 +102,10 @@ end $$;
 
 drop trigger if exists hearings_immutable on hearings;
 create trigger hearings_immutable
-  before update on hearings
-  for each row execute function hearings_immutable();
+before update on hearings
+for each row execute function hearings_immutable();
 
 -- One predecessor, one successor: prevents two rows claiming the same
 -- amended version (and, with it, quiet cycles).
 create unique index hearings_supersedes_unique on hearings (supersedes_id)
-  where supersedes_id is not null;
+where supersedes_id is not null;

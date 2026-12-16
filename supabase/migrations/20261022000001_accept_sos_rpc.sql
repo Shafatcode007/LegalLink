@@ -103,4 +103,6 @@ grant execute on function accept_sos(uuid) to authenticated;
 -- an internal helper invoked only through the security-definer accept_sos, so
 -- drop those platform grants too; otherwise any authenticated caller could
 -- spawn a case straight from an accepted SOS.
-revoke execute on function create_case_from_sos(uuid) from authenticated, anon, service_role;
+revoke execute on function create_case_from_sos(uuid) from authenticated,
+anon,
+service_role;

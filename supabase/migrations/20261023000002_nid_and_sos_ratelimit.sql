@@ -1,9 +1,12 @@
 -- db/migrations/20261023000002_nid_and_sos_ratelimit.sql
--- Sprint 2: harden submit_verification (optional p_nid_number) and enforce 3/24h SOS rate limit trigger
+-- Sprint 2: harden submit_verification (optional p_nid_number) and enforce
+-- 3/24h SOS rate limit trigger
 -- 
--- 1. Add optional p_nid_number parameter to submit_verification (backward compatible):
+-- 1. Add optional p_nid_number parameter to submit_verification (backward
+-- compatible):
 --    - When p_nid_number is provided, insert into advocates.nid_number
---    - When p_nid_number is omitted (null), preserve existing nid_number (coalesce)
+-- - When p_nid_number is omitted (null), preserve existing nid_number
+-- (coalesce)
 --    - This enables frontend to save nid_number in a single atomic RPC call.
 -- 2. Add BEFORE INSERT trigger enforce_sos_rate_limit on sos_requests:
 --    - Count client's sos_requests in trailing 24 hours
@@ -11,7 +14,8 @@
 --    - Log breaches to audit_logs per PRD §13 and TRD §6.8.
 -- 
 -- Dependencies:
---   - Should run after 20261022000001 (Verification attempt guard) and 20261023000001 (Sanad storage).
+-- - Should run after 20261022000001 (Verification attempt guard) and
+-- 20261023000001 (Sanad storage).
 --   - Uses existing function helpers: is_admin(), is_verified_advocate().
 
 -- =====================================================================
@@ -19,25 +23,29 @@
 -- =====================================================================
 
 -- Drop previous signature to avoid overload
-DROP FUNCTION IF EXISTS submit_verification(text, text[], text[], text[], text[], numeric, numeric, text);
+DROP FUNCTION IF EXISTS submit_verification(
+    text, text[], text[], text[], text[], numeric, numeric, text
+);
 
 -- Recreate submit_verification per SHAFAT_tasks.md S1-4 contract:
---   submit_verification(p_profile_id uuid, p_bar_council_no text, p_sanad_url text, p_nid_url text)
--- Extra fields (courts, districts, specializations, languages, fee_min_bdt, fee_max_bdt, pin, nid_number)
+-- submit_verification(p_profile_id uuid, p_bar_council_no text, p_sanad_url
+-- text, p_nid_url text)
+-- Extra fields (courts, districts, specializations, languages, fee_min_bdt,
+-- fee_max_bdt, pin, nid_number)
 -- are forward-compatible additions beyond the base contract.
 CREATE OR REPLACE FUNCTION submit_verification(
-  p_profile_id uuid,
-  p_bar_council_no text,
-  p_courts text[] DEFAULT '{}',
-  p_districts text[] DEFAULT '{}',
-  p_specializations text[] DEFAULT '{}',
-  p_languages text[] DEFAULT '{bn}',
-  p_fee_min_bdt numeric DEFAULT null,
-  p_fee_max_bdt numeric DEFAULT null,
-  p_pin text DEFAULT null,
-  p_nid_number text DEFAULT null,
-  p_sanad_url text DEFAULT null,
-  p_nid_url text DEFAULT null
+    p_profile_id uuid,
+    p_bar_council_no text,
+    p_courts text[] DEFAULT '{}',
+    p_districts text[] DEFAULT '{}',
+    p_specializations text[] DEFAULT '{}',
+    p_languages text[] DEFAULT '{bn}',
+    p_fee_min_bdt numeric DEFAULT null,
+    p_fee_max_bdt numeric DEFAULT null,
+    p_pin text DEFAULT null,
+    p_nid_number text DEFAULT null,
+    p_sanad_url text DEFAULT null,
+    p_nid_url text DEFAULT null
 )
 RETURNS advocates
 LANGUAGE plpgsql
@@ -137,8 +145,34 @@ BEGIN
 END;
 $$;
 
-REVOKE EXECUTE ON FUNCTION submit_verification(uuid, text, text[], text[], text[], text[], numeric, numeric, text, text, text, text) FROM public;
-GRANT EXECUTE ON FUNCTION submit_verification(uuid, text, text[], text[], text[], text[], numeric, numeric, text, text, text, text) TO authenticated;
+REVOKE EXECUTE ON FUNCTION submit_verification(
+    uuid,
+    text,
+    text[],
+    text[],
+    text[],
+    text[],
+    numeric,
+    numeric,
+    text,
+    text,
+    text,
+    text
+) FROM public;
+GRANT EXECUTE ON FUNCTION submit_verification(
+    uuid,
+    text,
+    text[],
+    text[],
+    text[],
+    text[],
+    numeric,
+    numeric,
+    text,
+    text,
+    text,
+    text
+) TO authenticated;
 
 -- =====================================================================
 -- ENFORCE SOS RATE LIMIT (3 per 24 hours per client) TRIGGER
@@ -146,7 +180,7 @@ GRANT EXECUTE ON FUNCTION submit_verification(uuid, text, text[], text[], text[]
 
 -- Rate limit check: client may not have more than 3 sos_requests in last 24h
 CREATE OR REPLACE FUNCTION enforce_sos_rate_limit()
-RETURNS TRIGGER
+RETURNS trigger
 LANGUAGE plpgsql
 SECURITY DEFINER
 SET SEARCH_PATH = public, extensions
@@ -186,6 +220,6 @@ $$;
 -- Create the BEFORE INSERT trigger
 DROP TRIGGER IF EXISTS trg_sos_rate_limit ON sos_requests;
 CREATE TRIGGER trg_sos_rate_limit
-  BEFORE INSERT ON sos_requests
-  FOR EACH ROW
-  EXECUTE FUNCTION enforce_sos_rate_limit();
+BEFORE INSERT ON sos_requests
+FOR EACH ROW
+EXECUTE FUNCTION enforce_sos_rate_limit();

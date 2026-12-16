@@ -4,14 +4,14 @@
 -- counter only; the 3-attempt hard lockout belongs to Sprint 2.
 
 create or replace function submit_verification(
-  p_bar_council_no text,
-  p_courts text[] default '{}',
-  p_districts text[] default '{}',
-  p_specializations text[] default '{}',
-  p_languages text[] default '{bn}',
-  p_fee_min_bdt numeric default null,
-  p_fee_max_bdt numeric default null,
-  p_pin text default null
+    p_bar_council_no text,
+    p_courts text[] default '{}',
+    p_districts text[] default '{}',
+    p_specializations text[] default '{}',
+    p_languages text[] default '{bn}',
+    p_fee_min_bdt numeric default null,
+    p_fee_max_bdt numeric default null,
+    p_pin text default null
 )
 returns advocates
 language plpgsql
@@ -83,13 +83,17 @@ begin
   return v_row;
 end $$;
 
-revoke execute on function submit_verification(text, text[], text[], text[], text[], numeric, numeric, text) from public;
-grant execute on function submit_verification(text, text[], text[], text[], text[], numeric, numeric, text) to authenticated;
+revoke execute on function submit_verification(
+    text, text[], text[], text[], text[], numeric, numeric, text
+) from public;
+grant execute on function submit_verification(
+    text, text[], text[], text[], text[], numeric, numeric, text
+) to authenticated;
 
 create or replace function admin_decide(
-  p_advocate_id uuid,
-  p_decision verification_state,
-  p_rejection_reason text default null
+    p_advocate_id uuid,
+    p_decision verification_state,
+    p_rejection_reason text default null
 )
 returns advocates
 language plpgsql
@@ -139,5 +143,9 @@ begin
   return v_row;
 end $$;
 
-revoke execute on function admin_decide(uuid, verification_state, text) from public;
-grant execute on function admin_decide(uuid, verification_state, text) to authenticated;
+revoke execute on function admin_decide(
+    uuid, verification_state, text
+) from public;
+grant execute on function admin_decide(
+    uuid, verification_state, text
+) to authenticated;

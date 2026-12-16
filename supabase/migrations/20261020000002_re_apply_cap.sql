@@ -3,8 +3,10 @@
 --
 -- Enforces the re-apply cap: once `advocates.attempts >= 3` (i.e. 3 admin
 -- rejections), `submit_verification` raises `re_apply_cap_exceeded` until an
--- admin resets `attempts` (admin-only, audit logged). Each `submit_verification`
--- call increments `attempts`; each `admin_decide` rejection increments `attempts`.
+-- admin resets `attempts` (admin-only, audit logged). Each
+-- `submit_verification`
+-- call increments `attempts`; each `admin_decide` rejection increments
+-- `attempts`.
 -- An explicit pre-check in `admin_decide` prevents any decision when the cap is
 -- already reached.
 --
@@ -12,19 +14,19 @@
 
 -- 1. Ensure the attempts tracking column exists on advocates (idempotent).
 alter table advocates
-  add column if not exists attempts int not null default 0;
+add column if not exists attempts int not null default 0;
 
 -- 2. submit_verification: 3-attempt re-apply cap.
 create or replace function submit_verification(
-  p_bar_council_no text,
-  p_courts text[] default '{}',
-  p_districts text[] default '{}',
-  p_specializations text[] default '{}',
-  p_languages text[] default '{bn}',
-  p_fee_min_bdt numeric default null,
-  p_fee_max_bdt numeric default null,
-  p_pin text default null,
-  p_nid_number text default null
+    p_bar_council_no text,
+    p_courts text[] default '{}',
+    p_districts text[] default '{}',
+    p_specializations text[] default '{}',
+    p_languages text[] default '{bn}',
+    p_fee_min_bdt numeric default null,
+    p_fee_max_bdt numeric default null,
+    p_pin text default null,
+    p_nid_number text default null
 )
 returns advocates
 language plpgsql
@@ -110,17 +112,22 @@ begin
   return v_row;
 end $$;
 
-revoke execute on function submit_verification(text, text[], text[], text[], text[], numeric, numeric, text, text) from public;
-grant execute on function submit_verification(text, text[], text[], text[], text[], numeric, numeric, text, text) to authenticated;
+revoke execute on function submit_verification(
+    text, text[], text[], text[], text[], numeric, numeric, text, text
+) from public;
+grant execute on function submit_verification(
+    text, text[], text[], text[], text[], numeric, numeric, text, text
+) to authenticated;
 
 -- 3. admin_decide: re-define with verification_state decision type.
---    On reject: verification='rejected', rejection_reason, attempts = attempts + 1.
+-- On reject: verification='rejected', rejection_reason, attempts = attempts +
+-- 1.
 --    On verify: verification='verified'.
 drop function if exists admin_decide(uuid, text, text);
 create or replace function admin_decide(
-  p_advocate_id uuid,
-  p_decision verification_state,
-  p_rejection_reason text default null
+    p_advocate_id uuid,
+    p_decision verification_state,
+    p_rejection_reason text default null
 )
 returns advocates
 language plpgsql
@@ -181,5 +188,9 @@ begin
   return v_row;
 end $$;
 
-revoke execute on function admin_decide(uuid, verification_state, text) from public;
-grant execute on function admin_decide(uuid, verification_state, text) to authenticated;
+revoke execute on function admin_decide(
+    uuid, verification_state, text
+) from public;
+grant execute on function admin_decide(
+    uuid, verification_state, text
+) to authenticated;

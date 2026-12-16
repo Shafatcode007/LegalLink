@@ -10,7 +10,7 @@
 -- then pass is_admin() everywhere (the doc's own sharpest warning). Admin
 -- rows are created only by seed or manual SQL.
 create or replace function complete_signup(
-  p_role user_role, p_full_name text, p_language text
+    p_role user_role, p_full_name text, p_language text
 ) returns profiles
 language plpgsql security definer set search_path = public as $$
 declare v_row profiles;

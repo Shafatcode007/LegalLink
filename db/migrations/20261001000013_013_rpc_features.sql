@@ -65,17 +65,17 @@ end $$;
 -- Ranked, index-friendly search over the verified advocate projection.
 -- No win-rate input exists (ruling: TRD section 5.7).
 create or replace function advocate_search(
-  p_type text, p_district text, p_court text, p_max_fee numeric, p_lang text
+    p_type text, p_district text, p_court text, p_max_fee numeric, p_lang text
 ) returns table (
-  profile_id      uuid,
-  full_name       text,
-  specializations text[],
-  courts          text[],
-  districts       text[],
-  languages       text[],
-  years_practice  int,
-  fee_min_bdt     numeric,
-  fee_max_bdt     numeric
+    profile_id uuid,
+    full_name text,
+    specializations text[],
+    courts text[],
+    districts text[],
+    languages text[],
+    years_practice int,
+    fee_min_bdt numeric,
+    fee_max_bdt numeric
 )
 language sql stable security definer set search_path = public as $$
   select a.profile_id, p.full_name, a.specializations, a.courts, a.districts,
@@ -143,7 +143,7 @@ end $$;
 -- subtotal/vat/total from the items (the ruling-e checks enforce them), and
 -- assigns next_invoice_no. Voided rows keep their numbers (never reused).
 create or replace function create_invoice(
-  p_case_id uuid, p_items jsonb, p_due_date date
+    p_case_id uuid, p_items jsonb, p_due_date date
 ) returns invoices
 language plpgsql security definer set search_path = public as $$
 declare
