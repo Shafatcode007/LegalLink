@@ -19,11 +19,6 @@ export interface TemplateItem {
   reason_bn: string;
 }
 
-/**
- * Admin template set, mirroring `checklist_templates` in db/seed.sql
- * (item_name_bn, importance, purpose_bn → reason_bn, sort_order). `labor`
- * has no seeded rows yet: raised at the W3 contract freeze.
- */
 export const TEMPLATES: Record<CaseType, readonly TemplateItem[]> = {
   bail: [
     { item_name_bn: 'এফআইআর কপি', importance: 'high', reason_bn: 'মামলার মূল দলিল' },
@@ -81,7 +76,6 @@ export type ChecklistItem = z.infer<typeof ChecklistItemSchema>;
 export const TriageRequestSchema = z.object({
   case_type: z.enum(CASE_TYPES),
   answers: z.record(z.string(), z.unknown()).optional().default({}),
-  /** Additive (W3): names to redact before any model call; never forwarded. */
   names: z.array(z.string().trim().min(1).max(100)).max(20).optional(),
 });
 
@@ -98,9 +92,7 @@ export const TriageResponseSchema = z.object({
   model: z.string().min(1),
   prompt_version: z.string().min(1),
   cached: z.boolean(),
-  /** Additive (W3): true whenever the template fallback answered. */
   fallback_used: z.boolean(),
-  /** Additive (W3): present only when a banned phrase forced the fallback. */
   flagged: z.literal(true).optional(),
 });
 

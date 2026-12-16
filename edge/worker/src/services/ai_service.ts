@@ -35,13 +35,8 @@ export interface SummaryInput {
 }
 
 export interface AiServiceOptions {
-  /** Defaults to the provider selected by AI_PROVIDER; null = template only. */
   triageProvider?: TriageProvider | null;
   timeoutMs?: number;
-}
-
-function nonEmpty(value: unknown): string | undefined {
-  return typeof value === 'string' && value.trim().length > 0 ? value : undefined;
 }
 
 export class TemplateAIService {
@@ -95,11 +90,6 @@ export class AiService {
     this.timeoutMs = options.timeoutMs ?? TIMEOUT_MS;
   }
 
-  /**
-   * Redacted input → provider → validated output (TRD §6.4, §7.2). A banned
-   * phrase is regenerated once; any failure answers with the template, so
-   * the AI never fails the request.
-   */
   async triage(input: TriageInput): Promise<TriageResponseBody> {
     const provider = this.triageProvider;
     if (!provider) return this.triageFallback(input.case_type, 'no_provider', 'none');
@@ -130,7 +120,7 @@ export class AiService {
         provider.complete(SUMMARY_SYSTEM_PROMPT, JSON.stringify(input), signal),
       );
       const parsed = JSON.parse(raw) as Record<string, unknown>;
-      const draft = nonEmpty(parsed.draft_bn);
+      const draft = typeof parsed.draft_bn === 'string' ? parsed.draft_bn.trim() : '';
 
       if (!draft || hasBannedPhrase(draft)) {
         return { ...fallback, fallback_used: true };
@@ -149,7 +139,6 @@ export class AiService {
     }
   }
 
-  /** Structured, PII-free degradation log (no answer text, no model output). */
   private triageFallback(
     caseType: CaseType,
     reason: TriageFailure | 'banned_phrase' | 'no_provider',
