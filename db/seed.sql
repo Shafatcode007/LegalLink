@@ -177,11 +177,105 @@ select '33333333-3333-3333-3333-333333333302', t.id, t.item_name_bn, t.importanc
        'suggested_pending_advocate'::checklist_state
   from checklist_templates t
  where t.case_type = 'criminal' and t.active;
+
+-- =====================================================================
+-- Sprint 4 (W4): triage session + checklist fixtures for the W4 demo
+-- (contract: docs/updates/W4-contract-freeze.md §4). Idempotent: fixed
+-- uuids + on conflict do nothing (bare target also respects the
+-- triage_case_unique index on ai_triage_sessions(case_id)).
+--
+-- Case ...301 deliberately gets NO triage row: db/tests/w4_w6_denial_matrix.sql
+-- calls submit_triage on that case as ক্লায়েন্ট ক and expects a fresh
+-- session; a seeded row would make the RPC replay it instead. Rows are
+-- dated 2 days back so they sit outside every 24h rate-limit window.
+-- input_redacted carries only the frozen [NID]/[PHONE] tokens, never raw PII.
+-- =====================================================================
+
+-- Real-AI triage for the criminal case (ক্লায়েন্ট খ / এডভোকেট করিম).
+insert into ai_triage_sessions (id, user_id, case_id, input_hash, input_redacted,
+                                output_json, model, prompt_version, tokens_used,
+                                fallback_used, created_at)
+values (
+  '77777777-7777-7777-7777-777777777402',
+  '11111111-1111-1111-1111-111111111102',
+  '33333333-3333-3333-3333-333333333302',
+  encode(digest('w4-seed:triage:33333333-3333-3333-3333-333333333302', 'sha256'), 'hex'),
+  '{"arrest_status": "yes", "thana_or_court": "Dhaka CMM Court 2", "accused_nid": "[NID]", "situation_bn": "ভাইকে গতকাল থানায় নিয়ে গেছে। যোগাযোগ: [PHONE]"}',
+  jsonb_build_object(
+    'case_type', 'criminal',
+    'urgency', 'high',
+    'overview_bn', 'আপনার মামলাটি ক্রিমিনাল সংক্রান্ত। এফআইআর ও গ্রেপ্তারের কাগজ দেখে আইনজীবী পরবর্তী পদক্ষেপ ঠিক করবেন।',
+    'actions_bn', jsonb_build_array('এফআইআর কপি সংগ্রহ করুন।', 'সাক্ষীদের নাম ও ঠিকানা লিখে রাখুন।', 'আইনজীবীর সাথে পরামর্শ করুন।'),
+    'checklist', jsonb_build_array(
+      jsonb_build_object('template_id', null, 'item_name_bn', 'এফআইআর কপি', 'importance', 'high', 'reason_bn', 'অভিযোগের ভিত্তি'),
+      jsonb_build_object('template_id', null, 'item_name_bn', 'সাক্ষীর তালিকা', 'importance', 'medium', 'reason_bn', 'সাক্ষ্য প্রস্তুতি'),
+      jsonb_build_object('template_id', null, 'item_name_bn', 'জব্দ তালিকার কপি', 'importance', 'medium', 'reason_bn', 'আলামত যাচাই', 'ai_extra', true)),
+    'disclaimer_bn', 'এটি সাধারণ তথ্য, আইনি পরামর্শ নয়।',
+    'model', 'qwen2.5-7b-instruct',
+    'prompt_version', 'triage_v1',
+    'cached', false,
+    'fallback_used', false),
+  'qwen2.5-7b-instruct', 'triage_v1', 812, false, now() - interval '2 days'
+)
+on conflict do nothing;
+
+-- Template-fallback triage for the unassigned family case (ক্লায়েন্ট গ).
+insert into ai_triage_sessions (id, user_id, case_id, input_hash, input_redacted,
+                                output_json, model, prompt_version, tokens_used,
+                                fallback_used, created_at)
+values (
+  '77777777-7777-7777-7777-777777777403',
+  '11111111-1111-1111-1111-111111111103',
+  '33333333-3333-3333-3333-333333333303',
+  encode(digest('w4-seed:triage:33333333-3333-3333-3333-333333333303', 'sha256'), 'hex'),
+  '{"thana_or_court": "Chattogram Family Court", "situation_bn": "স্বামী ভরণপোষণ দিচ্ছেন না। আমার এনআইডি [NID], ফোন [PHONE]"}',
+  jsonb_build_object(
+    'case_type', 'family',
+    'urgency', 'medium',
+    'overview_bn', 'আপনার মামলাটি পারিবারিক সংক্রান্ত। বিবাহনামা, তালাক নোটিস বা ভরণপোষণ সম্পর্কিত দলিল প্রয়োজন হতে পারে। আইনজীবীর পরামর্শ নিন।',
+    'actions_bn', jsonb_build_array('বিবাহনামা সংগ্রহ করুন।', 'আদালতের নোটিস সংরক্ষণ করুন।', 'পারিবারিক আইনজীবীর সাথে কথা বলুন।'),
+    'checklist', jsonb_build_array(
+      jsonb_build_object('template_id', null, 'item_name_bn', 'বিবাহের কাবিননামা', 'importance', 'high', 'reason_bn', 'মামলার ভিত্তি দলিল'),
+      jsonb_build_object('template_id', null, 'item_name_bn', 'ভরণপোষণের হিসাব', 'importance', 'medium', 'reason_bn', 'দাবির পরিমাণ নির্ধারণ')),
+    'disclaimer_bn', 'এটি সাধারণ তথ্য, আইনি পরামর্শ নয়।',
+    'model', 'template',
+    'prompt_version', 'triage_v1',
+    'cached', false,
+    'fallback_used', true),
+  'template', 'triage_v1', 0, true, now() - interval '2 days'
+)
+on conflict do nothing;
+
+-- Criminal case: the AI-extra item, already approved by the case advocate,
+-- next to the two Sprint 3 pending items ("Suggested -> Approved by your
+-- lawyer" demo step).
+insert into checklist_items (id, case_id, template_id, item_name_bn, importance,
+                             status, ai_reason_bn, approved_by, approved_at)
+values (
+  '88888888-8888-8888-8888-888888888402',
+  '33333333-3333-3333-3333-333333333302', null, 'জব্দ তালিকার কপি', 'medium',
+  'approved', 'আলামত যাচাই',
+  '11111111-1111-1111-1111-111111111202', now() - interval '1 day'
+)
+on conflict (id) do nothing;
+
+-- Family case: the instances submit_triage creates after a fallback run,
+-- pending until an advocate is assigned.
+insert into checklist_items (id, case_id, template_id, item_name_bn, importance,
+                             status, ai_reason_bn)
+select v.id, '33333333-3333-3333-3333-333333333303', t.id, t.item_name_bn,
+       t.importance, 'suggested_pending_advocate'::checklist_state, t.purpose_bn
+  from (values ('88888888-8888-8888-8888-888888888431'::uuid, 1),
+               ('88888888-8888-8888-8888-888888888432'::uuid, 2)) as v (id, sort_order)
+  join checklist_templates t
+    on t.case_type = 'family' and t.active and t.sort_order = v.sort_order
+on conflict (id) do nothing;
 commit;
 
 -- Seed complete. Expected: 7 auth users, 7 profiles, 3 advocates (2 verified
 -- with PIN 1234, 1 pending), 3 cases, 2 consents, 1 hearing,
 -- 2 ai_summaries (1 draft invisible to client, 1 published),
--- 11 checklist templates, 5 checklist items (3 bail: 1 approved + 2 pending;
--- 2 criminal: both suggested_pending_advocate),
+-- 2 ai_triage_sessions (W4: criminal real-AI, family template fallback),
+-- 11 checklist templates, 8 checklist items (3 bail: 1 approved + 2 pending;
+-- 3 criminal: 1 approved AI-extra + 2 pending; 2 family: both pending),
 -- 1 open sos_requests row (SOS race demo rehearsal).
