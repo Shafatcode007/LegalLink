@@ -715,5 +715,179 @@ begin;
   end $$;
 rollback;
 
+-- ---------------------------------------------------------------------
+-- D-21: Client A cannot SELECT Client B's ai_triage_sessions rows
+-- ---------------------------------------------------------------------
+begin;
+  reset role;
+  insert into auth.users (id, aud, role, email, encrypted_password, phone)
+  values ('d2100000-0000-0000-0000-000000000001', 'authenticated', 'authenticated', 'client-a-d21@test.local', 'x', '+8801700000981'),
+         ('d2100000-0000-0000-0000-000000000002', 'authenticated', 'authenticated', 'client-b-d21@test.local', 'x', '+8801700000982')
+  on conflict (id) do nothing;
+  insert into profiles (id, role, phone, language)
+  values ('d2100000-0000-0000-0000-000000000001', 'client', '+8801700000981', 'bn'),
+         ('d2100000-0000-0000-0000-000000000002', 'client', '+8801700000982', 'bn')
+  on conflict (id) do nothing;
+  insert into cases (id, client_id, advocate_id, case_type, court, district, state)
+  values ('d2111111-1111-1111-1111-111111111101', 'd2100000-0000-0000-0000-000000000002', null, 'bail', 'Dhaka Court', 'Dhaka', 'active')
+  on conflict (id) do nothing;
+  insert into ai_triage_sessions (id, user_id, case_id, input_hash, input_redacted, output_json)
+  values ('d2122222-2222-2222-2222-222222222201', 'd2100000-0000-0000-0000-000000000002', 'd2111111-1111-1111-1111-111111111101', 'd21-hash', '{"situation_bn":"[PHONE]"}', '{"case_type":"bail"}')
+  on conflict (id) do nothing;
+
+  set role authenticated;
+  select set_config('request.jwt.claims', json_build_object('sub', 'd2100000-0000-0000-0000-000000000001', 'role', 'authenticated')::text, true);
+
+  do $$
+  declare v_rows int;
+  begin
+    select count(*) into v_rows from ai_triage_sessions
+     where id = 'd2122222-2222-2222-2222-222222222201'
+        or user_id = 'd2100000-0000-0000-0000-000000000002';
+    if v_rows <> 0 then
+      raise exception 'D-21 FAILED: Client A can SELECT Client B ai_triage_sessions (% rows)', v_rows;
+    end if;
+  end $$;
+rollback;
+
+-- ---------------------------------------------------------------------
+-- D-22: Non-party cannot read another case's AI triage data
+-- ---------------------------------------------------------------------
+begin;
+  reset role;
+  insert into auth.users (id, aud, role, email, encrypted_password, phone)
+  values ('d2200000-0000-0000-0000-000000000001', 'authenticated', 'authenticated', 'client-x-d22@test.local', 'x', '+8801700000983'),
+         ('d2200000-0000-0000-0000-000000000002', 'authenticated', 'authenticated', 'adv-y-d22@test.local', 'x', '+8801700000984'),
+         ('d2200000-0000-0000-0000-000000000003', 'authenticated', 'authenticated', 'client-z-d22@test.local', 'x', '+8801700000985'),
+         ('d2200000-0000-0000-0000-000000000004', 'authenticated', 'authenticated', 'adv-w-d22@test.local', 'x', '+8801700000986')
+  on conflict (id) do nothing;
+  insert into profiles (id, role, phone, language)
+  values ('d2200000-0000-0000-0000-000000000001', 'client', '+8801700000983', 'bn'),
+         ('d2200000-0000-0000-0000-000000000002', 'advocate', '+8801700000984', 'bn'),
+         ('d2200000-0000-0000-0000-000000000003', 'client', '+8801700000985', 'bn'),
+         ('d2200000-0000-0000-0000-000000000004', 'advocate', '+8801700000986', 'bn')
+  on conflict (id) do nothing;
+  insert into cases (id, client_id, advocate_id, case_type, court, district, state)
+  values ('d2211111-1111-1111-1111-111111111101', 'd2200000-0000-0000-0000-000000000001',
+          'd2200000-0000-0000-0000-000000000002', 'criminal', 'Dhaka Court', 'Dhaka', 'active')
+  on conflict (id) do nothing;
+  insert into ai_triage_sessions (id, user_id, case_id, input_hash, input_redacted, output_json)
+  values ('d2222222-2222-2222-2222-222222222201', 'd2200000-0000-0000-0000-000000000001', 'd2211111-1111-1111-1111-111111111101', 'd22-hash', '{"nid":"[NID]"}', '{"case_type":"criminal"}')
+  on conflict (id) do nothing;
+
+  -- Z: an unrelated client (not the case client, not its advocate, not admin)
+  select set_config('request.jwt.claims', json_build_object('sub', 'd2200000-0000-0000-0000-000000000003', 'role', 'authenticated')::text, true);
+  set role authenticated;
+  do $$
+  declare v_rows int;
+  begin
+    select count(*) into v_rows from ai_triage_sessions where case_id = 'd2211111-1111-1111-1111-111111111101';
+    if v_rows <> 0 then
+      raise exception 'D-22 FAILED: non-party client can SELECT the case triage session (% rows)', v_rows;
+    end if;
+    if has_case_access('d2211111-1111-1111-1111-111111111101') then
+      raise exception 'D-22 FAILED: has_case_access returned true for a non-party client';
+    end if;
+  end $$;
+
+  -- W: an advocate who is not assigned to the case
+  reset role;
+  select set_config('request.jwt.claims', json_build_object('sub', 'd2200000-0000-0000-0000-000000000004', 'role', 'authenticated')::text, true);
+  set role authenticated;
+  do $$
+  declare v_rows int;
+  begin
+    select count(*) into v_rows from ai_triage_sessions where case_id = 'd2211111-1111-1111-1111-111111111101';
+    if v_rows <> 0 then
+      raise exception 'D-22 FAILED: unassigned advocate can SELECT the case triage session (% rows)', v_rows;
+    end if;
+    if has_case_access('d2211111-1111-1111-1111-111111111101') then
+      raise exception 'D-22 FAILED: has_case_access returned true for an unassigned advocate';
+    end if;
+  end $$;
+rollback;
+
+-- ---------------------------------------------------------------------
+-- D-23: Authenticated users cannot write ai_triage_sessions directly
+-- (rows are created only through submit_triage)
+-- ---------------------------------------------------------------------
+begin;
+  reset role;
+  insert into auth.users (id, aud, role, email, encrypted_password, phone)
+  values ('d2300000-0000-0000-0000-000000000001', 'authenticated', 'authenticated', 'client-a-d23@test.local', 'x', '+8801700000987')
+  on conflict (id) do nothing;
+  insert into profiles (id, role, phone, language)
+  values ('d2300000-0000-0000-0000-000000000001', 'client', '+8801700000987', 'bn')
+  on conflict (id) do nothing;
+  insert into cases (id, client_id, advocate_id, case_type, court, district, state)
+  values ('d2311111-1111-1111-1111-111111111101', 'd2300000-0000-0000-0000-000000000001', null, 'family', 'Dhaka Court', 'Dhaka', 'active')
+  on conflict (id) do nothing;
+  insert into ai_triage_sessions (id, user_id, case_id, input_hash, input_redacted, output_json)
+  values ('d2322222-2222-2222-2222-222222222201', 'd2300000-0000-0000-0000-000000000001', 'd2311111-1111-1111-1111-111111111101', 'd23-hash', '{}', '{"case_type":"family"}')
+  on conflict (id) do nothing;
+
+  set role authenticated;
+  select set_config('request.jwt.claims', json_build_object('sub', 'd2300000-0000-0000-0000-000000000001', 'role', 'authenticated')::text, true);
+
+  -- Only insufficient_privilege is swallowed, so a D-23 FAILED raise propagates.
+  do $$
+  begin
+    insert into ai_triage_sessions (user_id, input_hash, input_redacted, output_json)
+    values ('d2300000-0000-0000-0000-000000000001', 'forged', '{}', '{"case_type":"family"}');
+    raise exception 'D-23 FAILED: client can INSERT into ai_triage_sessions directly';
+  exception when insufficient_privilege then
+    null;
+  end $$;
+
+  do $$
+  begin
+    update ai_triage_sessions set input_redacted = 'tampered'
+     where id = 'd2322222-2222-2222-2222-222222222201';
+    raise exception 'D-23 FAILED: client can UPDATE its ai_triage_sessions row directly';
+  exception when insufficient_privilege then
+    null;
+  end $$;
+
+  do $$
+  begin
+    delete from ai_triage_sessions where id = 'd2322222-2222-2222-2222-222222222201';
+    raise exception 'D-23 FAILED: client can DELETE its ai_triage_sessions row directly';
+  exception when insufficient_privilege then
+    null;
+  end $$;
+rollback;
+
+-- ---------------------------------------------------------------------
+-- D-24: Owner can SELECT its own ai_triage_sessions row (positive control
+-- for D-21/D-22: the table is readable, just not across users)
+-- ---------------------------------------------------------------------
+begin;
+  reset role;
+  insert into auth.users (id, aud, role, email, encrypted_password, phone)
+  values ('d2400000-0000-0000-0000-000000000001', 'authenticated', 'authenticated', 'client-owner-d24@test.local', 'x', '+8801700000988')
+  on conflict (id) do nothing;
+  insert into profiles (id, role, phone, language)
+  values ('d2400000-0000-0000-0000-000000000001', 'client', '+8801700000988', 'bn')
+  on conflict (id) do nothing;
+  insert into cases (id, client_id, advocate_id, case_type, court, district, state)
+  values ('d2411111-1111-1111-1111-111111111101', 'd2400000-0000-0000-0000-000000000001', null, 'property', 'Dhaka Court', 'Dhaka', 'active')
+  on conflict (id) do nothing;
+  insert into ai_triage_sessions (id, user_id, case_id, input_hash, input_redacted, output_json)
+  values ('d2422222-2222-2222-2222-222222222201', 'd2400000-0000-0000-0000-000000000001', 'd2411111-1111-1111-1111-111111111101', 'd24-hash', '{}', '{"case_type":"property"}')
+  on conflict (id) do nothing;
+
+  set role authenticated;
+  select set_config('request.jwt.claims', json_build_object('sub', 'd2400000-0000-0000-0000-000000000001', 'role', 'authenticated')::text, true);
+
+  do $$
+  declare v_rows int;
+  begin
+    select count(*) into v_rows from ai_triage_sessions where id = 'd2422222-2222-2222-2222-222222222201';
+    if v_rows <> 1 then
+      raise exception 'D-24 FAILED: owner cannot SELECT its own ai_triage_sessions row (% rows)', v_rows;
+    end if;
+  end $$;
+rollback;
+
 reset role;
 select '*** ALL HITL RLS TESTS PASSED ***' as result;
