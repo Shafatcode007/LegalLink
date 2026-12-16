@@ -1,15 +1,14 @@
 import { Hono } from 'hono';
 import { zValidator } from '@hono/zod-validator';
 import type { Bindings } from '../env';
-import { ApiError } from '../errors';
-import { requireAuth, type AuthVariables } from '../middleware/auth';
-import { rateLimit } from '../middleware/rate_limit';
 import { TriageRequestSchema } from '../schemas/triage';
 import { AiService } from '../services/ai_service';
+import { requireAuth, type AuthVariables } from '../middleware/auth';
+import { rateLimit } from '../middleware/rate_limit';
+import { ApiError } from '../errors';
 
 export const triageRoutes = new Hono<{ Bindings: Bindings; Variables: AuthVariables }>();
 
-// TRD §6.4 pipeline: JWT → rate limit → body validation → redact → provider → validate.
 triageRoutes.post(
   '/v1/ai/triage',
   requireAuth,
@@ -21,6 +20,12 @@ triageRoutes.post(
   }),
   async (c) => {
     const input = c.req.valid('json');
-    return c.json(await new AiService(c.env).triage(input));
+    const service = new AiService(c.env);
+    const result = await service.triage({
+      case_type: input.case_type,
+      answers: input.answers ?? {},
+      names: input.names ?? [],
+    });
+    return c.json(result);
   },
 );
