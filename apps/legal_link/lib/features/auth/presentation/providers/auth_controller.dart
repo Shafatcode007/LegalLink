@@ -209,30 +209,41 @@ class AuthController extends Notifier<AuthState> {
   }
 
   Future<bool> completeProfile({
+    required String email,
+    required String password,
     required String fullName,
     required String language,
   }) async {
     final role = state.role;
+    final phone = state.phone;
 
     if (role == null) {
       state = state.copyWith(error: 'Please select a role');
-
       return false;
     }
 
     if (!state.roleConfirmed) {
       state = state.copyWith(error: 'Please confirm your role');
+      return false;
+    }
 
+    if (phone == null) {
+      state = state.copyWith(error: 'Verified phone number not found');
       return false;
     }
 
     state = state.copyWith(loading: true, clearError: true);
 
     try {
+      // Step 1: Create Supabase Auth session with email + password
+      await _repository.signUp(email: email, password: password);
+
+      // Step 2: Create profile with verified phone via RPC
       await _repository.completeSignup(
         role: role,
         fullName: fullName,
         language: language,
+        phone: phone,
       );
 
       final user = await _repository.getCurrentUser();
@@ -242,16 +253,49 @@ class AuthController extends Notifier<AuthState> {
           loading: false,
           error: 'Unable to complete profile',
         );
-
         return false;
       }
 
       _signedIn(user);
-
       return true;
     } catch (error) {
       state = state.copyWith(loading: false, error: error.toString());
+      return false;
+    }
+  }
 
+  /// Sign up with email + password (creates Supabase Auth session).
+  Future<bool> signUp({
+    required String email,
+    required String password,
+  }) async {
+    state = state.copyWith(loading: true, clearError: true);
+    try {
+      await _repository.signUp(email: email, password: password);
+      state = state.copyWith(loading: false);
+      return true;
+    } catch (error) {
+      state = state.copyWith(loading: false, error: error.toString());
+      return false;
+    }
+  }
+
+  /// Sign in with email + password.
+  Future<bool> signIn({
+    required String email,
+    required String password,
+  }) async {
+    state = state.copyWith(loading: true, clearError: true);
+    try {
+      await _repository.signIn(email: email, password: password);
+      final user = await _repository.getCurrentUser();
+      if (user != null) {
+        _signedIn(user);
+      }
+      state = state.copyWith(loading: false);
+      return true;
+    } catch (error) {
+      state = state.copyWith(loading: false, error: error.toString());
       return false;
     }
   }

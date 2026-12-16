@@ -19,10 +19,21 @@ abstract interface class AuthRepository {
 
   Future<String?> getVerifiedPhone();
 
+  Future<void> signUp({
+    required String email,
+    required String password,
+  });
+
+  Future<void> signIn({
+    required String email,
+    required String password,
+  });
+
   Future<void> completeSignup({
     required UserRole role,
     required String fullName,
     required String language,
+    required String phone,
   });
 
   Future<AppUser?> getCurrentUser();

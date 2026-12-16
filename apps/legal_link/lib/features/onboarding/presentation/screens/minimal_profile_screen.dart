@@ -17,12 +17,16 @@ class MinimalProfileScreen extends ConsumerStatefulWidget {
 class _MinimalProfileScreenState extends ConsumerState<MinimalProfileScreen> {
   final _formKey = GlobalKey<FormState>();
   final _nameController = TextEditingController();
+  final _emailController = TextEditingController();
+  final _passwordController = TextEditingController();
 
   String _language = 'bn';
 
   @override
   void dispose() {
     _nameController.dispose();
+    _emailController.dispose();
+    _passwordController.dispose();
     super.dispose();
   }
 
@@ -34,6 +38,8 @@ class _MinimalProfileScreenState extends ConsumerState<MinimalProfileScreen> {
     await ref
         .read(authControllerProvider.notifier)
         .completeProfile(
+          email: _emailController.text.trim(),
+          password: _passwordController.text.trim(),
           fullName: _nameController.text.trim(),
           language: _language,
         );
@@ -133,6 +139,60 @@ class _MinimalProfileScreenState extends ConsumerState<MinimalProfileScreen> {
                           return l10n.nameRequired;
                         }
 
+                        return null;
+                      },
+                    ),
+
+                    const SizedBox(height: 24),
+
+                    Text(
+                      l10n.email,
+                      style: Theme.of(context).textTheme.titleMedium
+                          ?.copyWith(fontWeight: FontWeight.w600),
+                    ),
+
+                    const SizedBox(height: 8),
+
+                    TextFormField(
+                      controller: _emailController,
+                      keyboardType: TextInputType.emailAddress,
+                      textInputAction: TextInputAction.next,
+                      decoration: InputDecoration(
+                        hintText: l10n.emailHint,
+                        prefixIcon: const Icon(Icons.email_outlined),
+                      ),
+                      validator: (value) {
+                        if (value == null ||
+                            value.trim().isEmpty ||
+                            !value.contains('@')) {
+                          return l10n.emailRequired;
+                        }
+                        return null;
+                      },
+                    ),
+
+                    const SizedBox(height: 24),
+
+                    Text(
+                      l10n.password,
+                      style: Theme.of(context).textTheme.titleMedium
+                          ?.copyWith(fontWeight: FontWeight.w600),
+                    ),
+
+                    const SizedBox(height: 8),
+
+                    TextFormField(
+                      controller: _passwordController,
+                      obscureText: true,
+                      textInputAction: TextInputAction.next,
+                      decoration: InputDecoration(
+                        hintText: l10n.passwordHint,
+                        prefixIcon: const Icon(Icons.lock_outlined),
+                      ),
+                      validator: (value) {
+                        if (value == null || value.trim().length < 6) {
+                          return l10n.passwordRequired;
+                        }
                         return null;
                       },
                     ),
