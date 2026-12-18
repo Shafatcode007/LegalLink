@@ -47,6 +47,10 @@ String redactNotes(String notes) => notes
     .replaceAll(RegExp(r'\+?(?:৮৮|88)?[0০][1১][0-9০-৯]{9}'), '[PHONE]')
     .replaceAll(RegExp(r'[0-9০-৯]{10,17}'), '[NID]');
 
+class SavedOffline implements Exception {
+  const SavedOffline();
+}
+
 class PaymentConflict implements Exception {}
 
 class PaymentUnconfirmed implements Exception {}

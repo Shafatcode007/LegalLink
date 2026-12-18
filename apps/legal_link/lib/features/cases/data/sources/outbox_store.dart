@@ -1,4 +1,5 @@
-import 'dart:async';
+import 'offline_store.dart';
+
 import 'dart:convert';
 
 import 'package:hive/hive.dart';
@@ -37,6 +38,10 @@ HearingOutbox openQueue(String user, SupabaseClient? db, CaseRepository repo) {
           publishImmediately: row['published_at'] != null,
           advocateId: user,
         );
+        return;
+      }
+      if (row['target'] != null) {
+        await replayMutation(db, row);
         return;
       }
       await sendHearing(db, row);

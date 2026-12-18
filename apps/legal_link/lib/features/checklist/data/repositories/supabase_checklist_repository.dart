@@ -4,16 +4,60 @@ import '../../domain/entities/checklist_item.dart';
 import '../../domain/repositories/checklist_repository.dart';
 import '../models/checklist_item_dto.dart';
 import 'stub_checklist_repository.dart';
+import '../../../cases/data/sources/offline_store.dart';
+import '../../../cases/domain/hearing_outbox.dart';
+import '../../../cases/domain/case_services.dart';
 
 /// Live Supabase [ChecklistRepository] backed by `checklist_items` PostgREST API
 /// (`docs/api_contracts.md` §3.4), with local stub support for non-UUID demo cases.
 class SupabaseChecklistRepository implements ChecklistRepository {
-  SupabaseChecklistRepository(this._client, {StubChecklistRepository? stub})
-    : _stub = stub ?? StubChecklistRepository();
+  SupabaseChecklistRepository(
+    this._client, {
+    StubChecklistRepository? stub,
+    this.queue,
+  }) : _stub = stub ?? StubChecklistRepository();
 
+  final HearingOutbox? queue;
   final SupabaseClient _client;
+  OfflineStore get store => OfflineStore(_client.auth.currentUser!.id);
+  Future<ChecklistItem> mutate(
+    String caseId,
+    String itemId,
+    CaseRow patch,
+  ) async {
+    final path = 'items:$caseId';
+    final local = store.read(path)?.singleWhere((r) => r['id'] == itemId);
+    if (local == null || local['updated_at'] == null) {
+      throw StateError('Reload checklist');
+    }
+    final op = {
+      'case_id': caseId,
+      'item_id': itemId,
+      'base': local['updated_at'],
+    };
+    try {
+      await applyChecklist(
+        _client,
+        op,
+        patch,
+        store,
+      ).timeout(const Duration(seconds: 10));
+    } catch (e) {
+      if ((!transportFailure(e) && e is! SyncConflict) || queue == null) {
+        rethrow;
+      }
+      await queue!.queue(
+        'checklist_items',
+        caseId,
+        patch,
+        itemId: itemId,
+        base: local['updated_at'],
+      );
+    }
+    return ChecklistItemDto.fromJson({...local, ...patch});
+  }
+
   final StubChecklistRepository _stub;
-  final Map<String, List<ChecklistItem>> _cache = {};
 
   static final _uuidRegex = RegExp(
     r'^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$',
@@ -25,7 +69,9 @@ class SupabaseChecklistRepository implements ChecklistRepository {
   List<ChecklistItem> getCachedChecklist(String caseId) {
     return List.unmodifiable(
       _isUuid(caseId)
-          ? const <ChecklistItem>[]
+          ? (store.read('items:$caseId') ?? [])
+                .map(ChecklistItemDto.fromJson)
+                .toList()
           : _stub.getCachedChecklist(caseId),
     );
   }
@@ -35,16 +81,25 @@ class SupabaseChecklistRepository implements ChecklistRepository {
     if (!_isUuid(caseId)) {
       return _stub.getCaseChecklist(caseId);
     }
-    final rows = await _client
-        .from('checklist_items')
-        .select()
-        .eq('case_id', caseId)
-        .order('importance', ascending: true);
-    final items = (rows as List<dynamic>)
-        .map((row) => ChecklistItemDto.fromJson(row as Map<String, dynamic>))
-        .toList();
-    _cache[caseId] = items;
-    return List.unmodifiable(items);
+    final rows = await store.fetch(
+      'items:$caseId',
+      () async => _client
+          .from('checklist_items')
+          .select()
+          .eq('case_id', caseId)
+          .order('importance', ascending: true),
+    );
+    for (final op in queue?.rows ?? <CaseRow>[]) {
+      if (op['target'] != 'checklist_items' || op['case_id'] != caseId) {
+        continue;
+      }
+      for (final r in rows) {
+        if (r['id'] == op['item_id']) {
+          r.addAll(op['payload']);
+        }
+      }
+    }
+    return List.unmodifiable(rows.map(ChecklistItemDto.fromJson));
   }
 
   @override
@@ -52,12 +107,7 @@ class SupabaseChecklistRepository implements ChecklistRepository {
     required String caseId,
     required List<ChecklistItem> items,
   }) async {
-    final seeded = await _stub.seedFromSuggestions(
-      caseId: caseId,
-      items: items,
-    );
-    _cache[caseId] = seeded;
-    return seeded;
+    return _stub.seedFromSuggestions(caseId: caseId, items: items);
   }
 
   @override
@@ -73,21 +123,12 @@ class SupabaseChecklistRepository implements ChecklistRepository {
         advocateId: advocateId,
       );
     }
-    final row = await _client
-        .from('checklist_items')
-        .update({
-          'status': ChecklistItemState.approved.wireValue,
-          'approved_by': advocateId,
-          'approved_at': DateTime.now().toUtc().toIso8601String(),
-        })
-        .eq('status', ChecklistItemState.suggestedPendingAdvocate.wireValue)
-        .eq('case_id', caseId)
-        .eq('id', itemId)
-        .select()
-        .single();
-    final updated = ChecklistItemDto.fromJson(row);
-    _replaceInCache(caseId, updated);
-    return updated;
+    return mutate(caseId, itemId, {
+      'status': ChecklistItemState.approved.wireValue,
+      'reject_reason': null,
+      'approved_by': advocateId,
+      'approved_at': DateTime.now().toUtc().toIso8601String(),
+    });
   }
 
   @override
@@ -99,19 +140,10 @@ class SupabaseChecklistRepository implements ChecklistRepository {
     if (!_isUuid(caseId) || !_isUuid(itemId)) {
       return _stub.rejectItem(caseId: caseId, itemId: itemId, reason: reason);
     }
-    final row = await _client
-        .from('checklist_items')
-        .update({
-          'status': ChecklistItemState.rejected.wireValue,
-          'reject_reason': reason,
-        })
-        .eq('case_id', caseId)
-        .eq('id', itemId)
-        .select()
-        .single();
-    final updated = ChecklistItemDto.fromJson(row);
-    _replaceInCache(caseId, updated);
-    return updated;
+    return mutate(caseId, itemId, {
+      'status': ChecklistItemState.rejected.wireValue,
+      'reject_reason': reason,
+    });
   }
 
   @override
@@ -122,24 +154,9 @@ class SupabaseChecklistRepository implements ChecklistRepository {
     if (!_isUuid(caseId) || !_isUuid(itemId)) {
       return _stub.markUploaded(caseId: caseId, itemId: itemId);
     }
-    final row = await _client
-        .from('checklist_items')
-        .update({'status': ChecklistItemState.uploaded.wireValue})
-        .eq('case_id', caseId)
-        .eq('id', itemId)
-        .select()
-        .single();
-    final updated = ChecklistItemDto.fromJson(row);
-    _replaceInCache(caseId, updated);
-    return updated;
-  }
-
-  void _replaceInCache(String caseId, ChecklistItem updated) {
-    final current = List<ChecklistItem>.from(_cache[caseId] ?? const []);
-    final idx = current.indexWhere((e) => e.id == updated.id);
-    if (idx != -1) {
-      current[idx] = updated;
-      _cache[caseId] = current;
-    }
+    return mutate(caseId, itemId, {
+      'reject_reason': null,
+      'status': ChecklistItemState.uploaded.wireValue,
+    });
   }
 }

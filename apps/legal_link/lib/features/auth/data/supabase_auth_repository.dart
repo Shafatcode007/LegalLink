@@ -1,6 +1,7 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../domain/app_user.dart';
+import '../../cases/data/sources/offline_store.dart';
 import '../domain/repositories/auth_repository.dart';
 import '../domain/user_role.dart';
 
@@ -68,12 +69,17 @@ class SupabaseAuthRepository implements AuthRepository, AuthSessionChanges {
   Future<AppUser?> getCurrentUser() async {
     final id = _client.auth.currentUser?.id;
     if (id == null) return null;
-    final row = await _client
-        .from('profiles')
-        .select('id,phone,full_name,language,role')
-        .eq('id', id)
-        .maybeSingle();
-    if (row == null) return null;
+    final profiles = await OfflineStore(id).fetch(
+      "profile",
+      () async => _client
+          .from('profiles')
+          .select('id,phone,full_name,language,role')
+          .eq('id', id),
+    );
+    if (profiles.isEmpty || _client.auth.currentUser?.id != id) {
+      return null;
+    }
+    final row = profiles.single;
     final role = switch (row['role']) {
       'client' => UserRole.client,
       'advocate' => UserRole.advocate,

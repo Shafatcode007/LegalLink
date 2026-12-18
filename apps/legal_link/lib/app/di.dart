@@ -126,7 +126,10 @@ List<Override> _sprint3And4Overrides({
 }) => [
   servicesProvider.overrideWith(
     (ref) => AppConfig.useSupabaseAuth
-        ? LiveServices(Supabase.instance.client)
+        ? LiveServices(
+            Supabase.instance.client,
+            queue: ref.watch(outboxProvider),
+          )
         : DemoServices(),
   ),
   outboxProvider.overrideWith(_createQueue),
@@ -134,7 +137,10 @@ List<Override> _sprint3And4Overrides({
     (ref) =>
         checklistRepository ??
         (AppConfig.useSupabaseAuth
-            ? SupabaseChecklistRepository(Supabase.instance.client)
+            ? SupabaseChecklistRepository(
+                Supabase.instance.client,
+                queue: ref.watch(outboxProvider),
+              )
             : StubChecklistRepository()),
   ),
   caseRepositoryProvider.overrideWith(
@@ -232,7 +238,7 @@ Widget withDependencyInjection({
 HearingOutbox? _createQueue(Ref ref) {
   final user = ref.watch(authControllerProvider.select((state) => state.user));
   if (user == null ||
-      user.role != UserRole.advocate ||
+      user.role == UserRole.admin ||
       !Hive.isBoxOpen('outbox_box')) {
     return null;
   }
@@ -241,16 +247,14 @@ HearingOutbox? _createQueue(Ref ref) {
     AppConfig.useSupabaseAuth ? Supabase.instance.client : null,
     ref.watch(caseRepositoryProvider),
   );
-  final timer = Timer.periodic(const Duration(seconds: 10), (_) {
-    if (!queue.status.blocked) {
-      queue.flush();
-    }
+  final timer = Timer.periodic(const Duration(seconds: 2), (_) {
+    queue.autoFlush();
   });
   ref.onDispose(() {
     timer.cancel();
     queue.close();
   });
-  queue.flush();
+  queue.autoFlush();
   return queue;
 }
 
