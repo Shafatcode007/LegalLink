@@ -84,6 +84,15 @@ class _NoticesState extends ConsumerState<Notices> {
       }
       notes.clear();
       await edit(row, fallback: draft.fallbackUsed);
+    } on SavedOffline {
+      if (mounted) {
+        notes.clear();
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('খসড়া সংরক্ষিত। সিঙ্কের পর পিন দিয়ে প্রকাশ করুন।'),
+          ),
+        );
+      }
     } catch (_) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(

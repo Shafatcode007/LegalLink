@@ -251,7 +251,7 @@ class _CaseDetailScreenState extends ConsumerState<CaseDetailScreen> {
               : null,
           onRequestUpdate: isAdvocate ? null : notifier.requestUpdate,
         ),
-        if (isAdvocate) const _QueueBadge(),
+
         serviceLinks(context, detail, isAdvocate),
       ],
     );
@@ -390,24 +390,4 @@ class _CaseDetailScreenState extends ConsumerState<CaseDetailScreen> {
       ],
     ),
   );
-}
-
-class _QueueBadge extends ConsumerWidget {
-  const _QueueBadge();
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final status = ref.watch(pendingProvider).value;
-    if (status == null || status.count == 0) {
-      return const SizedBox.shrink();
-    }
-    return SyncBadge(
-      status: status.syncing ? SyncStatus.syncing : SyncStatus.queued,
-      pendingCount: status.count,
-      isBanner: true,
-      customMessage: status.blocked
-          ? 'সিঙ্ক ব্যর্থ। আবার চেষ্টা করুন (${status.count})'
-          : 'সিঙ্ক বাকি: ${status.count}',
-      onTap: () => ref.read(outboxProvider)?.flush(),
-    );
-  }
 }

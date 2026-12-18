@@ -1,5 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'dart:async';
+
+import 'package:http/http.dart' as http;
 import 'package:uuid/uuid.dart';
 
 import '../../domain/hearing_outbox.dart';
@@ -149,7 +152,7 @@ class CaseDetailNotifier extends Notifier<CaseDetailState> {
         if (ref.mounted) {
           state = state.copyWith(isSavingHearing: false);
         }
-        queue.flush();
+        queue.autoFlush();
         return true;
       }
       await _repository.logHearing(
@@ -182,7 +185,21 @@ class CaseDetailNotifier extends Notifier<CaseDetailState> {
     if (state.caseId.isEmpty || state.updateRequested) return;
     state = state.copyWith(isRequestingUpdate: true, clearError: true);
     try {
-      await _repository.requestUpdate(state.caseId);
+      final queue = ref.read(outboxProvider);
+      if (queue != null && queue.owner.isNotEmpty && !queue.paused) {
+        try {
+          await _repository
+              .requestUpdate(state.caseId)
+              .timeout(const Duration(seconds: 12));
+        } catch (e) {
+          if (e is! http.ClientException && e is! TimeoutException) {
+            rethrow;
+          }
+          await queue.queue('request_update', state.caseId, {});
+        }
+      } else {
+        await _repository.requestUpdate(state.caseId);
+      }
       if (ref.mounted) {
         state = state.copyWith(
           isRequestingUpdate: false,

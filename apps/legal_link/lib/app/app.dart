@@ -7,6 +7,7 @@ import '../l10n/app_localizations.dart';
 import 'router.dart';
 import '../features/cases/domain/hearing_outbox.dart';
 import 'theme.dart';
+import 'sync_bar.dart';
 import 'notice_alerts.dart';
 import '../features/cases/domain/notice_alerts.dart';
 
@@ -25,6 +26,8 @@ class AinSohayApp extends ConsumerWidget {
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light(auth.language),
       routerConfig: router,
+      builder: (context, child) =>
+          SyncBar(router.routerDelegate.navigatorKey, child!),
       scaffoldMessengerKey: noticeMessenger,
       locale: Locale(auth.language),
       localizationsDelegates: const [
