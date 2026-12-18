@@ -1,5 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'package:uuid/uuid.dart';
+
+import '../../domain/hearing_outbox.dart';
 import '../../domain/entities/case_detail.dart';
 import '../../domain/repositories/case_repository.dart';
 
@@ -105,6 +108,13 @@ class CaseDetailNotifier extends Notifier<CaseDetailState> {
     bool offline, {
     required bool clientReadOnly,
   }) async {
+    final queue = ref.read(outboxProvider);
+    if (queue != null) {
+      queue.paused = offline;
+      if (!offline) {
+        await queue.flush();
+      }
+    }
     await load(
       state.caseId,
       clientReadOnly: clientReadOnly,
@@ -123,6 +133,25 @@ class CaseDetailNotifier extends Notifier<CaseDetailState> {
   }) async {
     state = state.copyWith(isSavingHearing: true, clearError: true);
     try {
+      final queue = ref.read(outboxProvider);
+      if (queue != null) {
+        await queue.enqueue(
+          hearingFields(
+            caseId,
+            advocateId,
+            hearingDate,
+            court,
+            outcomeNotes,
+            nextHearingDate,
+            publishImmediately,
+          ),
+        );
+        if (ref.mounted) {
+          state = state.copyWith(isSavingHearing: false);
+        }
+        queue.flush();
+        return true;
+      }
       await _repository.logHearing(
         caseId: caseId,
         hearingDate: hearingDate,
@@ -137,14 +166,16 @@ class CaseDetailNotifier extends Notifier<CaseDetailState> {
       await load(caseId, clientReadOnly: false);
       return true;
     } catch (e) {
-      if (ref.mounted) {
-        state = state.copyWith(
-          isSavingHearing: false,
-          errorMessage: e.toString(),
-        );
-      }
+      if (ref.mounted) _saveError(e);
       return false;
     }
+  }
+
+  void _saveError(Object error) {
+    state = state.copyWith(
+      isSavingHearing: false,
+      errorMessage: error.toString(),
+    );
   }
 
   Future<void> requestUpdate() async {
@@ -167,6 +198,28 @@ class CaseDetailNotifier extends Notifier<CaseDetailState> {
       }
     }
   }
+
+  Map<String, dynamic> hearingFields(
+    String caseId,
+    String advocateId,
+    DateTime hearingDate,
+    String court,
+    String outcomeNotes,
+    DateTime? nextHearingDate,
+    bool publishImmediately,
+  ) => {
+    'id': const Uuid().v4(),
+    'case_id': caseId,
+    'entered_by': advocateId,
+    'hearing_date': hearingDate.toIso8601String().split('T').first,
+    'court': court,
+    'outcome_notes': outcomeNotes,
+    if (nextHearingDate != null)
+      'next_hearing_date': nextHearingDate.toIso8601String().split('T').first,
+    'published_at': publishImmediately
+        ? DateTime.now().toUtc().toIso8601String()
+        : null,
+  };
 }
 
 final caseDetailProvider =

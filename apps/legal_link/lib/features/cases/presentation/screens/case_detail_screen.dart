@@ -7,6 +7,9 @@ import '../../../../shared/shared.dart';
 import '../../../auth/domain/user_role.dart';
 import '../../../auth/presentation/providers/auth_controller.dart';
 import '../../domain/entities/case_detail.dart';
+import 'notices.dart';
+import 'billing.dart';
+import '../../domain/hearing_outbox.dart';
 import '../notifiers/case_detail_notifier.dart';
 import '../widgets/case_header_card.dart';
 import '../widgets/hearing_timeline_tile.dart';
@@ -47,6 +50,13 @@ class _CaseDetailScreenState extends ConsumerState<CaseDetailScreen> {
 
   @override
   Widget build(BuildContext context) {
+    ref.listen(pendingProvider, (previous, next) {
+      if ((previous?.value?.count ?? 0) > 0 &&
+          next.value?.count == 0 &&
+          _isAdvocate) {
+        _loadCase();
+      }
+    });
     final state = ref.watch(caseDetailProvider);
     final auth = ref.watch(authControllerProvider);
     final mode = ref.watch(appModeProvider);
@@ -219,24 +229,31 @@ class _CaseDetailScreenState extends ConsumerState<CaseDetailScreen> {
     bool showOfflineToggle,
   ) {
     final notifier = ref.read(caseDetailProvider.notifier);
-    return CaseHeaderCard(
-      detail: detail,
-      state: state,
-      isAdvocate: isAdvocate,
-      showOfflineToggle: showOfflineToggle,
-      onToggleOffline: (offline) =>
-          notifier.toggleOfflineMode(offline, clientReadOnly: !isAdvocate),
-      onOpenChecklist: () => _navigate(
-        context,
-        '/cases/${Uri.encodeComponent(widget.caseId)}/checklist',
-      ),
-      onLogHearing: isAdvocate
-          ? () => _navigate(
-              context,
-              '/cases/${Uri.encodeComponent(widget.caseId)}/hearings/new',
-            )
-          : null,
-      onRequestUpdate: isAdvocate ? null : notifier.requestUpdate,
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        CaseHeaderCard(
+          detail: detail,
+          state: state,
+          isAdvocate: isAdvocate,
+          showOfflineToggle: showOfflineToggle,
+          onToggleOffline: (offline) =>
+              notifier.toggleOfflineMode(offline, clientReadOnly: !isAdvocate),
+          onOpenChecklist: () => _navigate(
+            context,
+            '/cases/${Uri.encodeComponent(widget.caseId)}/checklist',
+          ),
+          onLogHearing: isAdvocate
+              ? () => _navigate(
+                  context,
+                  '/cases/${Uri.encodeComponent(widget.caseId)}/hearings/new',
+                )
+              : null,
+          onRequestUpdate: isAdvocate ? null : notifier.requestUpdate,
+        ),
+        if (isAdvocate) const _QueueBadge(),
+        serviceLinks(context, detail, isAdvocate),
+      ],
     );
   }
 
@@ -343,5 +360,54 @@ class _CaseDetailScreenState extends ConsumerState<CaseDetailScreen> {
     if (router != null) {
       router.push(path);
     }
+  }
+
+  Widget serviceLinks(
+    BuildContext context,
+    CaseDetail detail,
+    bool isAdvocate,
+  ) => Card(
+    child: Column(
+      children: [
+        ListTile(
+          leading: const Icon(Icons.article_outlined),
+          title: const Text('আইনি নোটিশ'),
+          trailing: const Icon(Icons.chevron_right),
+          onTap: () => Navigator.push(
+            context,
+            MaterialPageRoute(builder: (_) => Notices(detail, isAdvocate)),
+          ),
+        ),
+        ListTile(
+          leading: const Icon(Icons.receipt_long_outlined),
+          title: const Text('বিল ও পরিশোধ'),
+          trailing: const Icon(Icons.chevron_right),
+          onTap: () => Navigator.push(
+            context,
+            MaterialPageRoute(builder: (_) => Bills(detail.id, isAdvocate)),
+          ),
+        ),
+      ],
+    ),
+  );
+}
+
+class _QueueBadge extends ConsumerWidget {
+  const _QueueBadge();
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final status = ref.watch(pendingProvider).value;
+    if (status == null || status.count == 0) {
+      return const SizedBox.shrink();
+    }
+    return SyncBadge(
+      status: status.syncing ? SyncStatus.syncing : SyncStatus.queued,
+      pendingCount: status.count,
+      isBanner: true,
+      customMessage: status.blocked
+          ? 'সিঙ্ক ব্যর্থ। আবার চেষ্টা করুন (${status.count})'
+          : 'সিঙ্ক বাকি: ${status.count}',
+      onTap: () => ref.read(outboxProvider)?.flush(),
+    );
   }
 }

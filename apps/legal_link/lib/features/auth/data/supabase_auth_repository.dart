@@ -12,7 +12,8 @@ String toE164(String input) {
 }
 
 class SupabaseAuthRepository implements AuthRepository, AuthSessionChanges {
-  SupabaseAuthRepository(this._client);
+  SupabaseAuthRepository(this._client, {this.beforeSignOut});
+  final Future<void> Function()? beforeSignOut;
   final SupabaseClient _client;
 
   @override
@@ -90,5 +91,11 @@ class SupabaseAuthRepository implements AuthRepository, AuthSessionChanges {
   }
 
   @override
-  Future<void> signOut() => _client.auth.signOut();
+  Future<void> signOut() async {
+    try {
+      await beforeSignOut?.call();
+    } finally {
+      await _client.auth.signOut();
+    }
+  }
 }

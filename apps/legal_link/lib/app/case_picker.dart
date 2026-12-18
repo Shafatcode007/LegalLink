@@ -54,7 +54,9 @@ class _CasePickerState extends State<CasePicker> {
         if (snapshot.hasError) {
           return Center(
             child: TextButton(
-              onPressed: () => setState(() => _cases = _load()),
+              onPressed: () => setState(() {
+                _cases = _load();
+              }),
               child: const Text('মামলা লোড হয়নি। আবার চেষ্টা করুন'),
             ),
           );

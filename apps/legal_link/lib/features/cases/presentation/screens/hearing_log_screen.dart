@@ -94,7 +94,20 @@ class _HearingLogScreenState extends ConsumerState<HearingLogScreen> {
           publishImmediately: _publishImmediately,
           advocateId: advocateId,
         );
-    if (!mounted || !ok) return;
+    if (!mounted) return;
+    if (!ok) {
+      final message = ref.read(caseDetailProvider).errorMessage;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            message?.contains('সারি পূর্ণ') == true
+                ? 'সারি পূর্ণ। সিঙ্ক করে আবার চেষ্টা করুন।'
+                : 'শুনানি সংরক্ষণ করা যায়নি।',
+          ),
+        ),
+      );
+      return;
+    }
     final router = GoRouter.maybeOf(context);
     if (router != null && router.canPop()) {
       router.pop();
