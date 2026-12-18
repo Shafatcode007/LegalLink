@@ -4,6 +4,17 @@
 /// file permitted to bridge presentation/ and data/.
 library;
 
+import 'notice_alerts.dart';
+import '../features/cases/domain/notice_alerts.dart';
+
+import 'dart:async';
+
+import '../features/cases/domain/case_services.dart';
+import '../features/cases/domain/hearing_outbox.dart';
+import '../features/cases/data/repositories/case_services.dart';
+import '../features/cases/data/sources/outbox_store.dart';
+import '../features/auth/domain/user_role.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:hive_flutter/hive_flutter.dart';
@@ -113,6 +124,12 @@ List<Override> _sprint3And4Overrides({
   CaseRepository? caseRepository,
   BanglaDictationService? dictationService,
 }) => [
+  servicesProvider.overrideWith(
+    (ref) => AppConfig.useSupabaseAuth
+        ? LiveServices(Supabase.instance.client)
+        : DemoServices(),
+  ),
+  outboxProvider.overrideWith(_createQueue),
   checklistRepositoryProvider.overrideWith(
     (ref) =>
         checklistRepository ??
@@ -212,6 +229,31 @@ Widget withDependencyInjection({
   );
 }
 
+HearingOutbox? _createQueue(Ref ref) {
+  final user = ref.watch(authControllerProvider.select((state) => state.user));
+  if (user == null ||
+      user.role != UserRole.advocate ||
+      !Hive.isBoxOpen('outbox_box')) {
+    return null;
+  }
+  final queue = openQueue(
+    user.id,
+    AppConfig.useSupabaseAuth ? Supabase.instance.client : null,
+    ref.watch(caseRepositoryProvider),
+  );
+  final timer = Timer.periodic(const Duration(seconds: 10), (_) {
+    if (!queue.status.blocked) {
+      queue.flush();
+    }
+  });
+  ref.onDispose(() {
+    timer.cancel();
+    queue.close();
+  });
+  queue.flush();
+  return queue;
+}
+
 class AppDependencyScope extends StatelessWidget {
   const AppDependencyScope({required this.child, super.key});
 
@@ -233,6 +275,9 @@ class AppDependencyScope extends StatelessWidget {
     overrides: [
       ...createDiOverrides(),
       ..._authOverrides(),
+      noticeAlertsProvider.overrideWith(
+        (ref) => ref.watch(noticeSessionProvider),
+      ),
       ..._onboardingOverrides(),
     ],
     child: child,
@@ -245,7 +290,12 @@ List<Override> _authOverrides() => [
   ),
   authRepositoryProvider.overrideWith(
     (ref) => AppConfig.useSupabaseAuth
-        ? SupabaseAuthRepository(Supabase.instance.client)
+        ? SupabaseAuthRepository(
+            Supabase.instance.client,
+            beforeSignOut: () async {
+              await ref.read(noticeSessionProvider)?.detach();
+            },
+          )
         : MockAuthRepository(Hive.box<dynamic>('auth_box')),
   ),
   client_sos.sosRepositoryProvider.overrideWith(
