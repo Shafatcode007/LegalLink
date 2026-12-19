@@ -28,6 +28,20 @@ class ChecklistSuggestion {
   final bool aiExtra;
 }
 
+class AiHealthStatus {
+  const AiHealthStatus({
+    required this.reachable,
+    required this.provider,
+    this.hasApiKey = false,
+    this.latencyMs,
+  });
+
+  final bool reachable;
+  final String provider;
+  final bool hasApiKey;
+  final int? latencyMs;
+}
+
 class TriageResult {
   const TriageResult({
     required this.caseType,
@@ -41,6 +55,8 @@ class TriageResult {
     required this.promptVersion,
     this.cached = false,
     this.fallbackUsed = false,
+    this.fallbackReason,
+    this.flagged = false,
   });
 
   final String caseType;
@@ -54,4 +70,6 @@ class TriageResult {
   final String promptVersion;
   final bool cached;
   final bool fallbackUsed;
+  final String? fallbackReason;
+  final bool flagged;
 }

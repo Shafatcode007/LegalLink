@@ -21,6 +21,8 @@ TriageResult triageResultFromJson(Map<String, dynamic> json) {
     promptVersion: json['prompt_version'] as String? ?? 'unknown',
     cached: json['cached'] as bool? ?? false,
     fallbackUsed: json['fallback_used'] as bool? ?? false,
+    fallbackReason: json['fallback_reason'] as String?,
+    flagged: json['flagged'] as bool? ?? false,
   );
 }
 

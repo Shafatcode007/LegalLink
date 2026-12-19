@@ -183,6 +183,52 @@ class AuthController extends Notifier<AuthState> {
     }
   }
 
+  Future<bool> signInWithEmailPassword({
+    required String email,
+    required String password,
+    bool createAccount = false,
+  }) async {
+    final repo = _repository;
+    if (repo is! EmailPasswordAuthRepository) {
+      state = state.copyWith(
+        error: 'Email login is available in live Supabase mode',
+      );
+      return false;
+    }
+    final emailAuth = repo as EmailPasswordAuthRepository;
+    state = state.copyWith(loading: true, clearError: true);
+    try {
+      await emailAuth.signInWithEmailPassword(
+        email: email.trim(),
+        password: password,
+        createAccount: createAccount,
+      );
+      final user = await _repository.getCurrentUser();
+      if (!ref.mounted) return false;
+      if (user != null) {
+        _signedIn(user);
+        return true;
+      }
+      state = state.copyWith(
+        phone: email.trim(),
+        otpVerified: true,
+        roleConfirmed: false,
+        loading: false,
+        clearRole: true,
+        clearUser: true,
+      );
+      return true;
+    } catch (error) {
+      if (ref.mounted) {
+        state = state.copyWith(
+          loading: false,
+          error: error is AuthFailure ? error.code : error.toString(),
+        );
+      }
+      return false;
+    }
+  }
+
   void selectRole(UserRole role) {
     state = state.copyWith(role: role, roleConfirmed: false, clearError: true);
   }
