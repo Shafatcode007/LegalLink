@@ -56,7 +56,7 @@ healthRoutes.get('/v1/ai/health', async (c) => {
     provider,
     reachable,
     latency_ms: Date.now() - start,
-    hasApiKey: !!c.env.HF_API_KEY,
+    hasApiKey: !!(c.env.GOOGLE_API_KEY ?? c.env.GEMINI_API_KEY ?? c.env.HF_API_KEY),
     envKeys: Object.keys(c.env).filter(k => k.includes('AI') || k.includes('HF') || k.includes('GOOGLE')),
   });
 });
