@@ -39,3 +39,7 @@ Thumbs.db
 .idea/
 .vscode/
 *.swp
+
+# Binary artifacts & task docs (do not track)
+Design/*.zip
+docs/tasks/
