@@ -25,8 +25,24 @@ class TriageResultView extends StatelessWidget {
         AiDisclaimerBanner(canonicalDisclaimer: result.disclaimerBn),
         const SizedBox(height: 16),
         _buildOverviewCard(),
+        if (result.actionsBn.isNotEmpty) ...[
+          const SizedBox(height: 16),
+          _buildBulletCard(
+            title: 'করণীয় পদক্ষেপ (Recommended Actions)',
+            icon: Icons.checklist_rtl_rounded,
+            items: result.actionsBn,
+          ),
+        ],
         const SizedBox(height: 16),
         _buildItemsList(),
+        if (result.questionsToAskLawyerBn.isNotEmpty) ...[
+          const SizedBox(height: 16),
+          _buildBulletCard(
+            title: 'আইনজীবীকে জিজ্ঞাসার প্রশ্ন (Questions for Lawyer)',
+            icon: Icons.help_outline_rounded,
+            items: result.questionsToAskLawyerBn,
+          ),
+        ],
         const SizedBox(height: 20),
         _buildActions(),
       ],
@@ -64,11 +80,119 @@ class TriageResultView extends StatelessWidget {
               color: AppColors.oxford,
             ),
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 10),
+          _buildOverviewMeta(),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildOverviewMeta() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _buildModeBadge(),
+        const SizedBox(height: 8),
+        Text(
+          'ধরন: ${result.caseType} • জরুরিতা: ${result.urgency} • মোড: ${result.model}',
+          style: AppTypography.caption(color: AppColors.oxfordSoft),
+        ),
+        if (result.fallbackReason != null &&
+            result.fallbackReason!.isNotEmpty) ...[
+          const SizedBox(height: 4),
           Text(
-            'ধরন: ${result.caseType} • জরুরিতা: ${result.urgency} • মোড: ${result.model}',
+            'ফলব্যাক কারণ: ${result.fallbackReason}',
             style: AppTypography.caption(color: AppColors.oxfordSoft),
           ),
+        ],
+        if (result.flagged) ...[
+          const SizedBox(height: 4),
+          Text(
+            'নিরাপত্তা যাচাইয়ের কারণে নিরাপদ টেমপ্লেট দেখানো হয়েছে।',
+            style: AppTypography.caption(color: AppColors.burgundy),
+          ),
+        ],
+      ],
+    );
+  }
+
+  Widget _buildModeBadge() {
+    final isLive = !result.fallbackUsed;
+    final bg = isLive ? AppColors.parchmentElevated : AppColors.parchmentSunken;
+    final fg = isLive ? AppColors.brass : AppColors.oxfordSoft;
+    final label = isLive
+        ? 'লাইভ AI (${result.model})'
+        : 'টেমপ্লেট ফলব্যাক (${result.model})';
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+      decoration: BoxDecoration(
+        color: bg,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: isLive ? AppColors.brass : AppColors.stone),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(
+            isLive ? Icons.bolt_rounded : Icons.inventory_2_outlined,
+            size: 16,
+            color: fg,
+          ),
+          const SizedBox(width: 6),
+          Flexible(
+            child: Text(
+              label,
+              style: AppTypography.caption(
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
+                color: fg,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildBulletCard({
+    required String title,
+    required IconData icon,
+    required List<String> items,
+  }) {
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: AppColors.parchmentElevated,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: AppColors.stone),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(icon, size: 20, color: AppColors.brass),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  title,
+                  style: AppTypography.displayHeading(fontSize: 17),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          for (final item in items)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 6),
+              child: Text(
+                '• $item',
+                style: AppTypography.banglaBody(
+                  fontSize: 16,
+                  color: AppColors.oxford,
+                ),
+              ),
+            ),
         ],
       ),
     );

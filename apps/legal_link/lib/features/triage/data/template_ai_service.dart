@@ -92,6 +92,10 @@ class TemplateAIService implements AIService {
     );
   }
 
+  @override
+  Future<AiHealthStatus> checkHealth() async =>
+      const AiHealthStatus(reachable: true, provider: 'template');
+
   /// PRD §14: with no AI, the draft is the advocate's own notes, unchanged.
   @override
   Future<SummaryDraft> summarize(SummaryInput input) async {
