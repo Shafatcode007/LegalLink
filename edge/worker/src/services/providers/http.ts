@@ -1,30 +1,37 @@
 import type { Bindings } from '../../env';
 import type { TriageProvider } from './types';
 
-export type HttpProviderKind = 'local' | 'huggingface';
-
-const HF_URL = 'https://router.huggingface.co/v1/chat/completions';
 const LOCAL_URL = 'http://localhost:8080/v1/chat/completions';
 
-/** Hugging Face router or the local hf_server.py, both OpenAI-compatible. */
+/** OpenAI-compatible chat provider. Routes to Google AI Studio or Hugging Face
+ *  based on the configured base URL. */
 export class HttpChatProvider implements TriageProvider {
   readonly model: string;
 
   constructor(
-    private readonly kind: HttpProviderKind,
     private readonly env: Bindings,
     private readonly fetchImpl: typeof fetch = (input, init) => fetch(input, init),
   ) {
-    this.model = kind === 'huggingface' ? 'qwen2.5-7b-instruct' : 'qwen2.5-3b-local';
+    this.model = this.env.HF_MODEL ?? 'gemini-3.5-flash-lite';
+  }
+
+  private authHeaders(): Record<string, string> {
+    const apiKey = this.env.GOOGLE_API_KEY ?? this.env.GEMINI_API_KEY ?? this.env.HF_API_KEY;
+    if (!apiKey) return {};
+    const baseUrl = this.env.HF_BASE_URL ?? '';
+    if (baseUrl.includes('generativelanguage.googleapis.com')) {
+      return { 'x-goog-api-key': apiKey };
+    }
+    return { authorization: `Bearer ${apiKey}` };
   }
 
   async complete(system: string, user: string, signal?: AbortSignal): Promise<string> {
-    const huggingface = this.kind === 'huggingface';
-    const response = await this.fetchImpl(huggingface ? HF_URL : (this.env.LOCAL_LLM_URL ?? LOCAL_URL), {
+    const baseUrl = this.env.HF_BASE_URL ?? LOCAL_URL;
+    const response = await this.fetchImpl(baseUrl, {
       method: 'POST',
       headers: {
         'content-type': 'application/json',
-        ...(huggingface && this.env.HF_API_KEY ? { authorization: `Bearer ${this.env.HF_API_KEY}` } : {}),
+        ...this.authHeaders(),
       },
       body: JSON.stringify({
         model: this.model,
