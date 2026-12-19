@@ -18,3 +18,4 @@ HF_BASE_URL = "https://generativelanguage.googleapis.com/v1beta/openai/chat/comp
 HF_MODEL = "gemini-3.5-flash-lite"
 SUPABASE_URL = "https://pxfbrapkosgwvplztfxk.supabase.co"
 SUPABASE_JWKS = "https://pxfbrapkosgwvplztfxk.supabase.co/auth/v1/.well-known/jwks.json"
+GOOGLE_API_KEY = "REPLACE_WITH_YOUR_GOOGLE_AI_STUDIO_API_KEY"
