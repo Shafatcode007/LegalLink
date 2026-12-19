@@ -36,7 +36,7 @@ class _CasePickerState extends State<CasePicker> {
     } catch (error) {
       if (error is! TimeoutException && error is! http.ClientException) rethrow;
       final cached = box.get(key);
-      if (cached == null || widget.checklist) rethrow;
+      if (cached == null) rethrow;
       _offline = true;
       return cached as List;
     }

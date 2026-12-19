@@ -1,13 +1,29 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../domain/case_services.dart';
+import '../../domain/hearing_outbox.dart';
+import '../sources/offline_store.dart';
+
+import 'package:uuid/uuid.dart';
+
 import '../../../triage/domain/entities/summary.dart';
 
 class LiveServices implements CaseServices {
-  LiveServices(this.db);
+  LiveServices(this.db, {this.queue});
+  final HearingOutbox? queue;
+  Future<List<CaseRow>> cached(
+    String path,
+    Future<List<CaseRow>> Function() load,
+  ) {
+    final id = db.auth.currentUser?.id;
+    return id == null ? load() : OfflineStore(id).fetch(path, load);
+  }
+
   final SupabaseClient db;
   @override
-  Future<List<CaseRow>> notices(String id, bool advocate) async {
+  Future<List<CaseRow>> notices(String id, bool advocate) =>
+      cached('notices:$advocate:$id', () => _notices(id, advocate));
+  Future<List<CaseRow>> _notices(String id, bool advocate) async {
     if (!advocate) {
       return db
           .from('client_ai_summaries')
@@ -25,22 +41,32 @@ class LiveServices implements CaseServices {
   }
 
   @override
-  Future<CaseRow> draft(
-    String caseId,
-    String notes,
-    SummaryDraft draft,
-  ) async => db
-      .from('ai_summaries')
-      .insert({
-        'case_id': caseId,
-        'raw_input': notes,
-        'draft_bn': draft.draftBn,
-        'model': draft.model,
-        'prompt_version': draft.promptVersion,
-        'tokens_used': draft.tokens,
-      })
-      .select()
-      .single();
+  Future<CaseRow> draft(String caseId, String notes, SummaryDraft draft) async {
+    final payload = <String, dynamic>{
+      'id': const Uuid().v4(),
+      'case_id': caseId,
+      'raw_input': notes,
+      'draft_bn': draft.draftBn,
+      'model': draft.model,
+      'prompt_version': draft.promptVersion,
+      'tokens_used': draft.tokens,
+    };
+    try {
+      return await db
+          .from('ai_summaries')
+          .insert(payload)
+          .select()
+          .single()
+          .timeout(const Duration(seconds: 12));
+    } catch (e) {
+      if (!transportFailure(e) || queue == null) {
+        rethrow;
+      }
+      await queue!.queue('ai_summaries', caseId, payload);
+      throw const SavedOffline();
+    }
+  }
+
   @override
   Future<PinStatus> pinStatus() async {
     final row = await db
@@ -74,7 +100,9 @@ class LiveServices implements CaseServices {
   }
 
   @override
-  Future<List<CaseRow>> invoices(String id) async => db
+  Future<List<CaseRow>> invoices(String id) =>
+      cached("bills:$id", () => _bills(id));
+  Future<List<CaseRow>> _bills(String id) async => db
       .from('invoices')
       .select('*,invoice_items(description,amount_bdt)')
       .eq('case_id', id)
@@ -89,17 +117,17 @@ class LiveServices implements CaseServices {
   ) async {
     paymentUpdate(invoice, amount);
     final version = invoice['version'] as int;
+    final params = <String, dynamic>{
+      'p_invoice_id': invoice['id'],
+      'p_amount_bdt': money(amount),
+      'p_method': method,
+      'p_txn_id': txn.isEmpty ? null : txn,
+      'p_expected_version': version,
+    };
     try {
-      final receipt = await db.rpc(
-        'record_payment',
-        params: {
-          'p_invoice_id': invoice['id'],
-          'p_amount_bdt': money(amount),
-          'p_method': method,
-          'p_txn_id': txn.isEmpty ? null : txn,
-          'p_expected_version': version,
-        },
-      );
+      final receipt = await db
+          .rpc('record_payment', params: params)
+          .timeout(const Duration(seconds: 12));
       if (receipt is! Map || receipt['invoice_id'] != invoice['id']) {
         throw PaymentUnconfirmed();
       }
@@ -114,7 +142,11 @@ class LiveServices implements CaseServices {
         rethrow;
       }
       throw PaymentUnconfirmed();
-    } catch (_) {
+    } catch (e) {
+      if (transportFailure(e) && queue != null) {
+        await queue!.queue('payments', invoice['case_id'], params);
+        throw const SavedOffline();
+      }
       throw PaymentUnconfirmed();
     }
   }

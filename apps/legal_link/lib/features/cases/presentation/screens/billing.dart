@@ -189,6 +189,13 @@ class _InvoiceState extends ConsumerState<InvoiceScreen> {
       }
     } on FormatException {
       error = 'বকেয়ার মধ্যে সঠিক অঙ্ক দিন।';
+    } on SavedOffline {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('সিঙ্ক বাকি। পুনরায় পরিশোধ করবেন না।')),
+        );
+        Navigator.pop(context);
+      }
     } on PaymentConflict {
       await resolveConflict();
     } on PaymentUnconfirmed {
