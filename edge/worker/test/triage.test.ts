@@ -174,8 +174,9 @@ describe('AiService.triage — output guards (TRD §7.2, §7.5)', () => {
   ])('%s gives the template fallback', async (_label, outputs) => {
     vi.spyOn(console, 'warn').mockImplementation(() => {});
     const result = await service(scripted(outputs as Array<string | Error>)).triage({ case_type: 'bail', answers: {} });
-    expect(result).toEqual(new TemplateAIService().triage('bail'));
+    expect(result).toMatchObject(new TemplateAIService().triage('bail'));
     expect(result.fallback_used).toBe(true);
+    expect(result.fallback_reason).toBeDefined();
   });
 
   it('a provider slower than 30 s gives the template fallback', async () => {

@@ -5,17 +5,16 @@ compatibility_date = "2024-09-23"
 # Local development (`wrangler dev`, TRD §11.2): local AI server, local KV.
 [vars]
 AI_PROVIDER = "local"
-HF_BASE_URL = "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions"
+HF_BASE_URL = "https://generativelanguage.googleapis.com/v1beta"
 HF_MODEL = "gemini-3.5-flash-lite"
 
 # Production: deployed by .github/workflows/deploy-worker.yml on merge to main.
 # Environments do not inherit bindings, so KV is repeated here.
-# Secrets: `wrangler secret put HF_API_KEY --env prod`; add SUPABASE_URL once
+# Secrets: `wrangler secret put GOOGLE_API_KEY --env prod`; add SUPABASE_URL once
 # the Supabase project exists (without it /v1/rate/check answers 503).
 [env.prod.vars]
 AI_PROVIDER = "huggingface"
-HF_BASE_URL = "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions"
+HF_BASE_URL = "https://generativelanguage.googleapis.com/v1beta"
 HF_MODEL = "gemini-3.5-flash-lite"
 SUPABASE_URL = "https://pxfbrapkosgwvplztfxk.supabase.co"
 SUPABASE_JWKS = "https://pxfbrapkosgwvplztfxk.supabase.co/auth/v1/.well-known/jwks.json"
-GOOGLE_API_KEY = "REPLACE_WITH_YOUR_GOOGLE_AI_STUDIO_API_KEY"

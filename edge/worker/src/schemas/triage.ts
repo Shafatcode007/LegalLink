@@ -94,6 +94,7 @@ export const TriageResponseSchema = z.object({
   cached: z.boolean(),
   fallback_used: z.boolean(),
   flagged: z.literal(true).optional(),
+  fallback_reason: z.string().optional(),
 });
 
 export type TriageResponseBody = z.infer<typeof TriageResponseSchema>;
