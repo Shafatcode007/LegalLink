@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:legal_link/shared/shared.dart';
 import 'package:legal_link/shared/widgets/auth_page_frame.dart';
@@ -8,6 +7,10 @@ import '../../../../l10n/app_localizations.dart';
 import '../auth_error_localizer.dart';
 import '../providers/auth_controller.dart';
 
+/// Primary sign-in screen (W5+W6 plan change: email/password + Google OAuth).
+///
+/// Retains the [PhoneScreen] symbol so the GoRouter `/login` auth shell stays
+/// unchanged across Web and Android.
 class PhoneScreen extends ConsumerStatefulWidget {
   const PhoneScreen({super.key});
   @override
@@ -16,25 +19,15 @@ class PhoneScreen extends ConsumerStatefulWidget {
 
 class _PhoneScreenState extends ConsumerState<PhoneScreen> {
   final _formKey = GlobalKey<FormState>();
-  final _phone = TextEditingController();
   final _email = TextEditingController();
   final _password = TextEditingController();
-  bool _useEmailAuth = false;
   bool _createAccount = false;
 
   @override
   void dispose() {
-    _phone.dispose();
     _email.dispose();
     _password.dispose();
     super.dispose();
-  }
-
-  String? _validatePhone(String? value, AppLocalizations l10n) {
-    final digits = (value ?? '').replaceAll(RegExp(r'\D'), '');
-    return RegExp(r'^1[3-9][0-9]{8}$').hasMatch(digits)
-        ? null
-        : l10n.invalidPhone;
   }
 
   String? _validateEmail(String? value) {
@@ -52,25 +45,26 @@ class _PhoneScreenState extends ConsumerState<PhoneScreen> {
     return null;
   }
 
-  Future<void> _submit() async {
+  Future<void> _submitEmail() async {
     if (!_formKey.currentState!.validate()) return;
-    if (_useEmailAuth) {
-      await ref
-          .read(authControllerProvider.notifier)
-          .signInWithEmailPassword(
-            email: _email.text,
-            password: _password.text,
-            createAccount: _createAccount,
-          );
-      return;
-    }
-    await ref.read(authControllerProvider.notifier).sendOtp(_phone.text);
+    await ref
+        .read(authControllerProvider.notifier)
+        .signInWithEmailPassword(
+          email: _email.text,
+          password: _password.text,
+          createAccount: _createAccount,
+        );
+  }
+
+  Future<void> _submitGoogle() async {
+    await ref.read(authControllerProvider.notifier).signInWithGoogle();
   }
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final auth = ref.watch(authControllerProvider);
+    final disabled = auth.loading || auth.initializing;
     return AuthPageFrame(
       appName: l10n.appName,
       icon: Icons.balance_rounded,
@@ -79,12 +73,19 @@ class _PhoneScreenState extends ConsumerState<PhoneScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            if (_useEmailAuth)
-              ..._buildEmailForm(context, auth)
-            else
-              ..._buildPhoneForm(context, l10n, auth),
-            const SizedBox(height: 12),
-            _modeToggleButton(auth),
+            _buildHeading(context),
+            const SizedBox(height: 20),
+            _emailField(),
+            const SizedBox(height: 14),
+            _passwordField(disabled),
+            const SizedBox(height: 8),
+            _createAccountToggle(auth),
+            const SizedBox(height: 16),
+            _buildPrimaryAction(auth, disabled),
+            const SizedBox(height: 16),
+            _buildOrDivider(),
+            const SizedBox(height: 16),
+            _buildGoogleAction(auth, disabled),
             if (auth.error != null) ...[
               const SizedBox(height: 16),
               _failure(l10n, auth.error),
@@ -95,87 +96,77 @@ class _PhoneScreenState extends ConsumerState<PhoneScreen> {
     );
   }
 
-  List<Widget> _buildPhoneForm(
-    BuildContext context,
-    AppLocalizations l10n,
-    AuthState auth,
-  ) => [
-    Text(l10n.phoneTitle, style: Theme.of(context).textTheme.headlineMedium),
-    const SizedBox(height: 10),
-    Text(l10n.phoneSubtitle),
-    const SizedBox(height: 28),
-    Text(l10n.phoneLabel, style: Theme.of(context).textTheme.titleMedium),
-    const SizedBox(height: 8),
-    _phoneField(l10n, auth),
-    const SizedBox(height: 12),
-    AuthHint(text: l10n.phonePrivacy, icon: Icons.lock_outline),
-    const SizedBox(height: 28),
-    AppButton.primary(
-      label: l10n.sendOtp,
-      icon: const Icon(Icons.sms_outlined),
-      onPressed: auth.loading || auth.initializing ? null : _submit,
-      isLoading: auth.loading,
-      isFullWidth: true,
-    ),
-  ];
+  Widget _buildHeading(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Text(
+        _createAccount
+            ? 'নতুন অ্যাকাউন্ট তৈরি (Sign Up)'
+            : 'ইমেইল ও পাসওয়ার্ড লগইন',
+        style: Theme.of(context).textTheme.headlineMedium,
+      ),
+      const SizedBox(height: 8),
+      Text(
+        'আপনার ইমেইল অথবা গুগল অ্যাকাউন্ট দিয়ে নিরাপদে প্রবেশ করুন।',
+        style: AppTypography.banglaBody(
+          fontSize: 16,
+          color: AppColors.oxfordSoft,
+        ),
+      ),
+    ],
+  );
 
-  List<Widget> _buildEmailForm(BuildContext context, AuthState auth) => [
-    Text(
-      _createAccount ? 'ইমেইল অ্যাকাউন্ট তৈরি' : 'ইমেইল ও পাসওয়ার্ড লগইন',
-      style: Theme.of(context).textTheme.headlineMedium,
-    ),
-    const SizedBox(height: 10),
-    const Text(
-      'লাইভ Supabase ও AI Gateway ব্যবহারের জন্য ইমেইল দিয়ে প্রবেশ করুন।',
-    ),
-    const SizedBox(height: 20),
-    _emailField(auth),
-    const SizedBox(height: 14),
-    _passwordField(auth),
-    const SizedBox(height: 8),
-    CheckboxListTile(
+  Widget _buildPrimaryAction(AuthState auth, bool disabled) =>
+      AppButton.primary(
+        label: _createAccount
+            ? 'অ্যাকাউন্ট তৈরি করুন (Sign Up)'
+            : 'ইমেইল দিয়ে প্রবেশ করুন (Sign In)',
+        icon: const Icon(Icons.mail_outline_rounded),
+        onPressed: disabled ? null : _submitEmail,
+        isLoading: auth.loading,
+        isFullWidth: true,
+      );
+
+  Widget _buildGoogleAction(AuthState auth, bool disabled) =>
+      AppButton.secondary(
+        label: 'Continue with Google · গুগল দিয়ে প্রবেশ',
+        icon: const Icon(Icons.g_mobiledata_rounded, size: 24),
+        onPressed: disabled ? null : _submitGoogle,
+        isFullWidth: true,
+      );
+
+  Widget _buildOrDivider() => Row(
+    children: [
+      const Expanded(child: Divider(color: AppColors.stone)),
+      Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 12),
+        child: Text(
+          'অথবা (or)',
+          style: AppTypography.caption(color: AppColors.oxfordSoft),
+        ),
+      ),
+      const Expanded(child: Divider(color: AppColors.stone)),
+    ],
+  );
+
+  Widget _createAccountToggle(AuthState auth) => MinTapTarget(
+    minHeight: 48,
+    minWidth: 48,
+    child: CheckboxListTile(
       value: _createAccount,
       contentPadding: EdgeInsets.zero,
       controlAffinity: ListTileControlAffinity.leading,
-      title: const Text('নতুন অ্যাকাউন্ট তৈরি করুন (Sign up)'),
+      title: Text(
+        'নতুন অ্যাকাউন্ট তৈরি করুন (Sign up)',
+        style: AppTypography.banglaBody(fontSize: 16),
+      ),
       onChanged: auth.loading
           ? null
           : (value) => setState(() => _createAccount = value ?? false),
     ),
-    const SizedBox(height: 16),
-    AppButton.primary(
-      label: _createAccount
-          ? 'অ্যাকাউন্ট তৈরি করুন (Sign Up)'
-          : 'ইমেইল দিয়ে প্রবেশ করুন (Sign In)',
-      icon: const Icon(Icons.mail_outline_rounded),
-      onPressed: auth.loading || auth.initializing ? null : _submit,
-      isLoading: auth.loading,
-      isFullWidth: true,
-    ),
-  ];
-
-  Widget _modeToggleButton(AuthState auth) => Center(
-    child: MinTapTarget(
-      minHeight: 48,
-      minWidth: 48,
-      child: TextButton.icon(
-        onPressed: auth.loading
-            ? null
-            : () => setState(() => _useEmailAuth = !_useEmailAuth),
-        icon: Icon(
-          _useEmailAuth ? Icons.sms_outlined : Icons.mail_outline_rounded,
-          size: 18,
-        ),
-        label: Text(
-          _useEmailAuth
-              ? 'ফোন নম্বর ও OTP দিয়ে প্রবেশ'
-              : 'ইমেইল ও পাসওয়ার্ড দিয়ে প্রবেশ (Email Login)',
-        ),
-      ),
-    ),
   );
 
-  Widget _emailField(AuthState auth) => TextFormField(
+  Widget _emailField() => TextFormField(
     controller: _email,
     keyboardType: TextInputType.emailAddress,
     textInputAction: TextInputAction.next,
@@ -189,7 +180,7 @@ class _PhoneScreenState extends ConsumerState<PhoneScreen> {
     validator: _validateEmail,
   );
 
-  Widget _passwordField(AuthState auth) => TextFormField(
+  Widget _passwordField(bool disabled) => TextFormField(
     controller: _password,
     obscureText: true,
     textInputAction: TextInputAction.done,
@@ -201,7 +192,7 @@ class _PhoneScreenState extends ConsumerState<PhoneScreen> {
     ),
     validator: _validatePassword,
     onFieldSubmitted: (_) {
-      if (!auth.loading && !auth.initializing) _submit();
+      if (!disabled) _submitEmail();
     },
   );
 
@@ -211,26 +202,5 @@ class _PhoneScreenState extends ConsumerState<PhoneScreen> {
       icon: Icons.error_outline,
       text: localizedAuthError(l10n, error),
     ),
-  );
-
-  Widget _phoneField(AppLocalizations l10n, AuthState auth) => TextFormField(
-    controller: _phone,
-    keyboardType: TextInputType.phone,
-    textInputAction: TextInputAction.done,
-    autofillHints: const [AutofillHints.telephoneNumber],
-    inputFormatters: [
-      FilteringTextInputFormatter.digitsOnly,
-      LengthLimitingTextInputFormatter(10),
-    ],
-    decoration: InputDecoration(
-      prefixText: '+880  ',
-      hintText: l10n.phoneHint,
-      prefixIcon: const Icon(Icons.phone_outlined),
-      constraints: const BoxConstraints(minHeight: 52),
-    ),
-    validator: (value) => _validatePhone(value, l10n),
-    onFieldSubmitted: (_) {
-      if (!auth.loading && !auth.initializing) _submit();
-    },
   );
 }
