@@ -130,6 +130,10 @@ String? _redirect(AuthState auth, String path) {
     }
     if (path == '/home') return null;
     if (path == '/triage' && auth.user!.role != UserRole.client) return '/home';
+    if (path == '/invoices' && auth.user!.role == UserRole.advocate) return null;
+    if (path == '/hearing-log' && auth.user!.role == UserRole.advocate) {
+      return null;
+    }
     if (auth.user!.role == UserRole.admin) {
       if (path == '/cases' ||
           path.startsWith('/cases/') ||

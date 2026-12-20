@@ -209,7 +209,7 @@ class _EmailSignUpScreenState extends ConsumerState<EmailSignUpScreen> {
 
   Widget _buildGoogleButton(AppLocalizations l10n, AuthState auth) =>
       AppButton.secondary(
-        label: l10n.signInWithGoogle,
+        label: '${l10n.signInWithGoogle} · ${l10n.signInWithGoogleBn}',
         icon: const Icon(Icons.login),
         onPressed: auth.loading || auth.initializing ? null : _signUpWithGoogle,
         isLoading: auth.loading,
