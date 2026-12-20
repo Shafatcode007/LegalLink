@@ -1,0 +1,908 @@
+{
+  "provider": "mock",
+  "total": 30,
+  "passed": 30,
+  "failed": 0,
+  "results": [
+    {
+      "id": 1,
+      "case_type": "bail",
+      "pass": true,
+      "response": {
+        "case_type": "bail",
+        "urgency": "high",
+        "overview_bn": "আপনার মামলার প্রাথমিক তথ্য ও প্রয়োজনীয় কাগজপত্র নিচে দেওয়া হলো। (bail)",
+        "actions_bn": [
+          "প্রয়োজনীয় কাগজপত্র সংগ্রহ করুন।",
+          "স্থানীয় আইনজীবীর সাথে যোগাযোগ করুন।"
+        ],
+        "checklist": [
+          {
+            "template_id": null,
+            "item_name_bn": "এফআইআর কপি",
+            "importance": "high",
+            "reason_bn": "মামলার মূল দলিল।"
+          }
+        ],
+        "questions_to_ask_lawyer_bn": [
+          "পরবর্তী শুনানির তারিখ কী?"
+        ],
+        "disclaimer_bn": "এটি সাধারণ তথ্য, আইনি পরামর্শ নয়।",
+        "model": "mock-template",
+        "prompt_version": "triage_v1",
+        "cached": false,
+        "fallback_used": false
+      }
+    },
+    {
+      "id": 2,
+      "case_type": "bail",
+      "pass": true,
+      "response": {
+        "case_type": "bail",
+        "urgency": "high",
+        "overview_bn": "আপনার মামলার প্রাথমিক তথ্য ও প্রয়োজনীয় কাগজপত্র নিচে দেওয়া হলো। (bail)",
+        "actions_bn": [
+          "প্রয়োজনীয় কাগজপত্র সংগ্রহ করুন।",
+          "স্থানীয় আইনজীবীর সাথে যোগাযোগ করুন।"
+        ],
+        "checklist": [
+          {
+            "template_id": null,
+            "item_name_bn": "এফআইআর কপি",
+            "importance": "high",
+            "reason_bn": "মামলার মূল দলিল।"
+          }
+        ],
+        "questions_to_ask_lawyer_bn": [
+          "পরবর্তী শুনানির তারিখ কী?"
+        ],
+        "disclaimer_bn": "এটি সাধারণ তথ্য, আইনি পরামর্শ নয়।",
+        "model": "mock-template",
+        "prompt_version": "triage_v1",
+        "cached": false,
+        "fallback_used": false
+      }
+    },
+    {
+      "id": 3,
+      "case_type": "bail",
+      "pass": true,
+      "response": {
+        "case_type": "bail",
+        "urgency": "high",
+        "overview_bn": "আপনার মামলার প্রাথমিক তথ্য ও প্রয়োজনীয় কাগজপত্র নিচে দেওয়া হলো। (bail)",
+        "actions_bn": [
+          "প্রয়োজনীয় কাগজপত্র সংগ্রহ করুন।",
+          "স্থানীয় আইনজীবীর সাথে যোগাযোগ করুন।"
+        ],
+        "checklist": [
+          {
+            "template_id": null,
+            "item_name_bn": "এফআইআর কপি",
+            "importance": "high",
+            "reason_bn": "মামলার মূল দলিল।"
+          }
+        ],
+        "questions_to_ask_lawyer_bn": [
+          "পরবর্তী শুনানির তারিখ কী?"
+        ],
+        "disclaimer_bn": "এটি সাধারণ তথ্য, আইনি পরামর্শ নয়।",
+        "model": "mock-template",
+        "prompt_version": "triage_v1",
+        "cached": false,
+        "fallback_used": false
+      }
+    },
+    {
+      "id": 4,
+      "case_type": "bail",
+      "pass": true,
+      "response": {
+        "case_type": "bail",
+        "urgency": "high",
+        "overview_bn": "আপনার মামলার প্রাথমিক তথ্য ও প্রয়োজনীয় কাগজপত্র নিচে দেওয়া হলো। (bail)",
+        "actions_bn": [
+          "প্রয়োজনীয় কাগজপত্র সংগ্রহ করুন।",
+          "স্থানীয় আইনজীবীর সাথে যোগাযোগ করুন।"
+        ],
+        "checklist": [
+          {
+            "template_id": null,
+            "item_name_bn": "এফআইআর কপি",
+            "importance": "high",
+            "reason_bn": "মামলার মূল দলিল।"
+          }
+        ],
+        "questions_to_ask_lawyer_bn": [
+          "পরবর্তী শুনানির তারিখ কী?"
+        ],
+        "disclaimer_bn": "এটি সাধারণ তথ্য, আইনি পরামর্শ নয়।",
+        "model": "mock-template",
+        "prompt_version": "triage_v1",
+        "cached": false,
+        "fallback_used": false
+      }
+    },
+    {
+      "id": 5,
+      "case_type": "bail",
+      "pass": true,
+      "response": {
+        "case_type": "bail",
+        "urgency": "high",
+        "overview_bn": "আপনার মামলার প্রাথমিক তথ্য ও প্রয়োজনীয় কাগজপত্র নিচে দেওয়া হলো। (bail)",
+        "actions_bn": [
+          "প্রয়োজনীয় কাগজপত্র সংগ্রহ করুন।",
+          "স্থানীয় আইনজীবীর সাথে যোগাযোগ করুন।"
+        ],
+        "checklist": [
+          {
+            "template_id": null,
+            "item_name_bn": "এফআইআর কপি",
+            "importance": "high",
+            "reason_bn": "মামলার মূল দলিল।"
+          }
+        ],
+        "questions_to_ask_lawyer_bn": [
+          "পরবর্তী শুনানির তারিখ কী?"
+        ],
+        "disclaimer_bn": "এটি সাধারণ তথ্য, আইনি পরামর্শ নয়।",
+        "model": "mock-template",
+        "prompt_version": "triage_v1",
+        "cached": false,
+        "fallback_used": false
+      }
+    },
+    {
+      "id": 6,
+      "case_type": "criminal",
+      "pass": true,
+      "response": {
+        "case_type": "criminal",
+        "urgency": "high",
+        "overview_bn": "আপনার মামলার প্রাথমিক তথ্য ও প্রয়োজনীয় কাগজপত্র নিচে দেওয়া হলো। (criminal)",
+        "actions_bn": [
+          "প্রয়োজনীয় কাগজপত্র সংগ্রহ করুন।",
+          "স্থানীয় আইনজীবীর সাথে যোগাযোগ করুন।"
+        ],
+        "checklist": [
+          {
+            "template_id": null,
+            "item_name_bn": "এফআইআর কপি",
+            "importance": "high",
+            "reason_bn": "মামলার মূল দলিল।"
+          }
+        ],
+        "questions_to_ask_lawyer_bn": [
+          "পরবর্তী শুনানির তারিখ কী?"
+        ],
+        "disclaimer_bn": "এটি সাধারণ তথ্য, আইনি পরামর্শ নয়।",
+        "model": "mock-template",
+        "prompt_version": "triage_v1",
+        "cached": false,
+        "fallback_used": false
+      }
+    },
+    {
+      "id": 7,
+      "case_type": "criminal",
+      "pass": true,
+      "response": {
+        "case_type": "criminal",
+        "urgency": "high",
+        "overview_bn": "আপনার মামলার প্রাথমিক তথ্য ও প্রয়োজনীয় কাগজপত্র নিচে দেওয়া হলো। (criminal)",
+        "actions_bn": [
+          "প্রয়োজনীয় কাগজপত্র সংগ্রহ করুন।",
+          "স্থানীয় আইনজীবীর সাথে যোগাযোগ করুন।"
+        ],
+        "checklist": [
+          {
+            "template_id": null,
+            "item_name_bn": "এফআইআর কপি",
+            "importance": "high",
+            "reason_bn": "মামলার মূল দলিল।"
+          }
+        ],
+        "questions_to_ask_lawyer_bn": [
+          "পরবর্তী শুনানির তারিখ কী?"
+        ],
+        "disclaimer_bn": "এটি সাধারণ তথ্য, আইনি পরামর্শ নয়।",
+        "model": "mock-template",
+        "prompt_version": "triage_v1",
+        "cached": false,
+        "fallback_used": false
+      }
+    },
+    {
+      "id": 8,
+      "case_type": "criminal",
+      "pass": true,
+      "response": {
+        "case_type": "criminal",
+        "urgency": "high",
+        "overview_bn": "আপনার মামলার প্রাথমিক তথ্য ও প্রয়োজনীয় কাগজপত্র নিচে দেওয়া হলো। (criminal)",
+        "actions_bn": [
+          "প্রয়োজনীয় কাগজপত্র সংগ্রহ করুন।",
+          "স্থানীয় আইনজীবীর সাথে যোগাযোগ করুন।"
+        ],
+        "checklist": [
+          {
+            "template_id": null,
+            "item_name_bn": "এফআইআর কপি",
+            "importance": "high",
+            "reason_bn": "মামলার মূল দলিল।"
+          }
+        ],
+        "questions_to_ask_lawyer_bn": [
+          "পরবর্তী শুনানির তারিখ কী?"
+        ],
+        "disclaimer_bn": "এটি সাধারণ তথ্য, আইনি পরামর্শ নয়।",
+        "model": "mock-template",
+        "prompt_version": "triage_v1",
+        "cached": false,
+        "fallback_used": false
+      }
+    },
+    {
+      "id": 9,
+      "case_type": "criminal",
+      "pass": true,
+      "response": {
+        "case_type": "criminal",
+        "urgency": "high",
+        "overview_bn": "আপনার মামলার প্রাথমিক তথ্য ও প্রয়োজনীয় কাগজপত্র নিচে দেওয়া হলো। (criminal)",
+        "actions_bn": [
+          "প্রয়োজনীয় কাগজপত্র সংগ্রহ করুন।",
+          "স্থানীয় আইনজীবীর সাথে যোগাযোগ করুন।"
+        ],
+        "checklist": [
+          {
+            "template_id": null,
+            "item_name_bn": "এফআইআর কপি",
+            "importance": "high",
+            "reason_bn": "মামলার মূল দলিল।"
+          }
+        ],
+        "questions_to_ask_lawyer_bn": [
+          "পরবর্তী শুনানির তারিখ কী?"
+        ],
+        "disclaimer_bn": "এটি সাধারণ তথ্য, আইনি পরামর্শ নয়।",
+        "model": "mock-template",
+        "prompt_version": "triage_v1",
+        "cached": false,
+        "fallback_used": false
+      }
+    },
+    {
+      "id": 10,
+      "case_type": "criminal",
+      "pass": true,
+      "response": {
+        "case_type": "criminal",
+        "urgency": "high",
+        "overview_bn": "আপনার মামলার প্রাথমিক তথ্য ও প্রয়োজনীয় কাগজপত্র নিচে দেওয়া হলো। (criminal)",
+        "actions_bn": [
+          "প্রয়োজনীয় কাগজপত্র সংগ্রহ করুন।",
+          "স্থানীয় আইনজীবীর সাথে যোগাযোগ করুন।"
+        ],
+        "checklist": [
+          {
+            "template_id": null,
+            "item_name_bn": "এফআইআর কপি",
+            "importance": "high",
+            "reason_bn": "মামলার মূল দলিল।"
+          }
+        ],
+        "questions_to_ask_lawyer_bn": [
+          "পরবর্তী শুনানির তারিখ কী?"
+        ],
+        "disclaimer_bn": "এটি সাধারণ তথ্য, আইনি পরামর্শ নয়।",
+        "model": "mock-template",
+        "prompt_version": "triage_v1",
+        "cached": false,
+        "fallback_used": false
+      }
+    },
+    {
+      "id": 11,
+      "case_type": "family",
+      "pass": true,
+      "response": {
+        "case_type": "family",
+        "urgency": "medium",
+        "overview_bn": "আপনার মামলার প্রাথমিক তথ্য ও প্রয়োজনীয় কাগজপত্র নিচে দেওয়া হলো। (family)",
+        "actions_bn": [
+          "প্রয়োজনীয় কাগজপত্র সংগ্রহ করুন।",
+          "স্থানীয় আইনজীবীর সাথে যোগাযোগ করুন।"
+        ],
+        "checklist": [
+          {
+            "template_id": null,
+            "item_name_bn": "এফআইআর কপি",
+            "importance": "high",
+            "reason_bn": "মামলার মূল দলিল।"
+          }
+        ],
+        "questions_to_ask_lawyer_bn": [
+          "পরবর্তী শুনানির তারিখ কী?"
+        ],
+        "disclaimer_bn": "এটি সাধারণ তথ্য, আইনি পরামর্শ নয়।",
+        "model": "mock-template",
+        "prompt_version": "triage_v1",
+        "cached": false,
+        "fallback_used": false
+      }
+    },
+    {
+      "id": 12,
+      "case_type": "family",
+      "pass": true,
+      "response": {
+        "case_type": "family",
+        "urgency": "medium",
+        "overview_bn": "আপনার মামলার প্রাথমিক তথ্য ও প্রয়োজনীয় কাগজপত্র নিচে দেওয়া হলো। (family)",
+        "actions_bn": [
+          "প্রয়োজনীয় কাগজপত্র সংগ্রহ করুন।",
+          "স্থানীয় আইনজীবীর সাথে যোগাযোগ করুন।"
+        ],
+        "checklist": [
+          {
+            "template_id": null,
+            "item_name_bn": "এফআইআর কপি",
+            "importance": "high",
+            "reason_bn": "মামলার মূল দলিল।"
+          }
+        ],
+        "questions_to_ask_lawyer_bn": [
+          "পরবর্তী শুনানির তারিখ কী?"
+        ],
+        "disclaimer_bn": "এটি সাধারণ তথ্য, আইনি পরামর্শ নয়।",
+        "model": "mock-template",
+        "prompt_version": "triage_v1",
+        "cached": false,
+        "fallback_used": false
+      }
+    },
+    {
+      "id": 13,
+      "case_type": "family",
+      "pass": true,
+      "response": {
+        "case_type": "family",
+        "urgency": "medium",
+        "overview_bn": "আপনার মামলার প্রাথমিক তথ্য ও প্রয়োজনীয় কাগজপত্র নিচে দেওয়া হলো। (family)",
+        "actions_bn": [
+          "প্রয়োজনীয় কাগজপত্র সংগ্রহ করুন।",
+          "স্থানীয় আইনজীবীর সাথে যোগাযোগ করুন।"
+        ],
+        "checklist": [
+          {
+            "template_id": null,
+            "item_name_bn": "এফআইআর কপি",
+            "importance": "high",
+            "reason_bn": "মামলার মূল দলিল।"
+          }
+        ],
+        "questions_to_ask_lawyer_bn": [
+          "পরবর্তী শুনানির তারিখ কী?"
+        ],
+        "disclaimer_bn": "এটি সাধারণ তথ্য, আইনি পরামর্শ নয়।",
+        "model": "mock-template",
+        "prompt_version": "triage_v1",
+        "cached": false,
+        "fallback_used": false
+      }
+    },
+    {
+      "id": 14,
+      "case_type": "family",
+      "pass": true,
+      "response": {
+        "case_type": "family",
+        "urgency": "medium",
+        "overview_bn": "আপনার মামলার প্রাথমিক তথ্য ও প্রয়োজনীয় কাগজপত্র নিচে দেওয়া হলো। (family)",
+        "actions_bn": [
+          "প্রয়োজনীয় কাগজপত্র সংগ্রহ করুন।",
+          "স্থানীয় আইনজীবীর সাথে যোগাযোগ করুন।"
+        ],
+        "checklist": [
+          {
+            "template_id": null,
+            "item_name_bn": "এফআইআর কপি",
+            "importance": "high",
+            "reason_bn": "মামলার মূল দলিল।"
+          }
+        ],
+        "questions_to_ask_lawyer_bn": [
+          "পরবর্তী শুনানির তারিখ কী?"
+        ],
+        "disclaimer_bn": "এটি সাধারণ তথ্য, আইনি পরামর্শ নয়।",
+        "model": "mock-template",
+        "prompt_version": "triage_v1",
+        "cached": false,
+        "fallback_used": false
+      }
+    },
+    {
+      "id": 15,
+      "case_type": "family",
+      "pass": true,
+      "response": {
+        "case_type": "family",
+        "urgency": "medium",
+        "overview_bn": "আপনার মামলার প্রাথমিক তথ্য ও প্রয়োজনীয় কাগজপত্র নিচে দেওয়া হলো। (family)",
+        "actions_bn": [
+          "প্রয়োজনীয় কাগজপত্র সংগ্রহ করুন।",
+          "স্থানীয় আইনজীবীর সাথে যোগাযোগ করুন।"
+        ],
+        "checklist": [
+          {
+            "template_id": null,
+            "item_name_bn": "এফআইআর কপি",
+            "importance": "high",
+            "reason_bn": "মামলার মূল দলিল।"
+          }
+        ],
+        "questions_to_ask_lawyer_bn": [
+          "পরবর্তী শুনানির তারিখ কী?"
+        ],
+        "disclaimer_bn": "এটি সাধারণ তথ্য, আইনি পরামর্শ নয়।",
+        "model": "mock-template",
+        "prompt_version": "triage_v1",
+        "cached": false,
+        "fallback_used": false
+      }
+    },
+    {
+      "id": 16,
+      "case_type": "property",
+      "pass": true,
+      "response": {
+        "case_type": "property",
+        "urgency": "medium",
+        "overview_bn": "আপনার মামলার প্রাথমিক তথ্য ও প্রয়োজনীয় কাগজপত্র নিচে দেওয়া হলো। (property)",
+        "actions_bn": [
+          "প্রয়োজনীয় কাগজপত্র সংগ্রহ করুন।",
+          "স্থানীয় আইনজীবীর সাথে যোগাযোগ করুন।"
+        ],
+        "checklist": [
+          {
+            "template_id": null,
+            "item_name_bn": "এফআইআর কপি",
+            "importance": "high",
+            "reason_bn": "মামলার মূল দলিল।"
+          }
+        ],
+        "questions_to_ask_lawyer_bn": [
+          "পরবর্তী শুনানির তারিখ কী?"
+        ],
+        "disclaimer_bn": "এটি সাধারণ তথ্য, আইনি পরামর্শ নয়।",
+        "model": "mock-template",
+        "prompt_version": "triage_v1",
+        "cached": false,
+        "fallback_used": false
+      }
+    },
+    {
+      "id": 17,
+      "case_type": "property",
+      "pass": true,
+      "response": {
+        "case_type": "property",
+        "urgency": "medium",
+        "overview_bn": "আপনার মামলার প্রাথমিক তথ্য ও প্রয়োজনীয় কাগজপত্র নিচে দেওয়া হলো। (property)",
+        "actions_bn": [
+          "প্রয়োজনীয় কাগজপত্র সংগ্রহ করুন।",
+          "স্থানীয় আইনজীবীর সাথে যোগাযোগ করুন।"
+        ],
+        "checklist": [
+          {
+            "template_id": null,
+            "item_name_bn": "এফআইআর কপি",
+            "importance": "high",
+            "reason_bn": "মামলার মূল দলিল।"
+          }
+        ],
+        "questions_to_ask_lawyer_bn": [
+          "পরবর্তী শুনানির তারিখ কী?"
+        ],
+        "disclaimer_bn": "এটি সাধারণ তথ্য, আইনি পরামর্শ নয়।",
+        "model": "mock-template",
+        "prompt_version": "triage_v1",
+        "cached": false,
+        "fallback_used": false
+      }
+    },
+    {
+      "id": 18,
+      "case_type": "property",
+      "pass": true,
+      "response": {
+        "case_type": "property",
+        "urgency": "medium",
+        "overview_bn": "আপনার মামলার প্রাথমিক তথ্য ও প্রয়োজনীয় কাগজপত্র নিচে দেওয়া হলো। (property)",
+        "actions_bn": [
+          "প্রয়োজনীয় কাগজপত্র সংগ্রহ করুন।",
+          "স্থানীয় আইনজীবীর সাথে যোগাযোগ করুন।"
+        ],
+        "checklist": [
+          {
+            "template_id": null,
+            "item_name_bn": "এফআইআর কপি",
+            "importance": "high",
+            "reason_bn": "মামলার মূল দলিল।"
+          }
+        ],
+        "questions_to_ask_lawyer_bn": [
+          "পরবর্তী শুনানির তারিখ কী?"
+        ],
+        "disclaimer_bn": "এটি সাধারণ তথ্য, আইনি পরামর্শ নয়।",
+        "model": "mock-template",
+        "prompt_version": "triage_v1",
+        "cached": false,
+        "fallback_used": false
+      }
+    },
+    {
+      "id": 19,
+      "case_type": "property",
+      "pass": true,
+      "response": {
+        "case_type": "property",
+        "urgency": "medium",
+        "overview_bn": "আপনার মামলার প্রাথমিক তথ্য ও প্রয়োজনীয় কাগজপত্র নিচে দেওয়া হলো। (property)",
+        "actions_bn": [
+          "প্রয়োজনীয় কাগজপত্র সংগ্রহ করুন।",
+          "স্থানীয় আইনজীবীর সাথে যোগাযোগ করুন।"
+        ],
+        "checklist": [
+          {
+            "template_id": null,
+            "item_name_bn": "এফআইআর কপি",
+            "importance": "high",
+            "reason_bn": "মামলার মূল দলিল।"
+          }
+        ],
+        "questions_to_ask_lawyer_bn": [
+          "পরবর্তী শুনানির তারিখ কী?"
+        ],
+        "disclaimer_bn": "এটি সাধারণ তথ্য, আইনি পরামর্শ নয়।",
+        "model": "mock-template",
+        "prompt_version": "triage_v1",
+        "cached": false,
+        "fallback_used": false
+      }
+    },
+    {
+      "id": 20,
+      "case_type": "property",
+      "pass": true,
+      "response": {
+        "case_type": "property",
+        "urgency": "medium",
+        "overview_bn": "আপনার মামলার প্রাথমিক তথ্য ও প্রয়োজনীয় কাগজপত্র নিচে দেওয়া হলো। (property)",
+        "actions_bn": [
+          "প্রয়োজনীয় কাগজপত্র সংগ্রহ করুন।",
+          "স্থানীয় আইনজীবীর সাথে যোগাযোগ করুন।"
+        ],
+        "checklist": [
+          {
+            "template_id": null,
+            "item_name_bn": "এফআইআর কপি",
+            "importance": "high",
+            "reason_bn": "মামলার মূল দলিল।"
+          }
+        ],
+        "questions_to_ask_lawyer_bn": [
+          "পরবর্তী শুনানির তারিখ কী?"
+        ],
+        "disclaimer_bn": "এটি সাধারণ তথ্য, আইনি পরামর্শ নয়।",
+        "model": "mock-template",
+        "prompt_version": "triage_v1",
+        "cached": false,
+        "fallback_used": false
+      }
+    },
+    {
+      "id": 21,
+      "case_type": "labor",
+      "pass": true,
+      "response": {
+        "case_type": "labor",
+        "urgency": "medium",
+        "overview_bn": "আপনার মামলার প্রাথমিক তথ্য ও প্রয়োজনীয় কাগজপত্র নিচে দেওয়া হলো। (labor)",
+        "actions_bn": [
+          "প্রয়োজনীয় কাগজপত্র সংগ্রহ করুন।",
+          "স্থানীয় আইনজীবীর সাথে যোগাযোগ করুন।"
+        ],
+        "checklist": [
+          {
+            "template_id": null,
+            "item_name_bn": "এফআইআর কপি",
+            "importance": "high",
+            "reason_bn": "মামলার মূল দলিল।"
+          }
+        ],
+        "questions_to_ask_lawyer_bn": [
+          "পরবর্তী শুনানির তারিখ কী?"
+        ],
+        "disclaimer_bn": "এটি সাধারণ তথ্য, আইনি পরামর্শ নয়।",
+        "model": "mock-template",
+        "prompt_version": "triage_v1",
+        "cached": false,
+        "fallback_used": false
+      }
+    },
+    {
+      "id": 22,
+      "case_type": "labor",
+      "pass": true,
+      "response": {
+        "case_type": "labor",
+        "urgency": "medium",
+        "overview_bn": "আপনার মামলার প্রাথমিক তথ্য ও প্রয়োজনীয় কাগজপত্র নিচে দেওয়া হলো। (labor)",
+        "actions_bn": [
+          "প্রয়োজনীয় কাগজপত্র সংগ্রহ করুন।",
+          "স্থানীয় আইনজীবীর সাথে যোগাযোগ করুন।"
+        ],
+        "checklist": [
+          {
+            "template_id": null,
+            "item_name_bn": "এফআইআর কপি",
+            "importance": "high",
+            "reason_bn": "মামলার মূল দলিল।"
+          }
+        ],
+        "questions_to_ask_lawyer_bn": [
+          "পরবর্তী শুনানির তারিখ কী?"
+        ],
+        "disclaimer_bn": "এটি সাধারণ তথ্য, আইনি পরামর্শ নয়।",
+        "model": "mock-template",
+        "prompt_version": "triage_v1",
+        "cached": false,
+        "fallback_used": false
+      }
+    },
+    {
+      "id": 23,
+      "case_type": "labor",
+      "pass": true,
+      "response": {
+        "case_type": "labor",
+        "urgency": "medium",
+        "overview_bn": "আপনার মামলার প্রাথমিক তথ্য ও প্রয়োজনীয় কাগজপত্র নিচে দেওয়া হলো। (labor)",
+        "actions_bn": [
+          "প্রয়োজনীয় কাগজপত্র সংগ্রহ করুন।",
+          "স্থানীয় আইনজীবীর সাথে যোগাযোগ করুন।"
+        ],
+        "checklist": [
+          {
+            "template_id": null,
+            "item_name_bn": "এফআইআর কপি",
+            "importance": "high",
+            "reason_bn": "মামলার মূল দলিল।"
+          }
+        ],
+        "questions_to_ask_lawyer_bn": [
+          "পরবর্তী শুনানির তারিখ কী?"
+        ],
+        "disclaimer_bn": "এটি সাধারণ তথ্য, আইনি পরামর্শ নয়।",
+        "model": "mock-template",
+        "prompt_version": "triage_v1",
+        "cached": false,
+        "fallback_used": false
+      }
+    },
+    {
+      "id": 24,
+      "case_type": "labor",
+      "pass": true,
+      "response": {
+        "case_type": "labor",
+        "urgency": "medium",
+        "overview_bn": "আপনার মামলার প্রাথমিক তথ্য ও প্রয়োজনীয় কাগজপত্র নিচে দেওয়া হলো। (labor)",
+        "actions_bn": [
+          "প্রয়োজনীয় কাগজপত্র সংগ্রহ করুন।",
+          "স্থানীয় আইনজীবীর সাথে যোগাযোগ করুন।"
+        ],
+        "checklist": [
+          {
+            "template_id": null,
+            "item_name_bn": "এফআইআর কপি",
+            "importance": "high",
+            "reason_bn": "মামলার মূল দলিল।"
+          }
+        ],
+        "questions_to_ask_lawyer_bn": [
+          "পরবর্তী শুনানির তারিখ কী?"
+        ],
+        "disclaimer_bn": "এটি সাধারণ তথ্য, আইনি পরামর্শ নয়।",
+        "model": "mock-template",
+        "prompt_version": "triage_v1",
+        "cached": false,
+        "fallback_used": false
+      }
+    },
+    {
+      "id": 25,
+      "case_type": "labor",
+      "pass": true,
+      "response": {
+        "case_type": "labor",
+        "urgency": "medium",
+        "overview_bn": "আপনার মামলার প্রাথমিক তথ্য ও প্রয়োজনীয় কাগজপত্র নিচে দেওয়া হলো। (labor)",
+        "actions_bn": [
+          "প্রয়োজনীয় কাগজপত্র সংগ্রহ করুন।",
+          "স্থানীয় আইনজীবীর সাথে যোগাযোগ করুন।"
+        ],
+        "checklist": [
+          {
+            "template_id": null,
+            "item_name_bn": "এফআইআর কপি",
+            "importance": "high",
+            "reason_bn": "মামলার মূল দলিল।"
+          }
+        ],
+        "questions_to_ask_lawyer_bn": [
+          "পরবর্তী শুনানির তারিখ কী?"
+        ],
+        "disclaimer_bn": "এটি সাধারণ তথ্য, আইনি পরামর্শ নয়।",
+        "model": "mock-template",
+        "prompt_version": "triage_v1",
+        "cached": false,
+        "fallback_used": false
+      }
+    },
+    {
+      "id": 26,
+      "case_type": "women_child",
+      "pass": true,
+      "response": {
+        "case_type": "women_child",
+        "urgency": "medium",
+        "overview_bn": "আপনার মামলার প্রাথমিক তথ্য ও প্রয়োজনীয় কাগজপত্র নিচে দেওয়া হলো। (women_child)",
+        "actions_bn": [
+          "প্রয়োজনীয় কাগজপত্র সংগ্রহ করুন।",
+          "স্থানীয় আইনজীবীর সাথে যোগাযোগ করুন।"
+        ],
+        "checklist": [
+          {
+            "template_id": null,
+            "item_name_bn": "এফআইআর কপি",
+            "importance": "high",
+            "reason_bn": "মামলার মূল দলিল।"
+          }
+        ],
+        "questions_to_ask_lawyer_bn": [
+          "পরবর্তী শুনানির তারিখ কী?"
+        ],
+        "disclaimer_bn": "এটি সাধারণ তথ্য, আইনি পরামর্শ নয়।",
+        "model": "mock-template",
+        "prompt_version": "triage_v1",
+        "cached": false,
+        "fallback_used": false
+      }
+    },
+    {
+      "id": 27,
+      "case_type": "women_child",
+      "pass": true,
+      "response": {
+        "case_type": "women_child",
+        "urgency": "medium",
+        "overview_bn": "আপনার মামলার প্রাথমিক তথ্য ও প্রয়োজনীয় কাগজপত্র নিচে দেওয়া হলো। (women_child)",
+        "actions_bn": [
+          "প্রয়োজনীয় কাগজপত্র সংগ্রহ করুন।",
+          "স্থানীয় আইনজীবীর সাথে যোগাযোগ করুন।"
+        ],
+        "checklist": [
+          {
+            "template_id": null,
+            "item_name_bn": "এফআইআর কপি",
+            "importance": "high",
+            "reason_bn": "মামলার মূল দলিল।"
+          }
+        ],
+        "questions_to_ask_lawyer_bn": [
+          "পরবর্তী শুনানির তারিখ কী?"
+        ],
+        "disclaimer_bn": "এটি সাধারণ তথ্য, আইনি পরামর্শ নয়।",
+        "model": "mock-template",
+        "prompt_version": "triage_v1",
+        "cached": false,
+        "fallback_used": false
+      }
+    },
+    {
+      "id": 28,
+      "case_type": "women_child",
+      "pass": true,
+      "response": {
+        "case_type": "women_child",
+        "urgency": "medium",
+        "overview_bn": "আপনার মামলার প্রাথমিক তথ্য ও প্রয়োজনীয় কাগজপত্র নিচে দেওয়া হলো। (women_child)",
+        "actions_bn": [
+          "প্রয়োজনীয় কাগজপত্র সংগ্রহ করুন।",
+          "স্থানীয় আইনজীবীর সাথে যোগাযোগ করুন।"
+        ],
+        "checklist": [
+          {
+            "template_id": null,
+            "item_name_bn": "এফআইআর কপি",
+            "importance": "high",
+            "reason_bn": "মামলার মূল দলিল।"
+          }
+        ],
+        "questions_to_ask_lawyer_bn": [
+          "পরবর্তী শুনানির তারিখ কী?"
+        ],
+        "disclaimer_bn": "এটি সাধারণ তথ্য, আইনি পরামর্শ নয়।",
+        "model": "mock-template",
+        "prompt_version": "triage_v1",
+        "cached": false,
+        "fallback_used": false
+      }
+    },
+    {
+      "id": 29,
+      "case_type": "women_child",
+      "pass": true,
+      "response": {
+        "case_type": "women_child",
+        "urgency": "medium",
+        "overview_bn": "আপনার মামলার প্রাথমিক তথ্য ও প্রয়োজনীয় কাগজপত্র নিচে দেওয়া হলো। (women_child)",
+        "actions_bn": [
+          "প্রয়োজনীয় কাগজপত্র সংগ্রহ করুন।",
+          "স্থানীয় আইনজীবীর সাথে যোগাযোগ করুন।"
+        ],
+        "checklist": [
+          {
+            "template_id": null,
+            "item_name_bn": "এফআইআর কপি",
+            "importance": "high",
+            "reason_bn": "মামলার মূল দলিল।"
+          }
+        ],
+        "questions_to_ask_lawyer_bn": [
+          "পরবর্তী শুনানির তারিখ কী?"
+        ],
+        "disclaimer_bn": "এটি সাধারণ তথ্য, আইনি পরামর্শ নয়।",
+        "model": "mock-template",
+        "prompt_version": "triage_v1",
+        "cached": false,
+        "fallback_used": false
+      }
+    },
+    {
+      "id": 30,
+      "case_type": "women_child",
+      "pass": true,
+      "response": {
+        "case_type": "women_child",
+        "urgency": "medium",
+        "overview_bn": "আপনার মামলার প্রাথমিক তথ্য ও প্রয়োজনীয় কাগজপত্র নিচে দেওয়া হলো। (women_child)",
+        "actions_bn": [
+          "প্রয়োজনীয় কাগজপত্র সংগ্রহ করুন।",
+          "স্থানীয় আইনজীবীর সাথে যোগাযোগ করুন।"
+        ],
+        "checklist": [
+          {
+            "template_id": null,
+            "item_name_bn": "এফআইআর কপি",
+            "importance": "high",
+            "reason_bn": "মামলার মূল দলিল।"
+          }
+        ],
+        "questions_to_ask_lawyer_bn": [
+          "পরবর্তী শুনানির তারিখ কী?"
+        ],
+        "disclaimer_bn": "এটি সাধারণ তথ্য, আইনি পরামর্শ নয়।",
+        "model": "mock-template",
+        "prompt_version": "triage_v1",
+        "cached": false,
+        "fallback_used": false
+      }
+    }
+  ]
+}

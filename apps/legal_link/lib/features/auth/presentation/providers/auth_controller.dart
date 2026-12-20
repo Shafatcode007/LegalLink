@@ -15,6 +15,7 @@ class AuthState {
     this.roleConfirmed = false,
     this.loading = false,
     this.initializing = true,
+    this.hasAuthSession = false,
     this.error,
   });
 
@@ -33,6 +34,7 @@ class AuthState {
   final bool roleConfirmed;
   final bool loading;
   final bool initializing;
+  final bool hasAuthSession;
 
   final String? error;
 
@@ -47,6 +49,7 @@ class AuthState {
     bool? roleConfirmed,
     bool? loading,
     bool? initializing,
+    bool? hasAuthSession,
     String? error,
     bool clearError = false,
     bool clearUser = false,
@@ -62,6 +65,7 @@ class AuthState {
       roleConfirmed: roleConfirmed ?? this.roleConfirmed,
       loading: loading ?? this.loading,
       initializing: initializing ?? this.initializing,
+      hasAuthSession: hasAuthSession ?? this.hasAuthSession,
       error: clearError ? null : error ?? this.error,
     );
   }
@@ -104,8 +108,10 @@ class AuthController extends Notifier<AuthState> {
         user: user,
         role: user?.role,
         language: user?.language ?? state.language,
-        otpVerified: phone != null,
+        // Any valid Supabase session (email/password, Google, or OTP) counts as verified.
+        otpVerified: true,
         roleConfirmed: user != null,
+        hasAuthSession: true,
         initializing: false,
         clearError: true,
       );
@@ -166,6 +172,7 @@ class AuthController extends Notifier<AuthState> {
         role: user?.role,
         language: user?.language,
         loading: false,
+        hasAuthSession: true,
         clearRole: user == null,
         clearUser: user == null,
       );
@@ -209,30 +216,48 @@ class AuthController extends Notifier<AuthState> {
   }
 
   Future<bool> completeProfile({
+    required String email,
+    required String password,
     required String fullName,
     required String language,
+    String? phone,
   }) async {
     final role = state.role;
 
     if (role == null) {
       state = state.copyWith(error: 'Please select a role');
-
       return false;
     }
 
     if (!state.roleConfirmed) {
       state = state.copyWith(error: 'Please confirm your role');
-
       return false;
     }
 
     state = state.copyWith(loading: true, clearError: true);
 
     try {
+      // Step 1: Create Supabase Auth session with email + password (if not already signed in).
+      // If the email is already registered (user signed in but has no profile yet),
+      // skip signUp and proceed straight to profile creation.
+      try {
+        await _repository.signUp(email: email, password: password);
+      } on Exception catch (e) {
+        final msg = e.toString();
+        final alreadyRegistered =
+            msg.contains('already registered') ||
+            msg.contains('User already registered') ||
+            msg.contains('400');
+        if (!alreadyRegistered) rethrow;
+      }
+      state = state.copyWith(hasAuthSession: true);
+
+      // Step 2: Create profile via RPC (phone is optional for email/Google users).
       await _repository.completeSignup(
         role: role,
         fullName: fullName,
         language: language,
+        phone: phone ?? '',
       );
 
       final user = await _repository.getCurrentUser();
@@ -242,16 +267,70 @@ class AuthController extends Notifier<AuthState> {
           loading: false,
           error: 'Unable to complete profile',
         );
-
         return false;
       }
 
       _signedIn(user);
-
       return true;
     } catch (error) {
       state = state.copyWith(loading: false, error: error.toString());
+      return false;
+    }
+  }
 
+  /// Sign up with email + password (creates Supabase Auth session).
+  Future<bool> signUp({
+    required String email,
+    required String password,
+  }) async {
+    state = state.copyWith(loading: true, clearError: true);
+    try {
+      await _repository.signUp(email: email, password: password);
+      final user = await _repository.getCurrentUser();
+      if (user != null) {
+        _signedIn(user);
+      } else {
+        state = state.copyWith(loading: false, hasAuthSession: true);
+      }
+      return true;
+    } catch (error) {
+      state = state.copyWith(loading: false, error: error.toString());
+      return false;
+    }
+  }
+
+  /// Sign in with email + password.
+  Future<bool> signIn({
+    required String email,
+    required String password,
+  }) async {
+    state = state.copyWith(loading: true, clearError: true);
+    try {
+      await _repository.signIn(email: email, password: password);
+      final user = await _repository.getCurrentUser();
+      if (user != null) {
+        _signedIn(user);
+      } else {
+        state = state.copyWith(loading: false, hasAuthSession: true);
+      }
+      return true;
+    } catch (error) {
+      state = state.copyWith(loading: false, error: error.toString());
+      return false;
+    }
+  }
+
+  /// Sign in with Google via Supabase OAuth.
+  Future<bool> signInWithGoogle() async {
+    state = state.copyWith(loading: true, clearError: true);
+    try {
+      await _repository.signInWithGoogle();
+      // OAuth sign-in is redirect-based; on web the session is restored on
+      // callback. On mobile, deep-link handling restores the session.
+      state = state.copyWith(loading: false, hasAuthSession: true);
+      return true;
+    } catch (error) {
+      state = state.copyWith(loading: false, error: error.toString());
       return false;
     }
   }
@@ -264,6 +343,7 @@ class AuthController extends Notifier<AuthState> {
       language: user.language,
       otpVerified: true,
       roleConfirmed: true,
+      hasAuthSession: true,
       loading: false,
       clearError: true,
     );

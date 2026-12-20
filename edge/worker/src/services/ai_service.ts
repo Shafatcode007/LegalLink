@@ -25,7 +25,6 @@ const TIMEOUT_MS = 30_000;
 export interface TriageInput {
   case_type: CaseType;
   answers: Record<string, unknown>;
-  names?: string[];
 }
 
 export interface SummaryInput {
@@ -94,7 +93,7 @@ export class AiService {
     const provider = this.triageProvider;
     if (!provider) return this.triageFallback(input.case_type, 'no_provider', 'none');
 
-    const { answers, restore } = redactAnswers(input.answers, input.names ?? []);
+    const { answers, restore } = redactAnswers(input.answers, []);
     const user = JSON.stringify({ case_type: input.case_type, answers });
     for (let attempt = 0; attempt < 2; attempt++) {
       let result: TriageResponseBody;
@@ -103,11 +102,21 @@ export class AiService {
         result = parseTriageOutput(raw, input.case_type, provider.model, TRIAGE_PROMPT_VERSION);
       } catch (err) {
         const reason = err instanceof TriageOutputError ? err.reason : 'provider_error';
-        return this.triageFallback(input.case_type, reason, provider.model);
+        const errMsg = err instanceof Error ? err.message : String(err);
+        const statusMatch = errMsg.match(/provider_http_(\d+)/);
+        const googleStatus = statusMatch ? statusMatch[1] : undefined;
+        const googleReason = errMsg.includes(':') ? errMsg.split(':').slice(1).join(':').trim().slice(0, 200) : undefined;
+        console.error('gemini_upstream_failure', {
+          status: googleStatus,
+          googleStatus,
+          googleReason,
+          errorMessageSlice: errMsg.slice(0, 200),
+        });
+        return this.triageFallback(input.case_type, reason as TriageFailure | 'banned_phrase' | 'no_provider', provider.model, reason);
       }
       if (!containsBannedPhrase(result)) return restoreTriage(result, restore);
     }
-    return { ...this.triageFallback(input.case_type, 'banned_phrase', provider.model), flagged: true };
+    return { ...this.triageFallback(input.case_type, 'banned_phrase', provider.model, 'banned_phrase'), flagged: true };
   }
 
   async summarize(input: SummaryInput): Promise<SummaryResponseBody> {
@@ -143,9 +152,13 @@ export class AiService {
     caseType: CaseType,
     reason: TriageFailure | 'banned_phrase' | 'no_provider',
     provider: string,
+    fallbackReason?: string,
   ): TriageResponseBody {
     console.warn('triage_degraded', { reason, case_type: caseType, provider });
-    return this.template.triage(caseType);
+    return {
+      ...this.template.triage(caseType),
+      ...(fallbackReason ? { fallback_reason: fallbackReason } : {}),
+    };
   }
 
   private async withTimeout(call: (signal: AbortSignal) => Promise<string>): Promise<string> {

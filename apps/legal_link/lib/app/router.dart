@@ -3,8 +3,8 @@ import 'package:go_router/go_router.dart';
 
 import '../features/auth/domain/user_role.dart';
 import '../features/auth/presentation/providers/auth_controller.dart';
-import '../features/auth/presentation/screens/otp_screen.dart';
-import '../features/auth/presentation/screens/phone_screen.dart';
+import '../features/auth/presentation/screens/email_sign_in_screen.dart';
+import '../features/auth/presentation/screens/email_sign_up_screen.dart';
 import '../features/auth/presentation/screens/role_selection_screen.dart';
 import '../features/cases/presentation/screens/case_detail_screen.dart';
 import '../features/cases/presentation/screens/hearing_log_screen.dart';
@@ -45,8 +45,11 @@ final routerProvider = Provider<GoRouter>((ref) {
 });
 
 List<RouteBase> _buildRoutes(AuthState auth) => [
-  GoRoute(path: '/login', builder: (context, state) => const PhoneScreen()),
-  GoRoute(path: '/otp', builder: (context, state) => const OtpScreen()),
+  GoRoute(path: '/login', builder: (context, state) => const EmailSignInScreen()),
+  GoRoute(
+    path: '/sign-up',
+    builder: (context, state) => const EmailSignUpScreen(),
+  ),
   GoRoute(
     path: '/role',
     builder: (context, state) => const RoleSelectionScreen(),
@@ -105,7 +108,13 @@ ShellRoute _buildShellRoute(AuthState auth) => ShellRoute(
 
 String? _redirect(AuthState auth, String path) {
   if (auth.initializing) return path == '/login' ? null : '/login';
-  if (auth.isSignedIn) {
+  if (auth.hasAuthSession) {
+    // User has a valid Supabase Auth session (email/password, Google, or OTP).
+    if (auth.user == null) {
+      // Signed in but no profile yet → role selection.
+      return path == '/role' ? null : '/role';
+    }
+    // Has profile → role-based routing.
     if (path.startsWith('/cases/') && path.endsWith('/hearings/new')) {
       return auth.user!.role == UserRole.advocate ? null : '/home';
     }
@@ -136,14 +145,9 @@ String? _redirect(AuthState auth, String path) {
     if (path == '/advocate/profile') return null;
     return '/home';
   }
-  if (!auth.otpVerified) {
-    final next = auth.phone == null ? '/login' : '/otp';
-    return path == next ? null : next;
-  }
-  if (auth.role == null || !auth.roleConfirmed) {
-    return path == '/role' ? null : '/role';
-  }
-  return path == '/profile' ? null : '/profile';
+  // Not signed in → login or sign-up are allowed; everything else redirects to login.
+  if (path == '/login' || path == '/sign-up') return null;
+  return '/login';
 }
 
 List<RouteBase> _caseRoutes() => [

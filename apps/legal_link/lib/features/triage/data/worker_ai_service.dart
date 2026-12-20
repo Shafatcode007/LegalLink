@@ -46,7 +46,10 @@ class WorkerAIService implements AIService {
         Object? reset;
         try {
           final body = jsonDecode(utf8.decode(response.bodyBytes));
-          if (body is Map) reset = body['reset_at'];
+          if (body is Map) {
+            final error = body['error'];
+            reset = error is Map ? error['reset_at'] : null;
+          }
         } on FormatException {
           // Proxies may return plain text for a rate limit.
         }

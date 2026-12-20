@@ -1,6 +1,6 @@
 export interface Bindings {
-  /** `mock` (default, W3) | `local` | `huggingface`; selects the triage provider. */
-  AI_PROVIDER?: 'mock' | 'local' | 'huggingface';
+  /** `mock` (default, W3) | `local` | `gemini`; selects the triage provider. */
+  AI_PROVIDER?: 'mock' | 'local' | 'gemini';
   HF_API_KEY?: string;
   GOOGLE_API_KEY?: string;
   GEMINI_API_KEY?: string;

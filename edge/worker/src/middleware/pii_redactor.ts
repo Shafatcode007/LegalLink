@@ -3,8 +3,8 @@ export interface RedactionResult {
   restore: (text: string) => string;
 }
 
-const PHONE_RE = /(?:\+?8801|01)[3-9]\d{8}\b/g;
-const NID_RE = /\b(?:\d{10}|\d{13}|\d{17})\b/g;
+const PHONE_RE = /\+?8801\d{9}/g;
+const NID_RE = /\b\d{10,17}\b/g;
 
 function escapeRegExp(value: string): string {
   return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');

@@ -141,4 +141,56 @@ class SupabaseCaseRepository implements CaseRepository {
     list.sort((a, b) => a.hearingDate.compareTo(b.hearingDate));
     return detail.copyWith(hearings: list);
   }
+
+  /// Subscribe to realtime updates for a case (case:{id} channel, TRD §6.5).
+  /// Emits the latest case detail whenever hearings rows change.
+  @override
+  Stream<CaseDetail> watchCaseDetail(
+    String caseId, {
+    required bool clientReadOnly,
+    required String owner,
+  }) async* {
+    if (!_isUuid(caseId)) {
+      return;
+    }
+    final controller = StreamController<CaseDetail>();
+    final channel = _client.channel('case:$caseId');
+
+    channel.onPostgresChanges(
+      event: PostgresChangeEvent.all,
+      schema: 'public',
+      table: 'hearings',
+      filter: PostgresChangeFilter(
+        type: PostgresChangeFilterType.eq,
+        column: 'case_id',
+        value: caseId,
+      ),
+      callback: (_) async {
+        try {
+          final row = await _client
+              .from('cases')
+              .select('*, hearings(*)')
+              .eq('id', caseId)
+              .single()
+              .timeout(const Duration(seconds: 12));
+          if (!controller.isClosed) {
+            controller.add(_filterAndSort(CaseDetailDto.fromJson(row), clientReadOnly));
+          }
+        } catch (_) {
+          // Emit nothing on transient failure; next change will retry.
+        }
+      },
+    );
+
+    channel.subscribe((status, error) {
+      if (status == RealtimeSubscribeStatus.closed || status == RealtimeSubscribeStatus.channelError) {
+        if (!controller.isClosed) controller.close();
+      }
+    });
+
+    yield* controller.stream;
+    // Cleanup when the stream is cancelled.
+    unawaited(_client.removeChannel(channel));
+    await controller.close();
+  }
 }

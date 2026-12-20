@@ -1,48 +1,122 @@
 import type { Bindings } from '../../env';
 import type { TriageProvider } from './types';
 
-export type HttpProviderKind = 'local' | 'huggingface';
-
-const HF_URL = 'https://router.huggingface.co/v1/chat/completions';
 const LOCAL_URL = 'http://localhost:8080/v1/chat/completions';
 
-/** Hugging Face router or the local hf_server.py, both OpenAI-compatible. */
+/** Native Gemini REST API provider.
+ *  Routes to generativelanguage.googleapis.com/v1beta/models/{model}:generateContent
+ *  with x-goog-api-key header (NOT Authorization: Bearer).
+ *  Omits deprecated generationConfig keys (temperature, topP, topK, candidateCount, thinkingBudget).
+ */
 export class HttpChatProvider implements TriageProvider {
   readonly model: string;
 
   constructor(
-    private readonly kind: HttpProviderKind,
     private readonly env: Bindings,
     private readonly fetchImpl: typeof fetch = (input, init) => fetch(input, init),
   ) {
-    this.model = kind === 'huggingface' ? 'qwen2.5-7b-instruct' : 'qwen2.5-3b-local';
+    this.model = this.env.HF_MODEL ?? 'gemini-3.5-flash-lite';
+  }
+
+  private authHeaders(): Record<string, string> {
+    const apiKey = this.env.GOOGLE_API_KEY ?? this.env.GEMINI_API_KEY ?? this.env.HF_API_KEY;
+    if (!apiKey) return {};
+    const baseUrl = this.env.HF_BASE_URL ?? '';
+    if (baseUrl.includes('generativelanguage.googleapis.com')) {
+      // Trim surrounding quotes/whitespace from the key
+      const cleanKey = apiKey.trim().replace(/^["']|["']$/g, '');
+      return { 'x-goog-api-key': cleanKey };
+    }
+    return { authorization: `Bearer ${apiKey}` };
+  }
+
+  private modelUrl(): string {
+    const baseUrl = this.env.HF_BASE_URL ?? LOCAL_URL;
+    if (baseUrl.includes('generativelanguage.googleapis.com')) {
+      // Native Gemini REST: /v1beta/models/{model}:generateContent
+      return `${baseUrl.replace(/\/+$/, '')}/models/${this.model}:generateContent`;
+    }
+    return baseUrl;
   }
 
   async complete(system: string, user: string, signal?: AbortSignal): Promise<string> {
-    const huggingface = this.kind === 'huggingface';
-    const response = await this.fetchImpl(huggingface ? HF_URL : (this.env.LOCAL_LLM_URL ?? LOCAL_URL), {
+    const url = this.modelUrl();
+    const isGemini = url.includes('generativelanguage.googleapis.com');
+
+    const body: Record<string, unknown> = {
+      generationConfig: {
+        responseMimeType: 'application/json',
+      },
+      contents: [
+        {
+          role: 'user',
+          parts: [{ text: `${system}\n\n${user}` }],
+        },
+      ],
+    };
+
+    // Only add systemInstruction if there's a distinct system prompt (Gemini puts it in contents for simplicity,
+    // but we can also use systemInstruction field). We'll use systemInstruction for the system prompt
+    // and contents for the user message to keep roles clean.
+    if (system && system.trim()) {
+      body.systemInstruction = {
+        role: 'system',
+        parts: [{ text: system }],
+      };
+      // Replace the combined user message with just the user content
+      body.contents = [
+        {
+          role: 'user',
+          parts: [{ text: user }],
+        },
+      ];
+    }
+
+    const response = await this.fetchImpl(url, {
       method: 'POST',
       headers: {
         'content-type': 'application/json',
-        ...(huggingface && this.env.HF_API_KEY ? { authorization: `Bearer ${this.env.HF_API_KEY}` } : {}),
+        ...this.authHeaders(),
       },
-      body: JSON.stringify({
-        model: this.model,
-        temperature: 0.2,
-        response_format: { type: 'json_object' },
-        messages: [
-          { role: 'system', content: system },
-          { role: 'user', content: user },
-        ],
-      }),
+      body: JSON.stringify(body),
       signal,
     });
 
-    if (!response.ok) throw new Error(`provider_http_${response.status}`);
+    if (!response.ok) {
+      const errorBody = await response.text().catch(() => '');
+      throw new Error(`provider_http_${response.status}:${errorBody.slice(0, 200)}`);
+    }
 
-    const payload = (await response.json()) as { choices?: Array<{ message?: { content?: string } }> };
-    const content = payload.choices?.[0]?.message?.content;
-    if (!content) throw new Error('provider_empty');
-    return content;
+    const payload: Record<string, unknown> = await response.json();
+
+    // Native Gemini response: candidates[0].content.parts[].text
+    const candidates = payload.candidates;
+    if (!Array.isArray(candidates) || candidates.length === 0) {
+      throw new Error('provider_empty: no candidates');
+    }
+
+    const content = candidates[0]?.content;
+    if (!content || !Array.isArray(content.parts)) {
+      throw new Error('provider_empty: no content parts');
+    }
+
+    const textParts = content.parts
+      .map((p: unknown) => (p as Record<string, unknown> | null)?.text)
+      .filter((t: unknown): t is string => typeof t === 'string' && t.trim() !== '');
+
+    if (textParts.length === 0) {
+      throw new Error('provider_empty: no text parts');
+    }
+
+    let text = textParts.join('');
+
+    // Strip markdown code fences (```json ... ```) and surrounding whitespace
+    text = text.trim();
+    if (text.startsWith('```json')) text = text.slice(7);
+    if (text.startsWith('```')) text = text.slice(3);
+    if (text.endsWith('```')) text = text.slice(0, -3);
+    text = text.trim();
+
+    return text;
   }
 }

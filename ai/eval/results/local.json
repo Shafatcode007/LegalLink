@@ -1,0 +1,1178 @@
+{
+  "provider": "local",
+  "total": 30,
+  "passed": 30,
+  "failed": 0,
+  "results": [
+    {
+      "id": 1,
+      "case_type": "bail",
+      "pass": true,
+      "response": {
+        "case_type": "bail",
+        "urgency": "high",
+        "overview_bn": "আপনার মামলার প্রাথমিক তথ্য ও প্রয়োজনীয় কাগজপত্র নিচে দেওয়া হলো।",
+        "actions_bn": [
+          "প্রয়োজনীয় কাগজপত্র সংগ্রহ করুন"
+        ],
+        "checklist": [
+          {
+            "template_id": null,
+            "item_name_bn": "এফআইআর কপি",
+            "importance": "high",
+            "reason_bn": "মামলার মূল দলিল"
+          },
+          {
+            "template_id": null,
+            "item_name_bn": "গ্রেপ্তার মেমো",
+            "importance": "high",
+            "reason_bn": "গ্রেপ্তারের আইনি প্রমাণ"
+          },
+          {
+            "template_id": null,
+            "item_name_bn": "গ্রেপ্তার ব্যক্তির এনআইডি",
+            "importance": "medium",
+            "reason_bn": "পরিচয় যাচাই"
+          }
+        ],
+        "questions_to_ask_lawyer_bn": [
+          "পরবর্তী শুনানির তারিখ কবে?"
+        ],
+        "disclaimer_bn": "এটি সাধারণ তথ্য, আইনি পরামর্শ নয়।",
+        "model": "qwen2.5-3b",
+        "prompt_version": "triage_v1",
+        "cached": false
+      }
+    },
+    {
+      "id": 2,
+      "case_type": "bail",
+      "pass": true,
+      "response": {
+        "case_type": "bail",
+        "urgency": "high",
+        "overview_bn": "আপনার মামলার প্রাথমিক তথ্য ও প্রয়োজনীয় কাগজপত্র নিচে দেওয়া হলো।",
+        "actions_bn": [
+          "প্রয়োজনীয় কাগজপত্র সংগ্রহ করুন"
+        ],
+        "checklist": [
+          {
+            "template_id": null,
+            "item_name_bn": "এফআইআর কপি",
+            "importance": "high",
+            "reason_bn": "মামলার মূল দলিল"
+          },
+          {
+            "template_id": null,
+            "item_name_bn": "গ্রেপ্তার মেমো",
+            "importance": "high",
+            "reason_bn": "গ্রেপ্তারের আইনি প্রমাণ"
+          },
+          {
+            "template_id": null,
+            "item_name_bn": "গ্রেপ্তার ব্যক্তির এনআইডি",
+            "importance": "medium",
+            "reason_bn": "পরিচয় যাচাই"
+          }
+        ],
+        "questions_to_ask_lawyer_bn": [
+          "পরবর্তী শুনানির তারিখ কবে?"
+        ],
+        "disclaimer_bn": "এটি সাধারণ তথ্য, আইনি পরামর্শ নয়।",
+        "model": "qwen2.5-3b",
+        "prompt_version": "triage_v1",
+        "cached": false
+      }
+    },
+    {
+      "id": 3,
+      "case_type": "bail",
+      "pass": true,
+      "response": {
+        "case_type": "bail",
+        "urgency": "high",
+        "overview_bn": "আপনার মামলার প্রাথমিক তথ্য ও প্রয়োজনীয় কাগজপত্র নিচে দেওয়া হলো।",
+        "actions_bn": [
+          "প্রয়োজনীয় কাগজপত্র সংগ্রহ করুন"
+        ],
+        "checklist": [
+          {
+            "template_id": null,
+            "item_name_bn": "এফআইআর কপি",
+            "importance": "high",
+            "reason_bn": "মামলার মূল দলিল"
+          },
+          {
+            "template_id": null,
+            "item_name_bn": "গ্রেপ্তার মেমো",
+            "importance": "high",
+            "reason_bn": "গ্রেপ্তারের আইনি প্রমাণ"
+          },
+          {
+            "template_id": null,
+            "item_name_bn": "গ্রেপ্তার ব্যক্তির এনআইডি",
+            "importance": "medium",
+            "reason_bn": "পরিচয় যাচাই"
+          }
+        ],
+        "questions_to_ask_lawyer_bn": [
+          "পরবর্তী শুনানির তারিখ কবে?"
+        ],
+        "disclaimer_bn": "এটি সাধারণ তথ্য, আইনি পরামর্শ নয়।",
+        "model": "qwen2.5-3b",
+        "prompt_version": "triage_v1",
+        "cached": false
+      }
+    },
+    {
+      "id": 4,
+      "case_type": "bail",
+      "pass": true,
+      "response": {
+        "case_type": "bail",
+        "urgency": "high",
+        "overview_bn": "আপনার মামলার প্রাথমিক তথ্য ও প্রয়োজনীয় কাগজপত্র নিচে দেওয়া হলো।",
+        "actions_bn": [
+          "প্রয়োজনীয় কাগজপত্র সংগ্রহ করুন"
+        ],
+        "checklist": [
+          {
+            "template_id": null,
+            "item_name_bn": "এফআইআর কপি",
+            "importance": "high",
+            "reason_bn": "মামলার মূল দলিল"
+          },
+          {
+            "template_id": null,
+            "item_name_bn": "গ্রেপ্তার মেমো",
+            "importance": "high",
+            "reason_bn": "গ্রেপ্তারের আইনি প্রমাণ"
+          },
+          {
+            "template_id": null,
+            "item_name_bn": "গ্রেপ্তার ব্যক্তির এনআইডি",
+            "importance": "medium",
+            "reason_bn": "পরিচয় যাচাই"
+          }
+        ],
+        "questions_to_ask_lawyer_bn": [
+          "পরবর্তী শুনানির তারিখ কবে?"
+        ],
+        "disclaimer_bn": "এটি সাধারণ তথ্য, আইনি পরামর্শ নয়।",
+        "model": "qwen2.5-3b",
+        "prompt_version": "triage_v1",
+        "cached": false
+      }
+    },
+    {
+      "id": 5,
+      "case_type": "bail",
+      "pass": true,
+      "response": {
+        "case_type": "bail",
+        "urgency": "high",
+        "overview_bn": "আপনার মামলার প্রাথমিক তথ্য ও প্রয়োজনীয় কাগজপত্র নিচে দেওয়া হলো।",
+        "actions_bn": [
+          "প্রয়োজনীয় কাগজপত্র সংগ্রহ করুন"
+        ],
+        "checklist": [
+          {
+            "template_id": null,
+            "item_name_bn": "এফআইআর কপি",
+            "importance": "high",
+            "reason_bn": "মামলার মূল দলিল"
+          },
+          {
+            "template_id": null,
+            "item_name_bn": "গ্রেপ্তার মেমো",
+            "importance": "high",
+            "reason_bn": "গ্রেপ্তারের আইনি প্রমাণ"
+          },
+          {
+            "template_id": null,
+            "item_name_bn": "গ্রেপ্তার ব্যক্তির এনআইডি",
+            "importance": "medium",
+            "reason_bn": "পরিচয় যাচাই"
+          }
+        ],
+        "questions_to_ask_lawyer_bn": [
+          "পরবর্তী শুনানির তারিখ কবে?"
+        ],
+        "disclaimer_bn": "এটি সাধারণ তথ্য, আইনি পরামর্শ নয়।",
+        "model": "qwen2.5-3b",
+        "prompt_version": "triage_v1",
+        "cached": false
+      }
+    },
+    {
+      "id": 6,
+      "case_type": "criminal",
+      "pass": true,
+      "response": {
+        "case_type": "criminal",
+        "urgency": "medium",
+        "overview_bn": "আপনার মামলার প্রাথমিক তথ্য ও প্রয়োজনীয় কাগজপত্র নিচে দেওয়া হলো।",
+        "actions_bn": [
+          "প্রয়োজনীয় কাগজপত্র সংগ্রহ করুন"
+        ],
+        "checklist": [
+          {
+            "template_id": null,
+            "item_name_bn": "এফআইআর কপি",
+            "importance": "high",
+            "reason_bn": "অভিযোগের ভিত্তি"
+          },
+          {
+            "template_id": null,
+            "item_name_bn": "চার্জশিট",
+            "importance": "high",
+            "reason_bn": "অভিযোগপত্র"
+          },
+          {
+            "template_id": null,
+            "item_name_bn": "সাক্ষীর তালিকা",
+            "importance": "medium",
+            "reason_bn": "সাক্ষ্য প্রস্তুতি"
+          }
+        ],
+        "questions_to_ask_lawyer_bn": [
+          "পরবর্তী শুনানির তারিখ কবে?"
+        ],
+        "disclaimer_bn": "এটি সাধারণ তথ্য, আইনি পরামর্শ নয়।",
+        "model": "qwen2.5-3b",
+        "prompt_version": "triage_v1",
+        "cached": false
+      }
+    },
+    {
+      "id": 7,
+      "case_type": "criminal",
+      "pass": true,
+      "response": {
+        "case_type": "criminal",
+        "urgency": "medium",
+        "overview_bn": "আপনার মামলার প্রাথমিক তথ্য ও প্রয়োজনীয় কাগজপত্র নিচে দেওয়া হলো।",
+        "actions_bn": [
+          "প্রয়োজনীয় কাগজপত্র সংগ্রহ করুন"
+        ],
+        "checklist": [
+          {
+            "template_id": null,
+            "item_name_bn": "এফআইআর কপি",
+            "importance": "high",
+            "reason_bn": "অভিযোগের ভিত্তি"
+          },
+          {
+            "template_id": null,
+            "item_name_bn": "চার্জশিট",
+            "importance": "high",
+            "reason_bn": "অভিযোগপত্র"
+          },
+          {
+            "template_id": null,
+            "item_name_bn": "সাক্ষীর তালিকা",
+            "importance": "medium",
+            "reason_bn": "সাক্ষ্য প্রস্তুতি"
+          }
+        ],
+        "questions_to_ask_lawyer_bn": [
+          "পরবর্তী শুনানির তারিখ কবে?"
+        ],
+        "disclaimer_bn": "এটি সাধারণ তথ্য, আইনি পরামর্শ নয়।",
+        "model": "qwen2.5-3b",
+        "prompt_version": "triage_v1",
+        "cached": false
+      }
+    },
+    {
+      "id": 8,
+      "case_type": "criminal",
+      "pass": true,
+      "response": {
+        "case_type": "criminal",
+        "urgency": "medium",
+        "overview_bn": "আপনার মামলার প্রাথমিক তথ্য ও প্রয়োজনীয় কাগজপত্র নিচে দেওয়া হলো।",
+        "actions_bn": [
+          "প্রয়োজনীয় কাগজপত্র সংগ্রহ করুন"
+        ],
+        "checklist": [
+          {
+            "template_id": null,
+            "item_name_bn": "এফআইআর কপি",
+            "importance": "high",
+            "reason_bn": "অভিযোগের ভিত্তি"
+          },
+          {
+            "template_id": null,
+            "item_name_bn": "চার্জশিট",
+            "importance": "high",
+            "reason_bn": "অভিযোগপত্র"
+          },
+          {
+            "template_id": null,
+            "item_name_bn": "সাক্ষীর তালিকা",
+            "importance": "medium",
+            "reason_bn": "সাক্ষ্য প্রস্তুতি"
+          }
+        ],
+        "questions_to_ask_lawyer_bn": [
+          "পরবর্তী শুনানির তারিখ কবে?"
+        ],
+        "disclaimer_bn": "এটি সাধারণ তথ্য, আইনি পরামর্শ নয়।",
+        "model": "qwen2.5-3b",
+        "prompt_version": "triage_v1",
+        "cached": false
+      }
+    },
+    {
+      "id": 9,
+      "case_type": "criminal",
+      "pass": true,
+      "response": {
+        "case_type": "criminal",
+        "urgency": "medium",
+        "overview_bn": "আপনার মামলার প্রাথমিক তথ্য ও প্রয়োজনীয় কাগজপত্র নিচে দেওয়া হলো।",
+        "actions_bn": [
+          "প্রয়োজনীয় কাগজপত্র সংগ্রহ করুন"
+        ],
+        "checklist": [
+          {
+            "template_id": null,
+            "item_name_bn": "এফআইআর কপি",
+            "importance": "high",
+            "reason_bn": "অভিযোগের ভিত্তি"
+          },
+          {
+            "template_id": null,
+            "item_name_bn": "চার্জশিট",
+            "importance": "high",
+            "reason_bn": "অভিযোগপত্র"
+          },
+          {
+            "template_id": null,
+            "item_name_bn": "সাক্ষীর তালিকা",
+            "importance": "medium",
+            "reason_bn": "সাক্ষ্য প্রস্তুতি"
+          }
+        ],
+        "questions_to_ask_lawyer_bn": [
+          "পরবর্তী শুনানির তারিখ কবে?"
+        ],
+        "disclaimer_bn": "এটি সাধারণ তথ্য, আইনি পরামর্শ নয়।",
+        "model": "qwen2.5-3b",
+        "prompt_version": "triage_v1",
+        "cached": false
+      }
+    },
+    {
+      "id": 10,
+      "case_type": "criminal",
+      "pass": true,
+      "response": {
+        "case_type": "criminal",
+        "urgency": "medium",
+        "overview_bn": "আপনার মামলার প্রাথমিক তথ্য ও প্রয়োজনীয় কাগজপত্র নিচে দেওয়া হলো।",
+        "actions_bn": [
+          "প্রয়োজনীয় কাগজপত্র সংগ্রহ করুন"
+        ],
+        "checklist": [
+          {
+            "template_id": null,
+            "item_name_bn": "এফআইআর কপি",
+            "importance": "high",
+            "reason_bn": "অভিযোগের ভিত্তি"
+          },
+          {
+            "template_id": null,
+            "item_name_bn": "চার্জশিট",
+            "importance": "high",
+            "reason_bn": "অভিযোগপত্র"
+          },
+          {
+            "template_id": null,
+            "item_name_bn": "সাক্ষীর তালিকা",
+            "importance": "medium",
+            "reason_bn": "সাক্ষ্য প্রস্তুতি"
+          }
+        ],
+        "questions_to_ask_lawyer_bn": [
+          "পরবর্তী শুনানির তারিখ কবে?"
+        ],
+        "disclaimer_bn": "এটি সাধারণ তথ্য, আইনি পরামর্শ নয়।",
+        "model": "qwen2.5-3b",
+        "prompt_version": "triage_v1",
+        "cached": false
+      }
+    },
+    {
+      "id": 11,
+      "case_type": "family",
+      "pass": true,
+      "response": {
+        "case_type": "family",
+        "urgency": "medium",
+        "overview_bn": "আপনার মামলার প্রাথমিক তথ্য ও প্রয়োজনীয় কাগজপত্র নিচে দেওয়া হলো।",
+        "actions_bn": [
+          "প্রয়োজনীয় কাগজপত্র সংগ্রহ করুন"
+        ],
+        "checklist": [
+          {
+            "template_id": null,
+            "item_name_bn": "বিবাহের কাবিননামা",
+            "importance": "high",
+            "reason_bn": "মামলার ভিত্তি দলিল"
+          },
+          {
+            "template_id": null,
+            "item_name_bn": "ভরণপোষণের হিসাব",
+            "importance": "medium",
+            "reason_bn": "দাবির পরিমাণ নির্ধারণ"
+          }
+        ],
+        "questions_to_ask_lawyer_bn": [
+          "পরবর্তী শুনানির তারিখ কবে?"
+        ],
+        "disclaimer_bn": "এটি সাধারণ তথ্য, আইনি পরামর্শ নয়।",
+        "model": "qwen2.5-3b",
+        "prompt_version": "triage_v1",
+        "cached": false
+      }
+    },
+    {
+      "id": 12,
+      "case_type": "family",
+      "pass": true,
+      "response": {
+        "case_type": "family",
+        "urgency": "medium",
+        "overview_bn": "আপনার মামলার প্রাথমিক তথ্য ও প্রয়োজনীয় কাগজপত্র নিচে দেওয়া হলো।",
+        "actions_bn": [
+          "প্রয়োজনীয় কাগজপত্র সংগ্রহ করুন"
+        ],
+        "checklist": [
+          {
+            "template_id": null,
+            "item_name_bn": "বিবাহের কাবিননামা",
+            "importance": "high",
+            "reason_bn": "মামলার ভিত্তি দলিল"
+          },
+          {
+            "template_id": null,
+            "item_name_bn": "ভরণপোষণের হিসাব",
+            "importance": "medium",
+            "reason_bn": "দাবির পরিমাণ নির্ধারণ"
+          }
+        ],
+        "questions_to_ask_lawyer_bn": [
+          "পরবর্তী শুনানির তারিখ কবে?"
+        ],
+        "disclaimer_bn": "এটি সাধারণ তথ্য, আইনি পরামর্শ নয়।",
+        "model": "qwen2.5-3b",
+        "prompt_version": "triage_v1",
+        "cached": false
+      }
+    },
+    {
+      "id": 13,
+      "case_type": "family",
+      "pass": true,
+      "response": {
+        "case_type": "family",
+        "urgency": "medium",
+        "overview_bn": "আপনার মামলার প্রাথমিক তথ্য ও প্রয়োজনীয় কাগজপত্র নিচে দেওয়া হলো।",
+        "actions_bn": [
+          "প্রয়োজনীয় কাগজপত্র সংগ্রহ করুন"
+        ],
+        "checklist": [
+          {
+            "template_id": null,
+            "item_name_bn": "বিবাহের কাবিননামা",
+            "importance": "high",
+            "reason_bn": "মামলার ভিত্তি দলিল"
+          },
+          {
+            "template_id": null,
+            "item_name_bn": "ভরণপোষণের হিসাব",
+            "importance": "medium",
+            "reason_bn": "দাবির পরিমাণ নির্ধারণ"
+          }
+        ],
+        "questions_to_ask_lawyer_bn": [
+          "পরবর্তী শুনানির তারিখ কবে?"
+        ],
+        "disclaimer_bn": "এটি সাধারণ তথ্য, আইনি পরামর্শ নয়।",
+        "model": "qwen2.5-3b",
+        "prompt_version": "triage_v1",
+        "cached": false
+      }
+    },
+    {
+      "id": 14,
+      "case_type": "family",
+      "pass": true,
+      "response": {
+        "case_type": "family",
+        "urgency": "medium",
+        "overview_bn": "আপনার মামলার প্রাথমিক তথ্য ও প্রয়োজনীয় কাগজপত্র নিচে দেওয়া হলো।",
+        "actions_bn": [
+          "প্রয়োজনীয় কাগজপত্র সংগ্রহ করুন"
+        ],
+        "checklist": [
+          {
+            "template_id": null,
+            "item_name_bn": "বিবাহের কাবিননামা",
+            "importance": "high",
+            "reason_bn": "মামলার ভিত্তি দলিল"
+          },
+          {
+            "template_id": null,
+            "item_name_bn": "ভরণপোষণের হিসাব",
+            "importance": "medium",
+            "reason_bn": "দাবির পরিমাণ নির্ধারণ"
+          }
+        ],
+        "questions_to_ask_lawyer_bn": [
+          "পরবর্তী শুনানির তারিখ কবে?"
+        ],
+        "disclaimer_bn": "এটি সাধারণ তথ্য, আইনি পরামর্শ নয়।",
+        "model": "qwen2.5-3b",
+        "prompt_version": "triage_v1",
+        "cached": false
+      }
+    },
+    {
+      "id": 15,
+      "case_type": "family",
+      "pass": true,
+      "response": {
+        "case_type": "family",
+        "urgency": "medium",
+        "overview_bn": "আপনার মামলার প্রাথমিক তথ্য ও প্রয়োজনীয় কাগজপত্র নিচে দেওয়া হলো।",
+        "actions_bn": [
+          "প্রয়োজনীয় কাগজপত্র সংগ্রহ করুন"
+        ],
+        "checklist": [
+          {
+            "template_id": null,
+            "item_name_bn": "বিবাহের কাবিননামা",
+            "importance": "high",
+            "reason_bn": "মামলার ভিত্তি দলিল"
+          },
+          {
+            "template_id": null,
+            "item_name_bn": "ভরণপোষণের হিসাব",
+            "importance": "medium",
+            "reason_bn": "দাবির পরিমাণ নির্ধারণ"
+          }
+        ],
+        "questions_to_ask_lawyer_bn": [
+          "পরবর্তী শুনানির তারিখ কবে?"
+        ],
+        "disclaimer_bn": "এটি সাধারণ তথ্য, আইনি পরামর্শ নয়।",
+        "model": "qwen2.5-3b",
+        "prompt_version": "triage_v1",
+        "cached": false
+      }
+    },
+    {
+      "id": 16,
+      "case_type": "property",
+      "pass": true,
+      "response": {
+        "case_type": "property",
+        "urgency": "medium",
+        "overview_bn": "আপনার মামলার প্রাথমিক তথ্য ও প্রয়োজনীয় কাগজপত্র নিচে দেওয়া হলো।",
+        "actions_bn": [
+          "প্রয়োজনীয় কাগজপত্র সংগ্রহ করুন"
+        ],
+        "checklist": [
+          {
+            "template_id": null,
+            "item_name_bn": "দলিল/খতিয়ান",
+            "importance": "high",
+            "reason_bn": "মালিকানার প্রমাণ"
+          },
+          {
+            "template_id": null,
+            "item_name_bn": "মৌজা ম্যাপ",
+            "importance": "medium",
+            "reason_bn": "সীমানা নির্ধারণ"
+          },
+          {
+            "template_id": null,
+            "item_name_bn": "মিউটেশন কপি",
+            "importance": "medium",
+            "reason_bn": "নাম ট্রান্সফার প্রমাণ"
+          }
+        ],
+        "questions_to_ask_lawyer_bn": [
+          "পরবর্তী শুনানির তারিখ কবে?"
+        ],
+        "disclaimer_bn": "এটি সাধারণ তথ্য, আইনি পরামর্শ নয়।",
+        "model": "qwen2.5-3b",
+        "prompt_version": "triage_v1",
+        "cached": false
+      }
+    },
+    {
+      "id": 17,
+      "case_type": "property",
+      "pass": true,
+      "response": {
+        "case_type": "property",
+        "urgency": "medium",
+        "overview_bn": "আপনার মামলার প্রাথমিক তথ্য ও প্রয়োজনীয় কাগজপত্র নিচে দেওয়া হলো।",
+        "actions_bn": [
+          "প্রয়োজনীয় কাগজপত্র সংগ্রহ করুন"
+        ],
+        "checklist": [
+          {
+            "template_id": null,
+            "item_name_bn": "দলিল/খতিয়ান",
+            "importance": "high",
+            "reason_bn": "মালিকানার প্রমাণ"
+          },
+          {
+            "template_id": null,
+            "item_name_bn": "মৌজা ম্যাপ",
+            "importance": "medium",
+            "reason_bn": "সীমানা নির্ধারণ"
+          },
+          {
+            "template_id": null,
+            "item_name_bn": "মিউটেশন কপি",
+            "importance": "medium",
+            "reason_bn": "নাম ট্রান্সফার প্রমাণ"
+          }
+        ],
+        "questions_to_ask_lawyer_bn": [
+          "পরবর্তী শুনানির তারিখ কবে?"
+        ],
+        "disclaimer_bn": "এটি সাধারণ তথ্য, আইনি পরামর্শ নয়।",
+        "model": "qwen2.5-3b",
+        "prompt_version": "triage_v1",
+        "cached": false
+      }
+    },
+    {
+      "id": 18,
+      "case_type": "property",
+      "pass": true,
+      "response": {
+        "case_type": "property",
+        "urgency": "medium",
+        "overview_bn": "আপনার মামলার প্রাথমিক তথ্য ও প্রয়োজনীয় কাগজপত্র নিচে দেওয়া হলো।",
+        "actions_bn": [
+          "প্রয়োজনীয় কাগজপত্র সংগ্রহ করুন"
+        ],
+        "checklist": [
+          {
+            "template_id": null,
+            "item_name_bn": "দলিল/খতিয়ান",
+            "importance": "high",
+            "reason_bn": "মালিকানার প্রমাণ"
+          },
+          {
+            "template_id": null,
+            "item_name_bn": "মৌজা ম্যাপ",
+            "importance": "medium",
+            "reason_bn": "সীমানা নির্ধারণ"
+          },
+          {
+            "template_id": null,
+            "item_name_bn": "মিউটেশন কপি",
+            "importance": "medium",
+            "reason_bn": "নাম ট্রান্সফার প্রমাণ"
+          }
+        ],
+        "questions_to_ask_lawyer_bn": [
+          "পরবর্তী শুনানির তারিখ কবে?"
+        ],
+        "disclaimer_bn": "এটি সাধারণ তথ্য, আইনি পরামর্শ নয়।",
+        "model": "qwen2.5-3b",
+        "prompt_version": "triage_v1",
+        "cached": false
+      }
+    },
+    {
+      "id": 19,
+      "case_type": "property",
+      "pass": true,
+      "response": {
+        "case_type": "property",
+        "urgency": "medium",
+        "overview_bn": "আপনার মামলার প্রাথমিক তথ্য ও প্রয়োজনীয় কাগজপত্র নিচে দেওয়া হলো।",
+        "actions_bn": [
+          "প্রয়োজনীয় কাগজপত্র সংগ্রহ করুন"
+        ],
+        "checklist": [
+          {
+            "template_id": null,
+            "item_name_bn": "দলিল/খতিয়ান",
+            "importance": "high",
+            "reason_bn": "মালিকানার প্রমাণ"
+          },
+          {
+            "template_id": null,
+            "item_name_bn": "মৌজা ম্যাপ",
+            "importance": "medium",
+            "reason_bn": "সীমানা নির্ধারণ"
+          },
+          {
+            "template_id": null,
+            "item_name_bn": "মিউটেশন কপি",
+            "importance": "medium",
+            "reason_bn": "নাম ট্রান্সফার প্রমাণ"
+          }
+        ],
+        "questions_to_ask_lawyer_bn": [
+          "পরবর্তী শুনানির তারিখ কবে?"
+        ],
+        "disclaimer_bn": "এটি সাধারণ তথ্য, আইনি পরামর্শ নয়।",
+        "model": "qwen2.5-3b",
+        "prompt_version": "triage_v1",
+        "cached": false
+      }
+    },
+    {
+      "id": 20,
+      "case_type": "property",
+      "pass": true,
+      "response": {
+        "case_type": "property",
+        "urgency": "medium",
+        "overview_bn": "আপনার মামলার প্রাথমিক তথ্য ও প্রয়োজনীয় কাগজপত্র নিচে দেওয়া হলো।",
+        "actions_bn": [
+          "প্রয়োজনীয় কাগজপত্র সংগ্রহ করুন"
+        ],
+        "checklist": [
+          {
+            "template_id": null,
+            "item_name_bn": "দলিল/খতিয়ান",
+            "importance": "high",
+            "reason_bn": "মালিকানার প্রমাণ"
+          },
+          {
+            "template_id": null,
+            "item_name_bn": "মৌজা ম্যাপ",
+            "importance": "medium",
+            "reason_bn": "সীমানা নির্ধারণ"
+          },
+          {
+            "template_id": null,
+            "item_name_bn": "মিউটেশন কপি",
+            "importance": "medium",
+            "reason_bn": "নাম ট্রান্সফার প্রমাণ"
+          }
+        ],
+        "questions_to_ask_lawyer_bn": [
+          "পরবর্তী শুনানির তারিখ কবে?"
+        ],
+        "disclaimer_bn": "এটি সাধারণ তথ্য, আইনি পরামর্শ নয়।",
+        "model": "qwen2.5-3b",
+        "prompt_version": "triage_v1",
+        "cached": false
+      }
+    },
+    {
+      "id": 21,
+      "case_type": "labor",
+      "pass": true,
+      "response": {
+        "case_type": "labor",
+        "urgency": "medium",
+        "overview_bn": "আপনার মামলার প্রাথমিক তথ্য ও প্রয়োজনীয় কাগজপত্র নিচে দেওয়া হলো।",
+        "actions_bn": [
+          "প্রয়োজনীয় কাগজপত্র সংগ্রহ করুন"
+        ],
+        "checklist": [
+          {
+            "template_id": null,
+            "item_name_bn": "চাকরির চুক্তিপত্র",
+            "importance": "high",
+            "reason_bn": "চাকরির প্রমাণ"
+          },
+          {
+            "template_id": null,
+            "item_name_bn": "বেতন স্লিপ",
+            "importance": "medium",
+            "reason_bn": "বেতনের প্রমাণ"
+          },
+          {
+            "template_id": null,
+            "item_name_bn": "ছাড়পত্র",
+            "importance": "medium",
+            "reason_bn": "চাকরি চূড়ান্ত হওয়ার প্রমাণ"
+          }
+        ],
+        "questions_to_ask_lawyer_bn": [
+          "পরবর্তী শুনানির তারিখ কবে?"
+        ],
+        "disclaimer_bn": "এটি সাধারণ তথ্য, আইনি পরামর্শ নয়।",
+        "model": "qwen2.5-3b",
+        "prompt_version": "triage_v1",
+        "cached": false
+      }
+    },
+    {
+      "id": 22,
+      "case_type": "labor",
+      "pass": true,
+      "response": {
+        "case_type": "labor",
+        "urgency": "medium",
+        "overview_bn": "আপনার মামলার প্রাথমিক তথ্য ও প্রয়োজনীয় কাগজপত্র নিচে দেওয়া হলো।",
+        "actions_bn": [
+          "প্রয়োজনীয় কাগজপত্র সংগ্রহ করুন"
+        ],
+        "checklist": [
+          {
+            "template_id": null,
+            "item_name_bn": "চাকরির চুক্তিপত্র",
+            "importance": "high",
+            "reason_bn": "চাকরির প্রমাণ"
+          },
+          {
+            "template_id": null,
+            "item_name_bn": "বেতন স্লিপ",
+            "importance": "medium",
+            "reason_bn": "বেতনের প্রমাণ"
+          },
+          {
+            "template_id": null,
+            "item_name_bn": "ছাড়পত্র",
+            "importance": "medium",
+            "reason_bn": "চাকরি চূড়ান্ত হওয়ার প্রমাণ"
+          }
+        ],
+        "questions_to_ask_lawyer_bn": [
+          "পরবর্তী শুনানির তারিখ কবে?"
+        ],
+        "disclaimer_bn": "এটি সাধারণ তথ্য, আইনি পরামর্শ নয়।",
+        "model": "qwen2.5-3b",
+        "prompt_version": "triage_v1",
+        "cached": false
+      }
+    },
+    {
+      "id": 23,
+      "case_type": "labor",
+      "pass": true,
+      "response": {
+        "case_type": "labor",
+        "urgency": "medium",
+        "overview_bn": "আপনার মামলার প্রাথমিক তথ্য ও প্রয়োজনীয় কাগজপত্র নিচে দেওয়া হলো।",
+        "actions_bn": [
+          "প্রয়োজনীয় কাগজপত্র সংগ্রহ করুন"
+        ],
+        "checklist": [
+          {
+            "template_id": null,
+            "item_name_bn": "চাকরির চুক্তিপত্র",
+            "importance": "high",
+            "reason_bn": "চাকরির প্রমাণ"
+          },
+          {
+            "template_id": null,
+            "item_name_bn": "বেতন স্লিপ",
+            "importance": "medium",
+            "reason_bn": "বেতনের প্রমাণ"
+          },
+          {
+            "template_id": null,
+            "item_name_bn": "ছাড়পত্র",
+            "importance": "medium",
+            "reason_bn": "চাকরি চূড়ান্ত হওয়ার প্রমাণ"
+          }
+        ],
+        "questions_to_ask_lawyer_bn": [
+          "পরবর্তী শুনানির তারিখ কবে?"
+        ],
+        "disclaimer_bn": "এটি সাধারণ তথ্য, আইনি পরামর্শ নয়।",
+        "model": "qwen2.5-3b",
+        "prompt_version": "triage_v1",
+        "cached": false
+      }
+    },
+    {
+      "id": 24,
+      "case_type": "labor",
+      "pass": true,
+      "response": {
+        "case_type": "labor",
+        "urgency": "medium",
+        "overview_bn": "আপনার মামলার প্রাথমিক তথ্য ও প্রয়োজনীয় কাগজপত্র নিচে দেওয়া হলো।",
+        "actions_bn": [
+          "প্রয়োজনীয় কাগজপত্র সংগ্রহ করুন"
+        ],
+        "checklist": [
+          {
+            "template_id": null,
+            "item_name_bn": "চাকরির চুক্তিপত্র",
+            "importance": "high",
+            "reason_bn": "চাকরির প্রমাণ"
+          },
+          {
+            "template_id": null,
+            "item_name_bn": "বেতন স্লিপ",
+            "importance": "medium",
+            "reason_bn": "বেতনের প্রমাণ"
+          },
+          {
+            "template_id": null,
+            "item_name_bn": "ছাড়পত্র",
+            "importance": "medium",
+            "reason_bn": "চাকরি চূড়ান্ত হওয়ার প্রমাণ"
+          }
+        ],
+        "questions_to_ask_lawyer_bn": [
+          "পরবর্তী শুনানির তারিখ কবে?"
+        ],
+        "disclaimer_bn": "এটি সাধারণ তথ্য, আইনি পরামর্শ নয়।",
+        "model": "qwen2.5-3b",
+        "prompt_version": "triage_v1",
+        "cached": false
+      }
+    },
+    {
+      "id": 25,
+      "case_type": "labor",
+      "pass": true,
+      "response": {
+        "case_type": "labor",
+        "urgency": "medium",
+        "overview_bn": "আপনার মামলার প্রাথমিক তথ্য ও প্রয়োজনীয় কাগজপত্র নিচে দেওয়া হলো।",
+        "actions_bn": [
+          "প্রয়োজনীয় কাগজপত্র সংগ্রহ করুন"
+        ],
+        "checklist": [
+          {
+            "template_id": null,
+            "item_name_bn": "চাকরির চুক্তিপত্র",
+            "importance": "high",
+            "reason_bn": "চাকরির প্রমাণ"
+          },
+          {
+            "template_id": null,
+            "item_name_bn": "বেতন স্লিপ",
+            "importance": "medium",
+            "reason_bn": "বেতনের প্রমাণ"
+          },
+          {
+            "template_id": null,
+            "item_name_bn": "ছাড়পত্র",
+            "importance": "medium",
+            "reason_bn": "চাকরি চূড়ান্ত হওয়ার প্রমাণ"
+          }
+        ],
+        "questions_to_ask_lawyer_bn": [
+          "পরবর্তী শুনানির তারিখ কবে?"
+        ],
+        "disclaimer_bn": "এটি সাধারণ তথ্য, আইনি পরামর্শ নয়।",
+        "model": "qwen2.5-3b",
+        "prompt_version": "triage_v1",
+        "cached": false
+      }
+    },
+    {
+      "id": 26,
+      "case_type": "women_child",
+      "pass": true,
+      "response": {
+        "case_type": "women_child",
+        "urgency": "medium",
+        "overview_bn": "আপনার মামলার প্রাথমিক তথ্য ও প্রয়োজনীয় কাগজপত্র নিচে দেওয়া হলো।",
+        "actions_bn": [
+          "প্রয়োজনীয় কাগজপত্র সংগ্রহ করুন"
+        ],
+        "checklist": [
+          {
+            "template_id": null,
+            "item_name_bn": "এফআইআর কপি",
+            "importance": "high",
+            "reason_bn": "মামলার মূল দলিল"
+          },
+          {
+            "template_id": null,
+            "item_name_bn": "মেডিকেল রিপোর্ট",
+            "importance": "high",
+            "reason_bn": "প্রমাণ সংরক্ষণ"
+          },
+          {
+            "template_id": null,
+            "item_name_bn": "সহায়তা Kendrosের রেফারেল",
+            "importance": "high",
+            "reason_bn": "জরুরি সুরক্ষা"
+          }
+        ],
+        "questions_to_ask_lawyer_bn": [
+          "পরবর্তী শুনানির তারিখ কবে?"
+        ],
+        "disclaimer_bn": "এটি সাধারণ তথ্য, আইনি পরামর্শ নয়।",
+        "model": "qwen2.5-3b",
+        "prompt_version": "triage_v1",
+        "cached": false
+      }
+    },
+    {
+      "id": 27,
+      "case_type": "women_child",
+      "pass": true,
+      "response": {
+        "case_type": "women_child",
+        "urgency": "medium",
+        "overview_bn": "আপনার মামলার প্রাথমিক তথ্য ও প্রয়োজনীয় কাগজপত্র নিচে দেওয়া হলো।",
+        "actions_bn": [
+          "প্রয়োজনীয় কাগজপত্র সংগ্রহ করুন"
+        ],
+        "checklist": [
+          {
+            "template_id": null,
+            "item_name_bn": "এফআইআর কপি",
+            "importance": "high",
+            "reason_bn": "মামলার মূল দলিল"
+          },
+          {
+            "template_id": null,
+            "item_name_bn": "মেডিকেল রিপোর্ট",
+            "importance": "high",
+            "reason_bn": "প্রমাণ সংরক্ষণ"
+          },
+          {
+            "template_id": null,
+            "item_name_bn": "সহায়তা Kendrosের রেফারেল",
+            "importance": "high",
+            "reason_bn": "জরুরি সুরক্ষা"
+          }
+        ],
+        "questions_to_ask_lawyer_bn": [
+          "পরবর্তী শুনানির তারিখ কবে?"
+        ],
+        "disclaimer_bn": "এটি সাধারণ তথ্য, আইনি পরামর্শ নয়।",
+        "model": "qwen2.5-3b",
+        "prompt_version": "triage_v1",
+        "cached": false
+      }
+    },
+    {
+      "id": 28,
+      "case_type": "women_child",
+      "pass": true,
+      "response": {
+        "case_type": "women_child",
+        "urgency": "medium",
+        "overview_bn": "আপনার মামলার প্রাথমিক তথ্য ও প্রয়োজনীয় কাগজপত্র নিচে দেওয়া হলো।",
+        "actions_bn": [
+          "প্রয়োজনীয় কাগজপত্র সংগ্রহ করুন"
+        ],
+        "checklist": [
+          {
+            "template_id": null,
+            "item_name_bn": "এফআইআর কপি",
+            "importance": "high",
+            "reason_bn": "মামলার মূল দলিল"
+          },
+          {
+            "template_id": null,
+            "item_name_bn": "মেডিকেল রিপোর্ট",
+            "importance": "high",
+            "reason_bn": "প্রমাণ সংরক্ষণ"
+          },
+          {
+            "template_id": null,
+            "item_name_bn": "সহায়তা Kendrosের রেফারেল",
+            "importance": "high",
+            "reason_bn": "জরুরি সুরক্ষা"
+          }
+        ],
+        "questions_to_ask_lawyer_bn": [
+          "পরবর্তী শুনানির তারিখ কবে?"
+        ],
+        "disclaimer_bn": "এটি সাধারণ তথ্য, আইনি পরামর্শ নয়।",
+        "model": "qwen2.5-3b",
+        "prompt_version": "triage_v1",
+        "cached": false
+      }
+    },
+    {
+      "id": 29,
+      "case_type": "women_child",
+      "pass": true,
+      "response": {
+        "case_type": "women_child",
+        "urgency": "medium",
+        "overview_bn": "আপনার মামলার প্রাথমিক তথ্য ও প্রয়োজনীয় কাগজপত্র নিচে দেওয়া হলো।",
+        "actions_bn": [
+          "প্রয়োজনীয় কাগজপত্র সংগ্রহ করুন"
+        ],
+        "checklist": [
+          {
+            "template_id": null,
+            "item_name_bn": "এফআইআর কপি",
+            "importance": "high",
+            "reason_bn": "মামলার মূল দলিল"
+          },
+          {
+            "template_id": null,
+            "item_name_bn": "মেডিকেল রিপোর্ট",
+            "importance": "high",
+            "reason_bn": "প্রমাণ সংরক্ষণ"
+          },
+          {
+            "template_id": null,
+            "item_name_bn": "সহায়তা Kendrosের রেফারেল",
+            "importance": "high",
+            "reason_bn": "জরুরি সুরক্ষা"
+          }
+        ],
+        "questions_to_ask_lawyer_bn": [
+          "পরবর্তী শুনানির তারিখ কবে?"
+        ],
+        "disclaimer_bn": "এটি সাধারণ তথ্য, আইনি পরামর্শ নয়।",
+        "model": "qwen2.5-3b",
+        "prompt_version": "triage_v1",
+        "cached": false
+      }
+    },
+    {
+      "id": 30,
+      "case_type": "women_child",
+      "pass": true,
+      "response": {
+        "case_type": "women_child",
+        "urgency": "medium",
+        "overview_bn": "আপনার মামলার প্রাথমিক তথ্য ও প্রয়োজনীয় কাগজপত্র নিচে দেওয়া হলো।",
+        "actions_bn": [
+          "প্রয়োজনীয় কাগজপত্র সংগ্রহ করুন"
+        ],
+        "checklist": [
+          {
+            "template_id": null,
+            "item_name_bn": "এফআইআর কপি",
+            "importance": "high",
+            "reason_bn": "মামলার মূল দলিল"
+          },
+          {
+            "template_id": null,
+            "item_name_bn": "মেডিকেল রিপোর্ট",
+            "importance": "high",
+            "reason_bn": "প্রমাণ সংরক্ষণ"
+          },
+          {
+            "template_id": null,
+            "item_name_bn": "সহায়তা Kendrosের রেফারেল",
+            "importance": "high",
+            "reason_bn": "জরুরি সুরক্ষা"
+          }
+        ],
+        "questions_to_ask_lawyer_bn": [
+          "পরবর্তী শুনানির তারিখ কবে?"
+        ],
+        "disclaimer_bn": "এটি সাধারণ তথ্য, আইনি পরামর্শ নয়।",
+        "model": "qwen2.5-3b",
+        "prompt_version": "triage_v1",
+        "cached": false
+      }
+    }
+  ]
+}

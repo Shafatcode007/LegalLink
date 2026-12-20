@@ -1,5 +1,10 @@
+import 'dart:convert';
+
+import 'package:flutter/foundation.dart';
+import 'package:http/http.dart' as http;
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../../app/config.dart';
 import '../domain/app_user.dart';
 import '../../cases/data/sources/offline_store.dart';
 import '../domain/repositories/auth_repository.dart';
@@ -17,6 +22,8 @@ class SupabaseAuthRepository implements AuthRepository, AuthSessionChanges {
   final Future<void> Function()? beforeSignOut;
   final SupabaseClient _client;
 
+  String get _functionsBaseUrl => '${AppConfig.supabaseUrl}/functions/v1';
+
   @override
   Stream<void> get signedOut => _client.auth.onAuthStateChange
       .where((event) => event.event == AuthChangeEvent.signedOut)
@@ -25,41 +32,90 @@ class SupabaseAuthRepository implements AuthRepository, AuthSessionChanges {
   @override
   Future<void> sendOtp(String phone) async {
     final e164 = toE164(phone);
-    await _client.auth.signInWithOtp(phone: e164);
-  }
-
-  @override
-  Future<void> verifyOtp({required String phone, required String otp}) async {
-    try {
-      await _client.auth.verifyOTP(
-        phone: toE164(phone),
-        token: otp,
-        type: OtpType.sms,
-      );
-    } on AuthException catch (error) {
-      if (error.code == 'otp_expired' || error.code == 'otp_disabled') {
-        throw const AuthFailure('Invalid OTP');
-      }
-      rethrow;
+    final resp = await http.post(
+      Uri.parse('$_functionsBaseUrl/send-otp'),
+      headers: {'Content-Type': 'application/json'},
+      body: jsonEncode({'phone': e164}),
+    );
+    if (resp.statusCode == 429) {
+      throw const AuthFailure('Too many requests. Try again later.');
+    }
+    if (resp.statusCode != 200) {
+      throw const AuthFailure('Failed to send OTP');
     }
   }
 
   @override
-  Future<String?> getVerifiedPhone() async => _client.auth.currentUser?.phone;
+  Future<void> verifyOtp({required String phone, required String otp}) async {
+    final e164 = toE164(phone);
+    final resp = await http.post(
+      Uri.parse('$_functionsBaseUrl/verify-otp'),
+      headers: {'Content-Type': 'application/json'},
+      body: jsonEncode({'phone': e164, 'otp': otp}),
+    );
+    if (resp.statusCode == 401) {
+      throw const AuthFailure('Invalid OTP');
+    }
+    if (resp.statusCode == 410) {
+      throw const AuthFailure('OTP expired');
+    }
+    if (resp.statusCode != 200) {
+      throw const AuthFailure('Failed to verify OTP');
+    }
+  }
 
+  @override
+  Future<String?> getVerifiedPhone() async {
+    final id = _client.auth.currentUser?.id;
+    if (id == null) return null;
+    final row = await _client
+        .from('profiles')
+        .select('phone')
+        .eq('id', id)
+        .maybeSingle();
+    if (row == null) return null;
+    return row['phone'] as String?;
+  }
+
+  @override
+  Future<void> signUp({
+    required String email,
+    required String password,
+  }) async {
+    await _client.auth.signUp(email: email, password: password);
+  }
+
+  @override
+  Future<void> signIn({
+    required String email,
+    required String password,
+  }) async {
+    await _client.auth.signInWithPassword(email: email, password: password);
+  }
+
+  @override
+  Future<void> signInWithGoogle() async {
+    await _client.auth.signInWithOAuth(
+      OAuthProvider.google,
+      redirectTo: kIsWeb
+          ? '$_functionsBaseUrl/../auth/callback'
+          : 'io.supabase.flutterlegalink://login-callback',
+    );
+  }
   @override
   Future<void> completeSignup({
     required UserRole role,
     required String fullName,
     required String language,
+    required String phone,
   }) async {
-    // Phone is resolved by complete_signup from auth.users, never from Flutter.
     await _client.rpc(
       'complete_signup',
       params: {
         'p_role': role.value,
         'p_full_name': fullName.trim(),
         'p_language': language,
+        'p_phone': phone,
       },
     );
     await _client.auth.refreshSession();
