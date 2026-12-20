@@ -17,25 +17,27 @@ void main() {
       'OTP request and verification use the same E.164 phone for $phone',
       () async {
         final requests = <http.Request>[];
+        final transport = MockClient((request) async {
+          requests.add(request);
+          return http.Response(
+            request.url.path.endsWith('/send-otp')
+                ? '{}'
+                : '{"code":400,"error_code":"otp_expired","msg":"Test OTP"}',
+            request.url.path.endsWith('/send-otp') ? 200 : 400,
+            headers: {'content-type': 'application/json'},
+          );
+        });
         final client = SupabaseClient(
           'https://example.supabase.co',
           'public-test-key',
           authOptions: const AuthClientOptions(autoRefreshToken: false),
-          httpClient: MockClient((request) async {
-            requests.add(request);
-            return http.Response(
-              request.url.path.endsWith('/otp')
-                  ? '{}'
-                  : '{"code":400,"error_code":"otp_expired","msg":"Test OTP"}',
-              request.url.path.endsWith('/otp') ? 200 : 400,
-              headers: {'content-type': 'application/json'},
-            );
-          }),
+          httpClient: transport,
         );
         addTearDown(client.dispose);
         final repository = SupabaseAuthRepository(
           client,
           functionsBaseUrl: 'https://example.supabase.co/functions/v1',
+          transport: transport,
         );
         await repository.sendOtp(phone);
         await expectLater(

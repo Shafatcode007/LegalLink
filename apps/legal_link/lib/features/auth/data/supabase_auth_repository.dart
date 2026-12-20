@@ -23,10 +23,13 @@ class SupabaseAuthRepository
     this._client, {
     this.beforeSignOut,
     String? functionsBaseUrl,
-  }) : _functionsBaseUrlOverride = functionsBaseUrl;
+    http.Client? transport,
+  }) : _functionsBaseUrlOverride = functionsBaseUrl,
+       _transport = transport ?? http.Client();
   final Future<void> Function()? beforeSignOut;
   final SupabaseClient _client;
   final String? _functionsBaseUrlOverride;
+  final http.Client _transport;
 
   String get _functionsBaseUrl =>
       _functionsBaseUrlOverride ?? '${AppConfig.supabaseUrl}/functions/v1';
@@ -39,7 +42,7 @@ class SupabaseAuthRepository
   @override
   Future<void> sendOtp(String phone) async {
     final e164 = toE164(phone);
-    final resp = await http.post(
+    final resp = await _transport.post(
       Uri.parse('$_functionsBaseUrl/send-otp'),
       headers: {'Content-Type': 'application/json'},
       body: jsonEncode({'phone': e164}),
@@ -55,7 +58,7 @@ class SupabaseAuthRepository
   @override
   Future<void> verifyOtp({required String phone, required String otp}) async {
     final e164 = toE164(phone);
-    final resp = await http.post(
+    final resp = await _transport.post(
       Uri.parse('$_functionsBaseUrl/verify-otp'),
       headers: {'Content-Type': 'application/json'},
       body: jsonEncode({'phone': e164, 'otp': otp}),
