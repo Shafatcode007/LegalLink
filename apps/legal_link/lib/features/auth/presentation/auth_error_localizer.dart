@@ -27,6 +27,12 @@ String localizedAuthError(AppLocalizations l10n, String? error) {
     case 'Failed to send verification code':
       return l10n.smsSendFailed;
 
+    case 'Email login is available in live Supabase mode':
+      return 'ইমেইল লগইন শুধুমাত্র লাইভ Supabase মোডে সক্রিয়।';
+
+    case 'Invalid login credentials':
+      return 'ইমেইল বা পাসওয়ার্ড সঠিক নয়।';
+
     default:
       return l10n.somethingWentWrong;
   }

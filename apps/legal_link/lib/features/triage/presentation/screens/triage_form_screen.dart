@@ -275,6 +275,8 @@ class _TriageFormScreenState extends ConsumerState<TriageFormScreen> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             _buildIntroHeader(),
+            const SizedBox(height: 12),
+            _buildGatewayHealthRow(state, notifier),
             const SizedBox(height: 14),
             _buildDemoScenarioChips(notifier),
             const SizedBox(height: 18),
@@ -287,6 +289,10 @@ class _TriageFormScreenState extends ConsumerState<TriageFormScreen> {
             _buildSituationField(),
             const SizedBox(height: 18),
             _buildUrgencySelector(state, notifier),
+            if (state.errorMessage != null) ...[
+              const SizedBox(height: 16),
+              _buildErrorBanner(state.errorMessage!),
+            ],
             const SizedBox(height: 22),
             AppButton.primary(
               label: 'নথির প্রাথমিক তালিকা দেখুন (Submit Q&A)',
@@ -318,6 +324,96 @@ class _TriageFormScreenState extends ConsumerState<TriageFormScreen> {
           ),
         ),
       ],
+    );
+  }
+
+  Widget _buildGatewayHealthRow(
+    TriageFormState state,
+    TriageNotifier notifier,
+  ) {
+    final health = state.health;
+    return Wrap(
+      spacing: 8,
+      runSpacing: 8,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      children: [
+        MinTapTarget(
+          minHeight: 48,
+          minWidth: 48,
+          child: OutlinedButton.icon(
+            onPressed: state.isCheckingHealth
+                ? null
+                : notifier.checkGatewayHealth,
+            icon: const Icon(Icons.health_and_safety_outlined, size: 18),
+            label: Text(
+              state.isCheckingHealth
+                  ? 'যাচাই হচ্ছে...'
+                  : 'AI Gateway স্থিতি যাচাই',
+              style: AppTypography.caption(
+                fontSize: 13,
+                fontWeight: FontWeight.w600,
+                color: AppColors.oxford,
+              ),
+            ),
+          ),
+        ),
+        if (health != null) _buildHealthPill(health),
+      ],
+    );
+  }
+
+  Widget _buildHealthPill(AiHealthStatus health) {
+    final ok = health.reachable;
+    final label = !ok
+        ? 'Gateway সংযোগ ব্যর্থ'
+        : health.hasApiKey
+        ? 'সংযুক্ত (${health.provider} • API Key সক্রিয়)'
+        : 'সংযুক্ত (${health.provider})';
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      decoration: BoxDecoration(
+        color: ok ? AppColors.brassWash : AppColors.burgundyWash,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: ok ? AppColors.brass : AppColors.burgundy),
+      ),
+      child: Text(
+        label,
+        style: AppTypography.caption(
+          fontSize: 12,
+          fontWeight: FontWeight.w600,
+          color: ok ? AppColors.brass : AppColors.burgundy,
+        ),
+      ),
+    );
+  }
+
+  Widget _buildErrorBanner(String message) {
+    return Semantics(
+      liveRegion: true,
+      child: Container(
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(
+          color: AppColors.burgundyWash,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: AppColors.burgundy),
+        ),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Icon(Icons.error_outline, color: AppColors.burgundy),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                message,
+                style: AppTypography.banglaBody(
+                  fontSize: 16,
+                  color: AppColors.burgundy,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 

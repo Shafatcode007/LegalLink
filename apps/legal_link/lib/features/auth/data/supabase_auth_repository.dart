@@ -17,7 +17,8 @@ String toE164(String input) {
   return '+880$digits';
 }
 
-class SupabaseAuthRepository implements AuthRepository, AuthSessionChanges {
+class SupabaseAuthRepository
+    implements AuthRepository, AuthSessionChanges, EmailPasswordAuthRepository {
   SupabaseAuthRepository(this._client, {this.beforeSignOut});
   final Future<void> Function()? beforeSignOut;
   final SupabaseClient _client;
@@ -65,6 +66,35 @@ class SupabaseAuthRepository implements AuthRepository, AuthSessionChanges {
   }
 
   @override
+  Future<void> signInWithEmailPassword({
+    required String email,
+    required String password,
+    required bool createAccount,
+  }) async {
+    try {
+      if (createAccount) {
+        await _client.auth.signUp(email: email.trim(), password: password);
+      } else {
+        await _client.auth.signInWithPassword(
+          email: email.trim(),
+          password: password,
+        );
+      }
+    } on AuthException catch (error) {
+      throw AuthFailure(error.message);
+    }
+  }
+
+  @override
+  Future<String?> getVerifiedPhone() async {
+    final user = _client.auth.currentUser;
+    final phone = user?.phone;
+    if (phone != null && phone.isNotEmpty) return phone;
+    final email = user?.email;
+    return (email != null && email.isNotEmpty) ? email : null;
+  }
+
+  @override
   Future<void> signUp({
     required String email,
     required String password,
@@ -97,14 +127,6 @@ class SupabaseAuthRepository implements AuthRepository, AuthSessionChanges {
     );
   }
 
-  @override
-  Future<String?> getVerifiedPhone() async {
-    final user = _client.auth.currentUser;
-    final phone = user?.phone;
-    if (phone != null && phone.isNotEmpty) return phone;
-    final email = user?.email;
-    return (email != null && email.isNotEmpty) ? email : null;
-  }
   @override
   Future<void> completeSignup({
     required UserRole role,
@@ -145,10 +167,15 @@ class SupabaseAuthRepository implements AuthRepository, AuthSessionChanges {
       'admin' => UserRole.admin,
       _ => throw const AuthFailure('Unsupported account'),
     };
-    final phone = row['phone'] as String;
+    final rawPhone = (row['phone'] as String?)?.trim() ?? '';
+    final phone = rawPhone.isEmpty
+        ? (_client.auth.currentUser?.email ?? '')
+        : (rawPhone.startsWith('+') || rawPhone.contains('@')
+              ? rawPhone
+              : '+$rawPhone');
     return AppUser(
       id: row['id'] as String,
-      phone: phone.startsWith('+') ? phone : '+$phone',
+      phone: phone,
       fullName: row['full_name'] as String,
       language: row['language'] as String,
       role: role,

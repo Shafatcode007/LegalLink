@@ -12,6 +12,15 @@ abstract interface class AuthSessionChanges {
   Stream<void> get signedOut;
 }
 
+/// Optional email + password sign-in capability (live Supabase free-tier auth).
+abstract interface class EmailPasswordAuthRepository {
+  Future<void> signInWithEmailPassword({
+    required String email,
+    required String password,
+    required bool createAccount,
+  });
+}
+
 abstract interface class AuthRepository {
   Future<void> sendOtp(String phone);
 

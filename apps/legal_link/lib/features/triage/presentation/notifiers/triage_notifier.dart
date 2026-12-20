@@ -12,6 +12,8 @@ class TriageFormState {
     this.situationBn = '',
     this.urgency = 'high',
     this.isSubmitting = false,
+    this.isCheckingHealth = false,
+    this.health,
     this.result,
     this.errorMessage,
   });
@@ -22,6 +24,8 @@ class TriageFormState {
   final String situationBn;
   final String urgency;
   final bool isSubmitting;
+  final bool isCheckingHealth;
+  final AiHealthStatus? health;
   final TriageResult? result;
   final String? errorMessage;
 
@@ -32,6 +36,8 @@ class TriageFormState {
     String? situationBn,
     String? urgency,
     bool? isSubmitting,
+    bool? isCheckingHealth,
+    AiHealthStatus? health,
     TriageResult? result,
     bool clearResult = false,
     String? errorMessage,
@@ -44,6 +50,8 @@ class TriageFormState {
       situationBn: situationBn ?? this.situationBn,
       urgency: urgency ?? this.urgency,
       isSubmitting: isSubmitting ?? this.isSubmitting,
+      isCheckingHealth: isCheckingHealth ?? this.isCheckingHealth,
+      health: health ?? this.health,
       result: clearResult ? null : (result ?? this.result),
       errorMessage: clearError ? null : (errorMessage ?? this.errorMessage),
     );
@@ -75,6 +83,15 @@ class TriageNotifier extends Notifier<TriageFormState> {
     state = state.copyWith(urgency: value);
   }
 
+  Future<AiHealthStatus> checkGatewayHealth() async {
+    state = state.copyWith(isCheckingHealth: true);
+    final status = await ref.read(aiServiceProvider).checkHealth();
+    if (ref.mounted) {
+      state = state.copyWith(isCheckingHealth: false, health: status);
+    }
+    return status;
+  }
+
   Future<TriageResult?> submit({String? caseId}) async {
     if (state.isSubmitting) return null;
     state = state.copyWith(
@@ -83,12 +100,14 @@ class TriageNotifier extends Notifier<TriageFormState> {
       clearResult: true,
     );
     try {
+      final story = state.situationBn.trim();
       final input = TriageInput(
         caseType: state.caseType,
         answers: {
+          'story': story,
           'arrest_status': state.arrestStatus,
           'thana_or_court': state.thanaOrCourt.trim(),
-          'situation_bn': state.situationBn.trim(),
+          'situation_bn': story,
           'urgency': state.urgency,
         },
       );

@@ -7,4 +7,7 @@ abstract interface class AIService {
   Future<TriageResult> triage(TriageInput input);
 
   Future<SummaryDraft> summarize(SummaryInput input);
+
+  Future<AiHealthStatus> checkHealth() async =>
+      const AiHealthStatus(reachable: true, provider: 'template');
 }
