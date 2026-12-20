@@ -163,10 +163,10 @@ class StubCaseRepository implements CaseRepository {
   }) async* {
     // Stub has no realtime; emit the current detail once then stay silent.
     yield* Stream.value(
-      _filterHearings(_store.putIfAbsent(
-        caseId,
-        () => _buildSeededBailCase(caseId),
-      ), clientReadOnly),
+      _filterHearings(
+        _store.putIfAbsent(caseId, () => _buildSeededBailCase(caseId)),
+        clientReadOnly,
+      ),
     );
   }
 

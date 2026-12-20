@@ -1,4 +1,4 @@
-﻿import 'package:hive_flutter/hive_flutter.dart';
+import 'package:hive_flutter/hive_flutter.dart';
 
 import '../domain/app_user.dart';
 import '../domain/repositories/auth_repository.dart';
@@ -33,20 +33,14 @@ class MockAuthRepository implements AuthRepository {
   }
 
   @override
-  Future<void> signUp({
-    required String email,
-    required String password,
-  }) async {
+  Future<void> signUp({required String email, required String password}) async {
     await Future<void>.delayed(const Duration(milliseconds: 500));
     await _box.put('email', email);
     await _box.put('authenticated', true);
   }
 
   @override
-  Future<void> signIn({
-    required String email,
-    required String password,
-  }) async {
+  Future<void> signIn({required String email, required String password}) async {
     await Future<void>.delayed(const Duration(milliseconds: 500));
     await _box.put('email', email);
     await _box.put('authenticated', true);

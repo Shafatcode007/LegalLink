@@ -325,10 +325,7 @@ class AuthController extends Notifier<AuthState> {
   }
 
   /// Sign up with email + password (creates Supabase Auth session).
-  Future<bool> signUp({
-    required String email,
-    required String password,
-  }) async {
+  Future<bool> signUp({required String email, required String password}) async {
     state = state.copyWith(loading: true, clearError: true);
     try {
       await _repository.signUp(email: email, password: password);
@@ -346,10 +343,7 @@ class AuthController extends Notifier<AuthState> {
   }
 
   /// Sign in with email + password.
-  Future<bool> signIn({
-    required String email,
-    required String password,
-  }) async {
+  Future<bool> signIn({required String email, required String password}) async {
     state = state.copyWith(loading: true, clearError: true);
     try {
       await _repository.signIn(email: email, password: password);

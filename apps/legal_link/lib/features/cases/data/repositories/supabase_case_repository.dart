@@ -174,7 +174,9 @@ class SupabaseCaseRepository implements CaseRepository {
               .single()
               .timeout(const Duration(seconds: 12));
           if (!controller.isClosed) {
-            controller.add(_filterAndSort(CaseDetailDto.fromJson(row), clientReadOnly));
+            controller.add(
+              _filterAndSort(CaseDetailDto.fromJson(row), clientReadOnly),
+            );
           }
         } catch (_) {
           // Emit nothing on transient failure; next change will retry.
@@ -183,7 +185,8 @@ class SupabaseCaseRepository implements CaseRepository {
     );
 
     channel.subscribe((status, error) {
-      if (status == RealtimeSubscribeStatus.closed || status == RealtimeSubscribeStatus.channelError) {
+      if (status == RealtimeSubscribeStatus.closed ||
+          status == RealtimeSubscribeStatus.channelError) {
         if (!controller.isClosed) controller.close();
       }
     });

@@ -7,6 +7,7 @@ import 'package:legal_link/shared/shared.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../auth_error_localizer.dart';
 import '../providers/auth_controller.dart';
+
 import 'package:legal_link/shared/widgets/auth_page_frame.dart';
 
 class EmailSignUpScreen extends ConsumerStatefulWidget {
@@ -95,7 +96,9 @@ class _EmailSignUpScreenState extends ConsumerState<EmailSignUpScreen> {
               keyboardType: TextInputType.emailAddress,
               textInputAction: TextInputAction.next,
               autofillHints: const [AutofillHints.email],
-              inputFormatters: [FilteringTextInputFormatter.singleLineFormatter],
+              inputFormatters: [
+                FilteringTextInputFormatter.singleLineFormatter,
+              ],
               decoration: InputDecoration(
                 labelText: l10n.email,
                 hintText: l10n.emailPlaceholder,
@@ -118,14 +121,18 @@ class _EmailSignUpScreenState extends ConsumerState<EmailSignUpScreen> {
               keyboardType: TextInputType.visiblePassword,
               textInputAction: TextInputAction.done,
               autofillHints: const [AutofillHints.password],
-              inputFormatters: [FilteringTextInputFormatter.singleLineFormatter],
+              inputFormatters: [
+                FilteringTextInputFormatter.singleLineFormatter,
+              ],
               obscureText: _obscure,
               decoration: InputDecoration(
                 labelText: l10n.password,
                 hintText: l10n.passwordPlaceholder,
                 prefixIcon: const Icon(Icons.lock_outlined),
                 suffixIcon: IconButton(
-                  icon: Icon(_obscure ? Icons.visibility : Icons.visibility_off),
+                  icon: Icon(
+                    _obscure ? Icons.visibility : Icons.visibility_off,
+                  ),
                   onPressed: () => setState(() => _obscure = !_obscure),
                 ),
                 constraints: const BoxConstraints(minHeight: 52),
@@ -182,7 +189,9 @@ class _EmailSignUpScreenState extends ConsumerState<EmailSignUpScreen> {
             AppButton.secondary(
               label: l10n.signInWithGoogle,
               icon: const Icon(Icons.login),
-              onPressed: auth.loading || auth.initializing ? null : _signUpWithGoogle,
+              onPressed: auth.loading || auth.initializing
+                  ? null
+                  : _signUpWithGoogle,
               isLoading: auth.loading,
               isFullWidth: true,
             ),
@@ -199,13 +208,10 @@ class _EmailSignUpScreenState extends ConsumerState<EmailSignUpScreen> {
                     children: [
                       TextSpan(
                         text: l10n.continueText,
-                        style: Theme.of(context)
-                            .textTheme
-                            .bodyMedium
-                            ?.copyWith(
-                              fontWeight: FontWeight.w600,
-                              color: AppColors.oxford,
-                            ),
+                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                          fontWeight: FontWeight.w600,
+                          color: AppColors.oxford,
+                        ),
                       ),
                     ],
                   ),
@@ -219,10 +225,10 @@ class _EmailSignUpScreenState extends ConsumerState<EmailSignUpScreen> {
   }
 
   Widget _failure(AppLocalizations l10n, String? error) => Semantics(
-        liveRegion: true,
-        child: AuthHint(
-          icon: Icons.error_outline,
-          text: localizedAuthError(l10n, error),
-        ),
-      );
+    liveRegion: true,
+    child: AuthHint(
+      icon: Icons.error_outline,
+      text: localizedAuthError(l10n, error),
+    ),
+  );
 }

@@ -25,6 +25,7 @@ const TIMEOUT_MS = 30_000;
 export interface TriageInput {
   case_type: CaseType;
   answers: Record<string, unknown>;
+  names?: string[];
 }
 
 export interface SummaryInput {
@@ -93,7 +94,7 @@ export class AiService {
     const provider = this.triageProvider;
     if (!provider) return this.triageFallback(input.case_type, 'no_provider', 'none');
 
-    const { answers, restore } = redactAnswers(input.answers, []);
+    const { answers, restore } = redactAnswers(input.answers, input.names ?? []);
     const user = JSON.stringify({ case_type: input.case_type, answers });
     for (let attempt = 0; attempt < 2; attempt++) {
       let result: TriageResponseBody;

@@ -76,6 +76,7 @@ export type ChecklistItem = z.infer<typeof ChecklistItemSchema>;
 export const TriageRequestSchema = z.object({
   case_type: z.enum(CASE_TYPES),
   answers: z.record(z.string(), z.unknown()).optional().default({}),
+  names: z.array(z.string().trim().min(1).max(100)).max(20).optional(),
 });
 
 export type TriageRequest = z.infer<typeof TriageRequestSchema>;

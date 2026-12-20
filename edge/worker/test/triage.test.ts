@@ -216,7 +216,7 @@ describe('AiService.triage — PII redaction (TRD §6.4 step 4)', () => {
     const provider = scripted([
       validOutput({ overview_bn: '[NAME_1] এর জন্য [PHONE] নম্বরে যোগাযোগ করুন।' }),
     ]);
-    const result = await service(provider).triage({ case_type: 'bail', answers });
+    const result = await service(provider).triage({ case_type: 'bail', answers, names: ['রহিম'] });
 
     const sent = provider.calls[0];
     for (const pii of ['01712345678', '1234567890123', 'রহিম']) expect(sent).not.toContain(pii);

@@ -3,7 +3,7 @@ export interface RedactionResult {
   restore: (text: string) => string;
 }
 
-const PHONE_RE = /\+?8801\d{9}/g;
+const PHONE_RE = /(?:\+?8801\d{9}|01[3-9]\d{8})/g;
 const NID_RE = /\b\d{10,17}\b/g;
 
 function escapeRegExp(value: string): string {

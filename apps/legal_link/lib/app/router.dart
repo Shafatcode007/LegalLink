@@ -45,7 +45,10 @@ final routerProvider = Provider<GoRouter>((ref) {
 });
 
 List<RouteBase> _buildRoutes(AuthState auth) => [
-  GoRoute(path: '/login', builder: (context, state) => const EmailSignInScreen()),
+  GoRoute(
+    path: '/login',
+    builder: (context, state) => const EmailSignInScreen(),
+  ),
   GoRoute(
     path: '/sign-up',
     builder: (context, state) => const EmailSignUpScreen(),

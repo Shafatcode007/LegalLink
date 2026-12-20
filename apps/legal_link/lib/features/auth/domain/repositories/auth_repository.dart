@@ -28,15 +28,9 @@ abstract interface class AuthRepository {
 
   Future<String?> getVerifiedPhone();
 
-  Future<void> signUp({
-    required String email,
-    required String password,
-  });
+  Future<void> signUp({required String email, required String password});
 
-  Future<void> signIn({
-    required String email,
-    required String password,
-  });
+  Future<void> signIn({required String email, required String password});
 
   /// Sign in with Google via Supabase OAuth (web view redirect).
   Future<void> signInWithGoogle();

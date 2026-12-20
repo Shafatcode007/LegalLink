@@ -11,7 +11,7 @@ import 'package:legal_link/features/auth/domain/app_user.dart';
 import 'package:legal_link/features/auth/domain/repositories/auth_repository.dart';
 import 'package:legal_link/features/auth/domain/user_role.dart';
 import 'package:legal_link/features/auth/presentation/providers/auth_controller.dart';
-import 'package:legal_link/features/auth/presentation/screens/phone_screen.dart';
+import 'package:legal_link/features/auth/presentation/screens/email_sign_in_screen.dart';
 import 'package:legal_link/features/triage/data/triage_result_mapper.dart';
 import 'package:legal_link/features/triage/data/worker_ai_service.dart';
 import 'package:legal_link/features/triage/domain/ai_service.dart';
@@ -78,10 +78,7 @@ class _FakeEmailAuthRepo
   }
 
   @override
-  Future<void> signUp({
-    required String email,
-    required String password,
-  }) async {
+  Future<void> signUp({required String email, required String password}) async {
     lastEmail = email;
     user = AppUser(
       id: 'email-user-1',
@@ -93,10 +90,7 @@ class _FakeEmailAuthRepo
   }
 
   @override
-  Future<void> signIn({
-    required String email,
-    required String password,
-  }) async {
+  Future<void> signIn({required String email, required String password}) async {
     lastEmail = email;
     user = AppUser(
       id: 'email-user-1',
@@ -393,9 +387,7 @@ void main() {
   });
 
   group('Email + Password Auth integration', () {
-    testWidgets('PhoneScreen toggles email login and signs in user', (
-      tester,
-    ) async {
+    testWidgets('EmailSignInScreen signs in user', (tester) async {
       final repo = _FakeEmailAuthRepo();
       await tester.pumpWidget(
         ProviderScope(
@@ -403,31 +395,25 @@ void main() {
           child: const MaterialApp(
             localizationsDelegates: AppLocalizations.localizationsDelegates,
             supportedLocales: AppLocalizations.supportedLocales,
-            home: PhoneScreen(),
+            home: EmailSignInScreen(),
           ),
         ),
       );
       await tester.pumpAndSettle();
 
-      final toggle = find.text('ইমেইল ও পাসওয়ার্ড দিয়ে প্রবেশ (Email Login)');
-      await tester.ensureVisible(toggle);
-      await tester.tap(toggle);
-      await tester.pumpAndSettle();
-
       await tester.enterText(
-        find.byType(TextFormField).first,
+        find.byType(TextFormField).at(0),
         'albir@example.com',
       );
-      await tester.enterText(find.byType(TextFormField).last, 'secret123');
+      await tester.enterText(find.byType(TextFormField).at(1), 'secret123');
       await tester.pump();
 
-      final signInBtn = find.text('ইমেইল দিয়ে প্রবেশ করুন (Sign In)');
+      final signInBtn = find.text('ইমেইল দিয়ে প্রবেশ করুন (Sign In)');
       await tester.ensureVisible(signInBtn);
       await tester.tap(signInBtn);
       await tester.pumpAndSettle();
 
       expect(repo.lastEmail, 'albir@example.com');
-      expect(repo.lastCreateAccount, isFalse);
       expect(repo.user, isNotNull);
     });
   });

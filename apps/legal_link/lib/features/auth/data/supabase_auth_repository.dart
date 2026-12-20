@@ -95,18 +95,12 @@ class SupabaseAuthRepository
   }
 
   @override
-  Future<void> signUp({
-    required String email,
-    required String password,
-  }) async {
+  Future<void> signUp({required String email, required String password}) async {
     await _client.auth.signUp(email: email, password: password);
   }
 
   @override
-  Future<void> signIn({
-    required String email,
-    required String password,
-  }) async {
+  Future<void> signIn({required String email, required String password}) async {
     try {
       await _client.auth.signInWithPassword(
         email: email.trim(),

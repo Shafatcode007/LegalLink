@@ -24,6 +24,7 @@ triageRoutes.post(
     const result = await service.triage({
       case_type: input.case_type,
       answers: input.answers ?? {},
+      names: input.names ?? [],
     });
     return c.json(result);
   },

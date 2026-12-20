@@ -19,10 +19,10 @@ class WorkerAIService implements AIService {
     TemplateAIService? fallback,
     this.timeout = const Duration(seconds: 30),
   }) : _baseUrl = baseUrl.endsWith('/')
-            ? baseUrl.substring(0, baseUrl.length - 1)
-            : baseUrl,
-        _client = client ?? http.Client(),
-        _fallback = fallback ?? TemplateAIService();
+           ? baseUrl.substring(0, baseUrl.length - 1)
+           : baseUrl,
+       _client = client ?? http.Client(),
+       _fallback = fallback ?? TemplateAIService();
 
   final String _baseUrl;
   final http.Client _client;
