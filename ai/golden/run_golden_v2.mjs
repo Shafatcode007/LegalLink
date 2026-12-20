@@ -133,8 +133,11 @@ async function runMock() {
 
 async function runLive() {
   const workerUrl = process.env.WORKER_URL ?? 'https://legallink-llm-gateway-prod.atauz-shafat.workers.dev';
-  const supabaseUrl = process.env.SUPABASE_URL ?? 'https://pxfbrapkosgwvplztftxk.supabase.co';
+  const supabaseUrl = process.env.SUPABASE_URL ?? 'https://pxfbrapkosgwvplztfxk.supabase.co';
   const anonKey = process.env.ANON_KEY ?? 'sb_publishable_5lxPh8zNP_2GoqdzddaeIg_1ecpXW_p';
+
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
 
   let jwt = process.env.TEST_JWT;
   if (!jwt && process.env.TEST_EMAIL && process.env.TEST_PASSWORD) {
@@ -164,7 +167,8 @@ async function runLive() {
 
   console.log(`Running Golden Set v2 in LIVE mode against ${workerUrl}...`);
 
-  for (const entry of entries) {
+  for (let i = 0; i < entries.length; i++) {
+    const entry = entries[i];
     const entryResult = {
       id: entry.id,
       case_type: entry.case_type,
@@ -248,6 +252,7 @@ async function runLive() {
     }
 
     results.push(entryResult);
+    await sleep(1000); // 1s pacing between requests
   }
 
   await writeResults();
