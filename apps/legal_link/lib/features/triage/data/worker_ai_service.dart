@@ -42,23 +42,7 @@ class WorkerAIService implements AIService {
             jsonDecode(utf8.decode(response.bodyBytes)) as Map<String, dynamic>;
         return triageResultFromJson(decoded);
       }
-      if (response.statusCode == 429) {
-        Object? reset;
-        try {
-          final body = jsonDecode(utf8.decode(response.bodyBytes));
-          if (body is Map) {
-            final error = body['error'];
-            reset = error is Map ? error['reset_at'] : null;
-          }
-        } on FormatException {
-          // Proxies may return plain text for a rate limit.
-        }
-        throw StateError('rate_limited ${reset ?? ""}');
-      }
-      if (response.statusCode == 403) throw StateError('Account not verified');
-      if (response.statusCode < 500) {
-        throw StateError('অনুরোধ গ্রহণ করা হয়নি।');
-      }
+      _throwIfClientError(response);
     } on StateError {
       rethrow;
     } catch (_) {
@@ -84,6 +68,26 @@ class WorkerAIService implements AIService {
       // Fall back to raw advocate notes on error/timeout.
     }
     return _fallback.summarize(input);
+  }
+
+  void _throwIfClientError(http.Response response) {
+    if (response.statusCode == 429) {
+      Object? reset;
+      try {
+        final body = jsonDecode(utf8.decode(response.bodyBytes));
+        if (body is Map) {
+          final error = body['error'];
+          reset = error is Map ? error['reset_at'] : null;
+        }
+      } on FormatException {
+        // Proxies may return plain text for a rate limit.
+      }
+      throw StateError('rate_limited ${reset ?? ""}');
+    }
+    if (response.statusCode == 403) throw StateError('Account not verified');
+    if (response.statusCode < 500) {
+      throw StateError('অনুরোধ গ্রহণ করা হয়নি।');
+    }
   }
 
   Future<http.Response> _postJson(

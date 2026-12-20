@@ -65,19 +65,6 @@ class SupabaseAuthRepository implements AuthRepository, AuthSessionChanges {
   }
 
   @override
-  Future<String?> getVerifiedPhone() async {
-    final id = _client.auth.currentUser?.id;
-    if (id == null) return null;
-    final row = await _client
-        .from('profiles')
-        .select('phone')
-        .eq('id', id)
-        .maybeSingle();
-    if (row == null) return null;
-    return row['phone'] as String?;
-  }
-
-  @override
   Future<void> signUp({
     required String email,
     required String password,
@@ -90,7 +77,14 @@ class SupabaseAuthRepository implements AuthRepository, AuthSessionChanges {
     required String email,
     required String password,
   }) async {
-    await _client.auth.signInWithPassword(email: email, password: password);
+    try {
+      await _client.auth.signInWithPassword(
+        email: email.trim(),
+        password: password,
+      );
+    } on AuthException catch (error) {
+      throw AuthFailure(error.message);
+    }
   }
 
   @override
@@ -101,6 +95,15 @@ class SupabaseAuthRepository implements AuthRepository, AuthSessionChanges {
           ? '$_functionsBaseUrl/../auth/callback'
           : 'io.supabase.flutterlegalink://login-callback',
     );
+  }
+
+  @override
+  Future<String?> getVerifiedPhone() async {
+    final user = _client.auth.currentUser;
+    final phone = user?.phone;
+    if (phone != null && phone.isNotEmpty) return phone;
+    final email = user?.email;
+    return (email != null && email.isNotEmpty) ? email : null;
   }
   @override
   Future<void> completeSignup({
