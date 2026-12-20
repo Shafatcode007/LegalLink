@@ -6,8 +6,11 @@
  * Modes:
  *   --mode=mock       Offline, zero API keys. Exercises redaction + fallback
  *                     validation pipeline directly (no network).
- *   --mode=live       Hits prod Worker /v1/ai/summarize with real JWT.
- *                     Requires TEST_EMAIL/TEST_PASSWORD env or TEST_JWT.
+ *   --mode=live       Hits prod Worker /v1/ai/summarize with real JWTs. Rotates
+ *                     a fresh signup per entry — the Worker rate-limits summarize
+ *                     to 20/24h per user (src/services/rate_limiter.ts).
+ *                     TEST_JWT or TEST_EMAIL+TEST_PASSWORD pins one JWT for all
+ *                     entries (rotation disabled).
  *
  * Results written to ai/golden/results/w5_gemini.json
  * Exit code 0 only if 30/30 pass.
@@ -138,37 +141,61 @@ async function runLive() {
 
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-
-  let jwt = process.env.TEST_JWT;
-  if (!jwt && process.env.TEST_EMAIL && process.env.TEST_PASSWORD) {
-    const res = await fetch(`${supabaseUrl}/auth/v1/token?grant_type=password`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', apikey: anonKey },
-      body: JSON.stringify({ email: process.env.TEST_EMAIL, password: process.env.TEST_PASSWORD }),
-    });
-    const data = await res.json();
-    if (data.access_token) jwt = data.access_token;
-  }
-  if (!jwt) {
-    const testEmail = `test.live.${Date.now()}@example.com`;
+  async function signupFreshJwt() {
+    const testEmail = `golden.live.${Date.now()}.${Math.random().toString(36).slice(2, 8)}@example.com`;
     const res = await fetch(`${supabaseUrl}/auth/v1/signup`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', apikey: anonKey },
       body: JSON.stringify({ email: testEmail, password: 'LegalLink@Test2026!' }),
     });
     const data = await res.json();
-    if (data.access_token) jwt = data.access_token;
+    return data.access_token ?? null;
   }
 
-  if (!jwt) {
-    console.error('ERROR: No JWT available for live mode. Set TEST_JWT or TEST_EMAIL+TEST_PASSWORD.');
-    process.exit(1);
+  // TEST_JWT or TEST_EMAIL+TEST_PASSWORD pins one JWT for all entries; otherwise
+  // rotate a fresh signup per entry so no user exhausts the 20/24h summarize quota.
+  let pinnedJwt = process.env.TEST_JWT ?? null;
+  if (!pinnedJwt && process.env.TEST_EMAIL && process.env.TEST_PASSWORD) {
+    const res = await fetch(`${supabaseUrl}/auth/v1/token?grant_type=password`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', apikey: anonKey },
+      body: JSON.stringify({ email: process.env.TEST_EMAIL, password: process.env.TEST_PASSWORD }),
+    });
+    const data = await res.json();
+    if (data.access_token) pinnedJwt = data.access_token;
+  }
+  if (!pinnedJwt) {
+    const probe = await signupFreshJwt();
+    if (!probe) {
+      console.error('ERROR: No JWT available for live mode. Set TEST_JWT or TEST_EMAIL+TEST_PASSWORD, or enable email signup.');
+      process.exit(1);
+    }
   }
 
   console.log(`Running Golden Set v2 in LIVE mode against ${workerUrl}...`);
+  console.log(pinnedJwt ? 'Auth: pinned JWT (rotation disabled)' : 'Auth: fresh signup per entry (user rotation)');
+  let fallbackJwt = pinnedJwt;
 
   for (let i = 0; i < entries.length; i++) {
     const entry = entries[i];
+
+    let jwt = pinnedJwt;
+    if (!pinnedJwt) {
+      try {
+        const fresh = await signupFreshJwt();
+        if (fresh) {
+          jwt = fresh;
+          fallbackJwt = fresh;
+        } else {
+          jwt = fallbackJwt;
+          console.log(`  entry ${entry.id}: signup returned no token; reusing previous JWT`);
+        }
+      } catch {
+        jwt = fallbackJwt;
+        console.log(`  entry ${entry.id}: signup errored; reusing previous JWT`);
+      }
+    }
+
     const entryResult = {
       id: entry.id,
       case_type: entry.case_type,
