@@ -71,6 +71,7 @@ class MockAuthRepository implements AuthRepository {
     await _box.put('fullName', fullName.trim());
     await _box.put('language', language);
     await _box.put('profileCompleted', true);
+    await _box.put('authenticated', true);
   }
 
   @override

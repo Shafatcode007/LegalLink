@@ -108,10 +108,9 @@ class AuthController extends Notifier<AuthState> {
         user: user,
         role: user?.role,
         language: user?.language ?? state.language,
-        // Any valid Supabase session (email/password, Google, or OTP) counts as verified.
-        otpVerified: true,
+        otpVerified: user != null,
         roleConfirmed: user != null,
-        hasAuthSession: true,
+        hasAuthSession: user != null,
         initializing: false,
         clearError: true,
       );
