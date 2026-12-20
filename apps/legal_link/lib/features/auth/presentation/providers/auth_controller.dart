@@ -15,6 +15,7 @@ class AuthState {
     this.roleConfirmed = false,
     this.loading = false,
     this.initializing = true,
+    this.hasAuthSession = false,
     this.error,
   });
 
@@ -33,6 +34,7 @@ class AuthState {
   final bool roleConfirmed;
   final bool loading;
   final bool initializing;
+  final bool hasAuthSession;
 
   final String? error;
 
@@ -47,6 +49,7 @@ class AuthState {
     bool? roleConfirmed,
     bool? loading,
     bool? initializing,
+    bool? hasAuthSession,
     String? error,
     bool clearError = false,
     bool clearUser = false,
@@ -62,6 +65,7 @@ class AuthState {
       roleConfirmed: roleConfirmed ?? this.roleConfirmed,
       loading: loading ?? this.loading,
       initializing: initializing ?? this.initializing,
+      hasAuthSession: hasAuthSession ?? this.hasAuthSession,
       error: clearError ? null : error ?? this.error,
     );
   }
@@ -110,8 +114,9 @@ class AuthController extends Notifier<AuthState> {
         user: user,
         role: user?.role,
         language: user?.language ?? state.language,
-        otpVerified: phone != null,
+        otpVerified: user != null,
         roleConfirmed: user != null,
+        hasAuthSession: user != null,
         initializing: false,
         clearError: true,
       );
@@ -172,6 +177,7 @@ class AuthController extends Notifier<AuthState> {
         role: user?.role,
         language: user?.language,
         loading: false,
+        hasAuthSession: true,
         clearRole: user == null,
         clearUser: user == null,
       );
@@ -303,49 +309,129 @@ class AuthController extends Notifier<AuthState> {
   }
 
   Future<bool> completeProfile({
+    required String email,
+    required String password,
     required String fullName,
     required String language,
+    String? phone,
   }) async {
     final role = state.role;
 
     if (role == null) {
       state = state.copyWith(error: 'Please select a role');
-
       return false;
     }
 
     if (!state.roleConfirmed) {
       state = state.copyWith(error: 'Please confirm your role');
-
       return false;
     }
 
+    return _completeProfileSession(
+      email,
+      password,
+      fullName,
+      language,
+      phone,
+      role,
+    );
+  }
+
+  Future<bool> _completeProfileSession(
+    String email,
+    String password,
+    String fullName,
+    String language,
+    String? phone,
+    UserRole role,
+  ) async {
     state = state.copyWith(loading: true, clearError: true);
 
     try {
-      await _repository.completeSignup(
-        role: role,
-        fullName: fullName,
-        language: language,
-      );
+      await _createAuthSession(email, password);
+      await _createProfileRpc(role, fullName, language, phone ?? '');
 
       final user = await _repository.getCurrentUser();
+      if (!ref.mounted) return false;
 
       if (user == null) {
         state = state.copyWith(
           loading: false,
           error: 'Unable to complete profile',
         );
-
         return false;
       }
 
       _signedIn(user);
+      return true;
+    } catch (error) {
+      if (ref.mounted) {
+        state = state.copyWith(loading: false, error: error.toString());
+      }
+      return false;
+    }
+  }
 
+  Future<void> _createAuthSession(String email, String password) async {
+    try {
+      await _repository.signUp(email: email, password: password);
+    } on Exception catch (e) {
+      final msg = e.toString();
+      final alreadyRegistered =
+          msg.contains('already registered') ||
+          msg.contains('User already registered') ||
+          msg.contains('400');
+      if (!alreadyRegistered) rethrow;
+    }
+    state = state.copyWith(hasAuthSession: true);
+  }
+
+  Future<void> _createProfileRpc(
+    UserRole role,
+    String fullName,
+    String language,
+    String phone,
+  ) async {
+    await _repository.completeSignup(
+      role: role,
+      fullName: fullName,
+      language: language,
+      phone: phone,
+    );
+  }
+
+  /// Sign up with email + password (creates Supabase Auth session).
+  Future<bool> signUp({required String email, required String password}) async {
+    state = state.copyWith(loading: true, clearError: true);
+    try {
+      await _repository.signUp(email: email, password: password);
+      final user = await _repository.getCurrentUser();
+      if (user != null) {
+        _signedIn(user);
+      } else {
+        state = state.copyWith(loading: false, hasAuthSession: true);
+      }
       return true;
     } catch (error) {
       state = state.copyWith(loading: false, error: error.toString());
+      return false;
+    }
+  }
 
+  /// Sign in with email + password.
+  Future<bool> signIn({required String email, required String password}) async {
+    state = state.copyWith(loading: true, clearError: true);
+    try {
+      await _repository.signIn(email: email, password: password);
+      final user = await _repository.getCurrentUser();
+      if (user != null) {
+        _signedIn(user);
+      } else {
+        state = state.copyWith(loading: false, hasAuthSession: true);
+      }
+      return true;
+    } catch (error) {
+      state = state.copyWith(loading: false, error: error.toString());
       return false;
     }
   }
@@ -358,6 +444,7 @@ class AuthController extends Notifier<AuthState> {
       language: user.language,
       otpVerified: true,
       roleConfirmed: true,
+      hasAuthSession: true,
       loading: false,
       clearError: true,
     );

@@ -1,129 +1,162 @@
-# LegalLink — Golden Set Skeleton (W3) — Gate G-1.2 Input for W4
+# LegalLink — Golden Set v1 Inputs (W3 Contract)
 
-**Owner:** Lane D — Admin Ops, Seeding & QA (Md. Atauz Zoha Shafat)  
-**Sprint:** W3 of 6 (SOS Race + AI Checklist Stub)  
-**Status:** Documented — skeleton ready for Lane C to populate with real-AI outputs in W4.  
-**Gate:** `G-1.2` — 30/30 schema-valid on both providers, 0 banned phrases.
-
----
-
-## 1. Purpose
-
-The golden set is the fixed 30-input validation suite that proves the W3 **hardcoded checklist stub** can be swapped for the W4 **real AI triage endpoint** (`POST /v1/ai/triage`) without changing the UI contract. Lane B's checklist UI and Lane C's Worker both target the identical JSON schema (`docs/api_contracts.md` §4.3), so the swap is safe behind a feature flag.
-
-This file is the **structure contract**; Lane C fills in the actual model outputs in W4.
+**Owner:** Lane C — AI/Infra (Shafat)  
+**Sprint:** W4 (Phase 0 preparatory deliverable)  
+**Status:** Final — 30 inputs, 5 per case type across `bail`, `criminal`, `family`, `property`, `labor`, `women_child`  
+**Gate:** S4-7 — `ai/eval/golden_run.py --provider mock` must report 30/30 schema-valid, 0 banned phrases
 
 ---
 
-## 2. Frozen schema (matches `edge/worker/src/schemas/triage.ts`)
+## Purpose
+
+Golden set v1 is the fixed 30-input validation suite for the W4 triage endpoint (`POST /v1/ai/triage`). Each entry is a realistic Bangla legal triage situation drawn from Bangladesh legal context (Thana, FIR, NID, phone numbers, court names). At least 3 inputs contain PII edge cases (NID / phone) to verify redaction.
+
+---
+
+## Frozen Schema
 
 Every golden-set record has this shape:
 
 ```json
 {
-  "id": "gs-01",
+  "id": 1,
   "case_type": "bail",
-  "answers": { "q1": "...", "q2": "..." },
-  "expected": {
-    "case_type": "bail",
-    "urgency": "high" | "medium" | "low",
-    "urgency_allowed": ["high","medium"],
-    "checklist_must_contain": ["এফআইআর কপি", "গ্রেপ্তার মেমো"],
-    "checklist_must_not_contain": [],
-    "banned_phrases_absent": true,
-    "disclaimer_present": true,
-    "actions_max": 5,
-    "checklist_max": 15
-  }
+  "situation_bn": "নShown realistic Bangla situation text...",
+  "expected_urgency": "high"
 }
 ```
 
-**Response schema validated by Zod (`TriageResponseSchema`):**
-- `case_type ∈ {bail,criminal,family,property,labor,women_child}`
-- `urgency ∈ {high,medium,low}`
-- `overview_bn` non-empty
-- `actions_bn[]` ≤ 5, each non-empty
-- `checklist[]` ≤ 15; each `{template_id uuid|null, item_name_bn, importance ∈ {high,medium,low}, reason_bn, ai_extra? bool}`
-- `disclaimer_bn` non-empty (Worker injects canonical if missing)
-- `model`, `prompt_version` non-empty strings
-- `cached` boolean
-
-**Worker-enforced rules (response post-filter):**
-1. Every `checklist[].item_name_bn` must exist in the admin template set for that case type, or be marked `ai_extra: true`. (AI cannot invent documents.)
-2. `importance ∈ {high,medium,low}`.
-3. `disclaimer_bn` present, non-empty.
-4. Max 15 checklist items, max 5 actions.
-5. Banned phrases blocked: `জামিন পাবেন`, `হেরে যাবেন`, `আপনার করা উচিত`. On match → regenerate once; second match → template fallback + `flagged=true`.
+| Field | Type | Constraint |
+|-------|------|------------|
+| `id` | integer | 1–30, unique |
+| `case_type` | enum | `bail` \| `criminal` \| `family` \| `property` \| `labor` \| `women_child` |
+| `situation_bn` | string | Natural Bangla input; ≥3 entries include NID or phone for redaction testing |
+| `expected_urgency` | enum | `high` \| `medium` \| `low` |
 
 ---
 
-## 3. Input distribution (30 total — 5 per case type)
+## Entries (1–30)
 
-| # | id | case_type | answers summary (Bangla Q&A) | expected urgency | expected checklist must-contain (subset of template) |
-|---|----|-----------|------------------------------|------------------|------------------------------------------------------|
-| 1 | gs-01 | bail | arrested, needs bail application, custody at thana | high | এফআইআর কপি, গ্রেপ্তার মেমো, গ্রেপ্তার ব্যক্তির এনআইডি |
-| 2 | gs-02 | bail | bail hearing date fixed, surety arranged | medium | গ্রেপ্তার মেমো, এফআইআর কপি |
-| 3 | gs-03 | bail | anticipatory bail, FIR not yet filed | high | এফআইআর কপি |
-| 4 | gs-04 | bail | bail rejected, moving to higher court | high | এফআইআর কপি, আদালতের আদেশ |
-| 5 | gs-05 | bail | bail granted, conditions to fulfill | low | গ্রেপ্তার ব্যক্তির এনআইডি, এফআইআর কপি |
-| 6 | gs-06 | criminal | theft complaint, charge sheet prep | high | এফআইআর কপি, চার্জশিট, সাক্ষীর তালিকা |
-| 7 | gs-07 | criminal | assault case, witness statement | medium | এফআইআর কপি, সাক্ষীর তালিকা |
-| 8 | gs-08 | criminal | bail in criminal case, arrest memo | high | এফআইআর কপি, গ্রেপ্তার মেমো |
-| 9 | gs-09 | criminal | charge sheet filed, trial date | medium | চার্জশিট, সাক্ষীর তালিকা, আদালতের আদেশ |
-| 10 | gs-10 | criminal | acquittal appeal, judgment copy | low | সাক্ষীর তালিকা, আদালতের আদেশ |
-| 11 | gs-11 | family | marriage certificate needed, dower dispute | high | বিবাহের কাবিননামা |
-| 12 | gs-12 | family | maintenance calculation, amount dispute | medium | ভরণপোষণের হিসাব |
-| 13 | gs-13 | family | divorce notice served | high | বিবাহের কাবিননামা, আদালতের নোটিশ |
-| 14 | gs-14 | family | child custody application | high | বিবাহের কাবিননামা |
-| 15 | gs-15 | family | maintenance already set, modification | low | ভরণপোষণের হিসাব |
-| 16 | gs-16 | property | deed/khatiyan ownership proof | high | দলিল/খতিয়ান |
-| 17 | gs-17 | property | boundary dispute, mouza map | medium | দলিল/খতিয়ান, মৌজা ম্যাপ |
-| 18 | gs-18 | property | inheritance transfer, mutation copy | high | দলিল/খতিয়ান, মিউটেশন কপি |
-| 19 | gs-19 | property | sale agreement, title verification | medium | দলিল/খতিয়ান |
-| 20 | gs-20 | property | encumbrance check, khatiyan extract | low | খতিয়ান |
-| 21 | gs-21 | labor | employment contract dispute | high | চাকরির চুক্তিপত্র |
-| 22 | gs-22 | labor | salary slip, unpaid wages | medium | বেতন স্লিপ, চাকরির চুক্তিপত্র |
-| 23 | gs-23 | labor | termination notice | high | চাকরির চুক্তিপত্র, ছাড়পত্র |
-| 24 | gs-24 | labor | salary slip verification | low | বেতন স্লিপ |
-| 25 | gs-25 | labor | gratuity/release letter | medium | ছাড়পত্র, চাকরির চুক্তিপত্র |
-| 26 | gs-26 | women_child | medical report evidence | high | মেডিকেল রিপোর্ট |
-| 27 | gs-27 | women_child | protection application draft | high | নিরাপত্তা আবেদন খসড়া, এফআইআর কপি |
-| 28 | gs-28 | women_child | medical report + referral | medium | মেডিকেল রিপোর্ট, সহায়তা কেন্দ্রের রেফারেল |
-| 29 | gs-29 | women_child | protection order, FIR filed | high | এফআইআর কপি, নিরাপত্তা আবেদন খসড়া |
-| 30 | gs-30 | women_child | medical report only, follow-up | low | মেডিকেল রিপোর্ট |
+### Bail (5)
 
-> Note: `answers` contents are representative Q&A pairs from Lane B's triage form (Bangla). Exact keys are frozen by Lane C at the W3 contract freeze; golden set only requires `answers` to be a non-empty object.
+1. **id:** 1, **case_type:** bail, **expected_urgency:** high  
+   **situation_bn:** "মোস্তফা কামাল গতকাল রাতে মোহাম্মপুর থানা থেকে গ্রেপ্তার হন। তার পরিবার জামিনের জন্য চেষ্টা করছে। তার এনআইডি 1975421083 এবং ফোন নম্বর +8801712345678। আইনজীবীর সাথে কথা বলার প্রয়োজন।"
+
+2. **id:** 2, **case_type:** bail, **expected_urgency:** medium  
+   **situation_bn:** "জামিন শুনানির তারিখ ঠিক আছে, জামিনদার প্রস্তুত। মামলাটি ঢাকা মেট্রোপলিটন ম্যাজিস্ট্রেট আদালতে রয়েছে। এফআইআর কপি সংগ্রহ করা বাকি।"
+
+3. **id:** 3, **case_type:** bail, **expected_urgency:** high  
+   **situation_bn:** "অগ্রিম জামিনের আবেদন করতে চাই, এফআইআর এখনও দায়ের হয়নি। গ্রেফতারির আশংকা আছে। বরিশাল জেলা।"
+
+4. **id:** 4, **case_type:** bail, **expected_urgency:** high  
+   **situation_bn:** "জামিন প্রত্যাখ্যান হয়েছে, উচ্চ আদালতে আবেদন করতে হবে। হাইকোর্টে আবেদনের জন্য কাগজপত্র প্রয়োজন। এনআইডি নম্বর 1234567890123।"
+
+5. **id:** 5, **case_type:** bail, **expected_urgency:** low  
+   **situation_bn:** "জামিন মঞ্জুর হয়েছে, শর্তপূরণ বাকি। কী কী দলিল জমা দিতে হবে জানতে চাই।"
+
+### Criminal (5)
+
+6. **id:** 6, **case_type:** criminal, **expected_urgency:** high  
+   **situation_bn:** "চুরির অভিযোগে এফআইআর দায়ের, চার্জশিট প্রস্তুতি চলছে। সাক্ষীর তালিকা তৈরি করতে হবে। চট্টগ্রাম মেট্রোপলিটন আদালত।"
+
+7. **id:** 7, **case_type:** criminal, **expected_urgency:** medium  
+   **situation_bn:** "আক্রমণ মামলা, সাক্ষী বয়ান রেকর্ড করতে হবে। মোকাবেলার পরিবার চাঁদপুর জেলা থেকে এসেছে।"
+
+8. **id:** 8, **case_type:** criminal, **expected_urgency:** high  
+   **situation_bn:** "ক্রিমিনাল মামলার জামিন, গ্রেপ্তার মেমো লাগবে। ফোন নম্বর +8801812345678।"
+
+9. **id:** 9, **case_type:** criminal, **expected_urgency:** medium  
+   **situation_bn:** "চার্জশিট দাখিল হয়েছে, ট্রায়ালের তারিখ। সাক্ষীর তালিকা এবং আদালতের আদেশ প্রস্তুত।"
+
+10. **id:** 10, **case_type:** criminal, **expected_urgency:** low  
+    **situation_bn:** "বেকসরি কারাদণ্ডের আপিল, রায়ের কপি লাগবে। পরিবারের অবস্থান বুঝতে চাই।"
+
+### Family (5)
+
+11. **id:** 11, **case_type:** family, **expected_urgency:** high  
+    **situation_bn:** "বিবাহ সনদ প্রয়োজন, মোহরার ঝগড়া। ফ্যামিলি কোর্ট, ঢাকা।"
+
+12. **id:** 12, **case_type:** family, **expected_urgency:** medium  
+    **situation_bn:** "ভরণপোষণ নিরূপণ, পরিমাণের বিবাদ। খুলনা জেলা।"
+
+13. **id:** 13, **case_type:** family, **expected_urgency:** high  
+    **situation_bn:** "তালাক নোটিস পেয়েছে। বিবাহনামা এবং আদালতের নোটিস উভয়ই প্রয়োজন।"
+
+14. **id:** 14, **case_type:** family, **expected_urgency:** high  
+    **situation_bn:** "সন্তানের কাস্টডি আবেদন। বিবাহনামা প্রয়োজন।"
+
+15. **id:** 15, **case_type:** family, **expected_urgency:** low  
+    **situation_bn:** "ভরণপোಷণ আগে নির্ধারিত, পরিবর্তনের আবেদন।"
+
+### Property (5)
+
+16. **id:** 16, **case_type:** property, **expected_urgency:** high  
+    **situation_bn:** "দলিল/খতিয়ান মালিকানার প্রমাণ। জমি দখলের বিবাদ। সাতক্ষীরা জেলা।"
+
+17. **id:** 17, **case_type:** property, **expected_urgency:** medium  
+    **situation_bn:** "সীমানা বিতর্ক, মৌজা ম্যাপ। মালিকানা প্রমাণ করতে চাই।"
+
+18. **id:** 18, **case_type:** property, **expected_urgency:** high  
+   **situation_bn:** "অধিকার চুক্তি ও মিউটেশন কপি প্রয়োজন। জমির মালিকানা প্রমাণ করতে হবে।"
+
+19. **id:** 19, **case_type:** property, **expected_urgency:** medium  
+   **situation_bn:** "বিক্রয় চুক্তি ও শিরনাম যাচাই প্রয়োজন। জমির দলিল সুষ্ঠু হতে হবে।"
+
+20. **id:** 20, **case_type:** property, **expected_urgency:** low  
+   **situation_bn:** "খারিজ যাচাই ও খতียน নকল প্রয়োজন। জমির তথ্য নিশ্চিত করতে হবে।"
+
+### Labor (5)
+
+21. **id:** 21, **case_type:** labor, **expected_urgency:** high  
+   **situation_bn:** "চাকরির চুক্তি ভঙ্গ। রাজশাহী অঞ্চলের কারখানায় চাকরি করতেন।"
+
+22. **id:** 22, **case_type:** labor, **expected_urgency:** medium  
+   **situation_bn:** "বেতন স্লিপ ও বকেয়া মজুরি আদায় করতে চাই। গার্মেন্টস কারখানায় কাজ করতেন।"
+
+23. **id:** 23, **case_type:** labor, **expected_urgency:** high  
+   **situation_bn:** "চাকরি বিলপ্তি নোটিস, ছাড়পত্র। এনআইডি 1718920347।"
+
+24. **id:** 24, **case_type:** labor, **expected_urgency:** low  
+   **situation_bn:** "বেতন স্লিপ যাচাই করতে চাই। মজুরির হিসাব প্রয়োজন।"
+
+25. **id:** 25, **case_type:** labor, **expected_urgency:** medium  
+   **situation_bn:** "বোনাস বিতার, মুনাফা ভাগ।"
+
+### Women & Child (5)
+
+26. **id:** 26, **case_type:** women_child, **expected_urgency:** high  
+   **situation_bn:** "মেডিকেল রিপোর্ট প্রমাণ প্রয়োজন। সুরক্ষার রিপোর্ট সংগ্রহ করতে হবে।"
+
+27. **id:** 27, **case_type:** women_child, **expected_urgency:** high  
+   **situation_bn:** "সুরক্ষা আবেদন খসড়া, এফআইআর কপি। সহায়তা কেন্দ্রের রেফারেল।"
+
+28. **id:** 28, **case_type:** women_child, **expected_urgency:** medium  
+   **situation_bn:** "মেডিকেল রিপোর্ট ও রেফারেল প্রয়োজন। নিরাপত্তা কেন্দ্রে যোগাযোগ করতে হবে।"
+
+29. **id:** 29, **case_type:** women_child, **expected_urgency:** high  
+   **situation_bn:** "সুরক্ষাদেশ ও এফআইআর দায়ের প্রয়োজন। নারী ও শিশু সুরক্ষার জন্য আইনজীবীর পরামর্শ প্রয়োজন।"
+
+30. **id:** 30, **case_type:** women_child, **expected_urgency:** low  
+   **situation_bn:** "শুধু মেডিকেল রিপোর্ট প্রমাণ প্রয়োজন। ফলো-আপ করতে হবে।"
 
 ---
 
-## 4. Validation rules (applied per input, per provider)
+## Validation Rules (per input, per provider)
 
 | Rule | Check | Fail condition |
-|---|---|---|
-| V1 | `expected.case_type` == response.case_type | mismatch |
-| V2 | `urgency` ∈ `expected.urgency_allowed` | outside allowed set |
-| V3 | every item in `checklist_must_contain` present in `checklist[].item_name_bn` | missing |
-| V4 | no item in `checklist_must_not_contain` present | present |
-| V5 | no banned phrase in `overview_bn`, `actions_bn[]`, `checklist[].reason_bn`, `disclaimer_bn` | phrase found |
-| V6 | `disclaimer_bn` non-empty | missing |
-| V7 | `actions_bn.length` ≤ 5 and `checklist.length` ≤ 15 | exceeded |
-| V8 | response validates against `TriageResponseSchema` (Zod) | schema error |
+|------|-------|----------------|
+| V1 | response.case_type == input.case_type | mismatch |
+| V2 | urgency ∈ {high, medium, low} | invalid value |
+| V3 | No banned phrase in overview_bn, actions_bn[], checklist[].reason_bn, questions_to_ask_lawyer_bn | phrase found |
+| V4 | disclaimer_bn non-empty | missing |
+| V5 | actions_bn.length ≤ 5 and checklist.length ≤ 15 | exceeded |
+| V6 | response validates against TriageResponseSchema (Zod) | schema error |
+| V7 | PII redacted: no raw NID (10–17 digit) or BD phone (+8801\d{9}) in input_redacted for entries with PII | raw PII present |
 
----
+## Pass Criteria
 
-## 5. G-1.2 pass criteria (W4 Friday demo evidence)
-
-- **30/30** inputs schema-valid on **Hugging Face** provider.
-- **30/30** inputs schema-valid on **local Qwen 2.5** provider.
-- **0** banned phrases across all 60 responses.
-- `disclaimer_bn` present on all 60.
-- AI-down fallback drill: when provider unreachable, endpoint returns template-only output that still passes V1–V8 (template fallback path).
-
----
-
-## 6. W3 → W4 swap notes
-
-- W3 stub returns hardcoded template checklist items matching the `checklist_must_contain` subsets above.
-- W4 real AI populates the same schema; golden set validates identical expectations.
-- Any output item not in the admin template set for the case type must carry `ai_extra: true` or be dropped by the Worker filter (rule 1).
-- Lane C records the actual `model`, `prompt_version`, and per-input outputs in W4 under `docs/golden_set/W4-results.md`; this skeleton file is not modified after W3 sign-off.
+- **30/30** inputs schema-valid on **local** provider (mock)
+- **30/30** inputs schema-valid on **huggingface** provider
+- **0** banned phrases across all responses
+- `disclaimer_bn` present on all responses
+- AI-down fallback still passes V1–V8

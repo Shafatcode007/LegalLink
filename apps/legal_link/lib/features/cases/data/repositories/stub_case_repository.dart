@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import '../../domain/entities/case_detail.dart';
 import '../../domain/repositories/case_repository.dart';
 import '../sources/hive_case_cache.dart';
@@ -152,6 +154,21 @@ class StubCaseRepository implements CaseRepository {
 
   @override
   Future<void> requestUpdate(String caseId) async {}
+
+  @override
+  Stream<CaseDetail> watchCaseDetail(
+    String caseId, {
+    required bool clientReadOnly,
+    required String owner,
+  }) async* {
+    // Stub has no realtime; emit the current detail once then stay silent.
+    yield* Stream.value(
+      _filterHearings(
+        _store.putIfAbsent(caseId, () => _buildSeededBailCase(caseId)),
+        clientReadOnly,
+      ),
+    );
+  }
 
   CaseDetail _filterHearings(CaseDetail detail, bool clientReadOnly) {
     final filtered = clientReadOnly

@@ -3,10 +3,17 @@ import { HttpChatProvider } from './http';
 import { MockTriageProvider } from './mock';
 import type { TriageProvider } from './types';
 
-/** HF or local model when configured; null means template-only. */
+/** Configured HTTP provider (Google AI Studio based on base URL).
+ *  null means template-only. */
 export function selectHttpProvider(env: Bindings): HttpChatProvider | null {
-  if (env.AI_PROVIDER === 'huggingface' && env.HF_API_KEY) return new HttpChatProvider('huggingface', env);
-  if (env.AI_PROVIDER === 'local' && env.LOCAL_LLM_URL) return new HttpChatProvider('local', env);
+  const apiKey = env.GOOGLE_API_KEY ?? env.GEMINI_API_KEY ?? env.HF_API_KEY;
+  const baseUrl = env.HF_BASE_URL ?? '';
+  if (env.AI_PROVIDER === 'gemini' && apiKey && baseUrl) {
+    return new HttpChatProvider(env);
+  }
+  if (env.AI_PROVIDER === 'local' && env.LOCAL_LLM_URL) {
+    return new HttpChatProvider(env);
+  }
   return null;
 }
 

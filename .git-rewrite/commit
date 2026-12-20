@@ -1,0 +1,37 @@
+tree 4415745d04ebde559c0f64e967addb9d2b10950c
+parent 6a2c2fc31150e5569b834c2b68b6a0801c8d0234
+author Albir Ahmed <130172341+albir48@users.noreply.github.com> 1796955656 +0600
+committer GitHub <noreply@github.com> 1796955656 +0600
+gpgsig -----BEGIN PGP SIGNATURE-----
+ 
+ wsFcBAABCAAQBQJrG14ICRC1aQ7uu5UhlAAAn+EQAJY3AhK+L7nCED6CwvJYGEy0
+ 1XX2hpkSNVwZ8lPyhjYbWdIrBIZVc9pF5svZYrkIbb7bSpO731ufbSBrL4T+gitX
+ ipp68ehvR11E0f6zUB45DwlmcNlgpzvJQIJTGazN2MFTx2hHoIMolUAI4zqh7qhG
+ YP429JlLie+sUflCqs6WKw+68woa4yzyNz+TCzDiGLLco6M7KY8Ex2Vfbttd6Xl8
+ t4La1lW2WRG+XtQVn8AK/zKjkSk19kX1qSvZ2A8mLhteQZQpDq2TXio5nqK3rs49
+ htJ9hwswAvyOGGCvU+lp0jnCB8jpA4e1JZzKn13bkl+dhODyHwViSQHBAhCGHGHZ
+ CDbz5+b4v6nKtZ02vUGCIoy4ciFO0r2jFHQthD0u4Jby7lQWpbSP7XVuC6FrD1Yc
+ jp742raFodVfJG0dltxYqmcMnIbinIttbQKpWsp5dVXLGlj9v4KSUsDCVlc7YfCc
+ P2DpGu+lzB/JfhtWjtvO+78oKLO4eJGzdibFfqzBLmAI9Dm9b/H/HFByA1+w7wfE
+ LpX3dV09+SKG8AcHbwiaI61T//z5ueBd3jApWTmIDi3KDf0/yt6V62E8UFF+cA/c
+ NO5wqbi7AIf2pM0cid1MihnJtBGC9uKEn8NmbTt4025EwHT9KEeywdk8j9k3/6yX
+ Nhv+qdhkCDNhMLPa3+eI
+ =ZWEx
+ -----END PGP SIGNATURE-----
+ 
+
+Role b/sprint3 checklist triage (#35)
+
+* feat(ui): wire admin queue to real backend with signed URLs
+
+* fix(admin): eliminate silent mock fallback on fetch failure
+
+* feat(ui): add advocate inbox and single-accept flow UI
+
+* fix(role-b): satisfy source size gate by decomposing functions under 50 lines
+
+* feat(ui): add checklist status badges and AI disclaimer banner
+
+* feat(ui): add case checklist state machine and responsive UI
+
+* feat(ui): wire Bangla triage Q&A form to stub and checklist

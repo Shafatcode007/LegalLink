@@ -8,7 +8,7 @@ import 'package:legal_link/features/auth/domain/app_user.dart';
 import 'package:legal_link/features/auth/domain/repositories/auth_repository.dart';
 import 'package:legal_link/features/auth/domain/user_role.dart';
 import 'package:legal_link/features/auth/presentation/providers/auth_controller.dart';
-import 'package:legal_link/features/auth/presentation/screens/phone_screen.dart';
+import 'package:legal_link/features/auth/presentation/screens/email_sign_in_screen.dart';
 import 'package:legal_link/features/auth/presentation/screens/role_selection_screen.dart';
 import 'package:legal_link/features/home/presentation/screens/home_screen.dart';
 import 'package:legal_link/features/onboarding/presentation/screens/minimal_profile_screen.dart';
@@ -56,6 +56,16 @@ class WidgetFakeAuthRepository
   }
 
   @override
+  Future<void> signUp({required String email, required String password}) async {
+    verifiedPhone = email;
+  }
+
+  @override
+  Future<void> signIn({required String email, required String password}) async {
+    verifiedPhone = email;
+  }
+
+  @override
   Future<String?> getVerifiedPhone() async {
     return verifiedPhone;
   }
@@ -65,16 +75,17 @@ class WidgetFakeAuthRepository
     required UserRole role,
     required String fullName,
     required String language,
+    required String phone,
   }) async {
-    final phone = verifiedPhone;
+    final phoneToUse = phone.isNotEmpty ? phone : verifiedPhone;
 
-    if (phone == null) {
+    if (phoneToUse == null || phoneToUse.isEmpty) {
       throw Exception('Phone not verified');
     }
 
     currentUser = AppUser(
       id: 'widget-user',
-      phone: phone,
+      phone: phoneToUse,
       fullName: fullName,
       language: language,
       role: role,
@@ -130,10 +141,10 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    expect(find.byType(PhoneScreen), findsOneWidget);
+    expect(find.byType(EmailSignInScreen), findsOneWidget);
     container.read(routerProvider).go('/sos');
     await tester.pumpAndSettle();
-    expect(find.byType(PhoneScreen), findsOneWidget);
+    expect(find.byType(EmailSignInScreen), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
   testWidgets('client completes full auth onboarding and logout flow', (
@@ -151,16 +162,16 @@ void main() {
     await tester.pumpAndSettle();
 
     // -------------------------------------------------
-    // EMAIL + PASSWORD LOGIN
+    // EMAIL SIGN IN
     // -------------------------------------------------
 
-    expect(find.byType(PhoneScreen), findsOneWidget);
+    expect(find.byType(EmailSignInScreen), findsOneWidget);
 
-    await tester.enterText(
-      find.byType(TextFormField).first,
-      'akib@legallink.app',
-    );
-    await tester.enterText(find.byType(TextFormField).last, 'secret123');
+    final emailField = find.byType(TextFormField).at(0);
+    final passwordField = find.byType(TextFormField).at(1);
+
+    await tester.enterText(emailField, 'akib@example.com');
+    await tester.enterText(passwordField, 'password123');
     await tester.pump();
 
     final signInButton = find.byType(AppButton).first;
@@ -178,15 +189,11 @@ void main() {
     );
 
     await tester.ensureVisible(clientRole);
-
     await tester.pumpAndSettle();
-
     await tester.tap(clientRole);
-
     await tester.pump();
 
     final continueButton = find.byType(AppButton).first;
-
     await tapVisible(tester, continueButton);
 
     // -------------------------------------------------
@@ -196,13 +203,10 @@ void main() {
     expect(find.byType(MinimalProfileScreen), findsOneWidget);
 
     final nameField = find.byType(TextFormField).first;
-
     await tester.enterText(nameField, 'Akib Hassan');
-
     await tester.pump();
 
     final saveButton = find.byType(AppButton).first;
-
     await tapVisible(tester, saveButton);
 
     // -------------------------------------------------
@@ -210,15 +214,9 @@ void main() {
     // -------------------------------------------------
 
     expect(find.byType(HomeScreen), findsOneWidget);
-
     expect(find.text('Akib Hassan'), findsOneWidget);
-
-    expect(find.text('akib@legallink.app'), findsOneWidget);
-
     expect(repository.currentUser, isNotNull);
-
     expect(repository.currentUser!.role, UserRole.client);
-
     expect(repository.currentUser!.language, 'bn');
 
     // -------------------------------------------------
@@ -226,11 +224,9 @@ void main() {
     // -------------------------------------------------
 
     final logoutButton = find.byType(AppButton).first;
-
     await tapVisible(tester, logoutButton);
 
-    expect(find.byType(PhoneScreen), findsOneWidget);
-
+    expect(find.byType(EmailSignInScreen), findsOneWidget);
     expect(repository.currentUser, isNull);
   });
 

@@ -38,10 +38,18 @@ abstract interface class AuthRepository {
 
   Future<String?> getVerifiedPhone();
 
+  Future<void> signUp({required String email, required String password});
+
+  Future<void> signIn({required String email, required String password});
+
+  /// Sign in with Google via Supabase OAuth (web view redirect).
+  Future<void> signInWithGoogle();
+
   Future<void> completeSignup({
     required UserRole role,
     required String fullName,
     required String language,
+    required String phone,
   });
 
   Future<AppUser?> getCurrentUser();

@@ -37,20 +37,25 @@ Future<SupabaseClient> login(String phone) async {
     key,
     authOptions: const AuthClientOptions(autoRefreshToken: false),
   );
-  final repository = SupabaseAuthRepository(client);
+  final repository = SupabaseAuthRepository(
+    client,
+    functionsBaseUrl: '$url/functions/v1',
+  );
   await repository.sendOtp(phone);
   await repository.verifyOtp(phone: phone, otp: '123456');
   return client;
 }
 
 Future<void> registrationFlow() async {
-  final client = await login('1700000099');
+  final phone = '1700000099';
+  final client = await login(phone);
   addTearDown(client.dispose);
   final auth = SupabaseAuthRepository(client);
   await auth.completeSignup(
     role: UserRole.advocate,
     fullName: 'Local Advocate',
     language: 'en',
+    phone: phone,
   );
   final user = await auth.getCurrentUser();
   expect(user!.role, UserRole.advocate);
@@ -136,12 +141,14 @@ Future<List<String>> uploadPhotos(SupabaseClient client, String owner) async {
 }
 
 Future<void> sosFlow() async {
-  final client = await login('+8801700000003');
+  final phone = '+8801700000003';
+  final client = await login(phone);
   addTearDown(client.dispose);
   await SupabaseAuthRepository(client).completeSignup(
     role: UserRole.client,
     fullName: 'Local Client',
     language: 'en',
+    phone: phone,
   );
   final repository = SupabaseClientSosRepository(
     client,

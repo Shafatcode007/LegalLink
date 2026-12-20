@@ -32,6 +32,8 @@ node_modules/
 *.gguf
 *.bin
 *.onnx
+*.safetensors
+*.zip
 
 # OS & IDE
 .DS_Store
@@ -39,3 +41,7 @@ Thumbs.db
 .idea/
 .vscode/
 *.swp
+
+# Binary artifacts & task docs (do not track)
+Design/*.zip
+docs/tasks/

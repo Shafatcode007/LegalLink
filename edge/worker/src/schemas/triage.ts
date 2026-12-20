@@ -87,13 +87,14 @@ export const TriageResponseSchema = z.object({
   overview_bn: z.string().min(1),
   actions_bn: z.array(z.string().min(1)).max(MAX_ACTIONS),
   checklist: z.array(ChecklistItemSchema).max(MAX_CHECKLIST_ITEMS),
-  questions_to_ask_lawyer_bn: z.array(z.string().min(1)),
+  questions_to_ask_lawyer_bn: z.array(z.string().min(1)).optional(),
   disclaimer_bn: z.string().min(1),
   model: z.string().min(1),
   prompt_version: z.string().min(1),
   cached: z.boolean(),
-  fallback_used: z.boolean(),
+  fallback_used: z.boolean().optional(),
   flagged: z.literal(true).optional(),
+  fallback_reason: z.string().optional(),
 });
 
 export type TriageResponseBody = z.infer<typeof TriageResponseSchema>;

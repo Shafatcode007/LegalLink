@@ -1,0 +1,416 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+
+import '../../../../core/app_mode.dart';
+import '../../../../shared/shared.dart';
+import '../../../auth/domain/user_role.dart';
+import '../../../auth/presentation/providers/auth_controller.dart';
+import '../../domain/entities/checklist_item.dart';
+import '../notifiers/checklist_notifier.dart';
+import '../widgets/checklist_header_summary.dart';
+import '../widgets/checklist_item_tile.dart';
+
+/// Responsive Case Document Checklist screen (Sprint 3 B1, B2, B3, B5).
+///
+/// Renders `suggested_pending_advocate -> approved` transitions, the Forest
+/// "Approved by your lawyer" badge vs neutral "Suggested" styling, and the
+/// permanent client disclaimer banner on both Web and Android.
+class CaseChecklistScreen extends ConsumerStatefulWidget {
+  const CaseChecklistScreen({
+    super.key,
+    required this.caseId,
+    this.initialAdvocateView,
+    this.hasAssignedAdvocate = true,
+  });
+
+  final String caseId;
+  final bool? initialAdvocateView;
+  final bool hasAssignedAdvocate;
+
+  @override
+  ConsumerState<CaseChecklistScreen> createState() =>
+      _CaseChecklistScreenState();
+}
+
+class _CaseChecklistScreenState extends ConsumerState<CaseChecklistScreen> {
+  bool? _advocateViewOverride;
+
+  @override
+  void initState() {
+    super.initState();
+    _advocateViewOverride = widget.initialAdvocateView;
+    Future.microtask(_loadIfNeeded);
+  }
+
+  void _loadIfNeeded() {
+    if (!mounted) return;
+    final state = ref.read(checklistProvider);
+    if (state.caseId != widget.caseId || state.items.isEmpty) {
+      ref
+          .read(checklistProvider.notifier)
+          .load(widget.caseId, hasAssignedAdvocate: widget.hasAssignedAdvocate);
+    }
+  }
+
+  bool _resolveIsAdvocateView(UserRole? role) {
+    if (_advocateViewOverride != null) return _advocateViewOverride!;
+    return role == UserRole.advocate;
+  }
+
+  bool _canToggleRole(AppMode mode) => mode == AppMode.demo;
+
+  @override
+  Widget build(BuildContext context) {
+    final state = ref.watch(checklistProvider);
+    final auth = ref.watch(authControllerProvider);
+    final mode = ref.watch(appModeProvider);
+    final isAdvocate = _resolveIsAdvocateView(auth.user?.role);
+
+    return Scaffold(
+      backgroundColor: AppColors.parchment,
+      appBar: _buildAppBar(),
+      body: SafeArea(
+        child: _buildBody(
+          context,
+          state: state,
+          isAdvocate: isAdvocate,
+          showToggle: _canToggleRole(mode),
+          advocateId: auth.user?.id ?? 'adv-demo',
+        ),
+      ),
+    );
+  }
+
+  PreferredSizeWidget _buildAppBar() {
+    return AppBar(
+      backgroundColor: AppColors.parchment,
+      surfaceTintColor: Colors.transparent,
+      title: Text(
+        'মামলার নথির চেকলিস্ট',
+        style: AppTypography.displayHeading(fontSize: 20),
+      ),
+      bottom: PreferredSize(
+        preferredSize: const Size.fromHeight(1),
+        child: Container(color: AppColors.stone, height: 1),
+      ),
+    );
+  }
+
+  Widget _buildBody(
+    BuildContext context, {
+    required ChecklistState state,
+    required bool isAdvocate,
+    required bool showToggle,
+    required String advocateId,
+  }) {
+    if (state.isLoading && state.items.isEmpty) {
+      return const Center(
+        child: GavelBreathingRingLoader(message: 'নথির তালিকা লোড হচ্ছে…'),
+      );
+    }
+    if (state.errorMessage != null && state.items.isEmpty) {
+      return _buildErrorState(state.errorMessage!);
+    }
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final isWide = constraints.maxWidth >= 780;
+        return isWide
+            ? _buildWideLayout(
+                context,
+                state,
+                isAdvocate,
+                showToggle,
+                advocateId,
+              )
+            : _buildMobileLayout(
+                context,
+                state,
+                isAdvocate,
+                showToggle,
+                advocateId,
+              );
+      },
+    );
+  }
+
+  Widget _buildMobileLayout(
+    BuildContext context,
+    ChecklistState state,
+    bool isAdvocate,
+    bool showToggle,
+    String advocateId,
+  ) {
+    return SingleChildScrollView(
+      padding: const EdgeInsets.all(20),
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 680),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              _buildHeader(context, state, isAdvocate, showToggle, advocateId),
+              const SizedBox(height: 16),
+              if (!isAdvocate) ...[
+                AiDisclaimerBanner(
+                  showNoAdvocateWarning: !state.hasAssignedAdvocate,
+                ),
+                const SizedBox(height: 20),
+              ],
+              _buildChecklistSections(context, state, isAdvocate, advocateId),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildWideLayout(
+    BuildContext context,
+    ChecklistState state,
+    bool isAdvocate,
+    bool showToggle,
+    String advocateId,
+  ) {
+    return SingleChildScrollView(
+      padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 24),
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 1080),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              SizedBox(
+                width: 360,
+                child: _buildWideLeftRail(
+                  context,
+                  state,
+                  isAdvocate,
+                  showToggle,
+                  advocateId,
+                ),
+              ),
+              const SizedBox(width: 28),
+              Expanded(
+                child: _buildChecklistSections(
+                  context,
+                  state,
+                  isAdvocate,
+                  advocateId,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildWideLeftRail(
+    BuildContext context,
+    ChecklistState state,
+    bool isAdvocate,
+    bool showToggle,
+    String advocateId,
+  ) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _buildHeader(context, state, isAdvocate, showToggle, advocateId),
+        if (!isAdvocate) ...[
+          const SizedBox(height: 16),
+          AiDisclaimerBanner(showNoAdvocateWarning: !state.hasAssignedAdvocate),
+        ],
+      ],
+    );
+  }
+
+  Widget _buildHeader(
+    BuildContext context,
+    ChecklistState state,
+    bool isAdvocate,
+    bool showToggle,
+    String advocateId,
+  ) {
+    final notifier = ref.read(checklistProvider.notifier);
+    return ChecklistHeaderSummary(
+      caseId: widget.caseId,
+      state: state,
+      isAdvocateView: isAdvocate,
+      showRoleToggle: showToggle,
+      onRoleToggle: (value) => setState(() => _advocateViewOverride = value),
+      onApproveAll: () => notifier.approveAllPending(advocateId: advocateId),
+      onOpenTriage: () => _openTriage(context),
+    );
+  }
+
+  Widget _buildChecklistSections(
+    BuildContext context,
+    ChecklistState state,
+    bool isAdvocate,
+    String advocateId,
+  ) {
+    if (state.items.isEmpty) {
+      return _buildEmptyState(context);
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _buildGroup(
+          context,
+          title: 'অত্যন্ত প্রয়োজনীয় (Critical)',
+          items: state.itemsForImportance(ChecklistImportance.high),
+          state: state,
+          isAdvocate: isAdvocate,
+          advocateId: advocateId,
+        ),
+        _buildGroup(
+          context,
+          title: 'প্রয়োজনীয় (Required)',
+          items: state.itemsForImportance(ChecklistImportance.medium),
+          state: state,
+          isAdvocate: isAdvocate,
+          advocateId: advocateId,
+        ),
+        _buildGroup(
+          context,
+          title: 'বিকল্প (Optional)',
+          items: state.itemsForImportance(ChecklistImportance.low),
+          state: state,
+          isAdvocate: isAdvocate,
+          advocateId: advocateId,
+        ),
+      ],
+    );
+  }
+
+  Widget _buildGroup(
+    BuildContext context, {
+    required String title,
+    required List<ChecklistItem> items,
+    required ChecklistState state,
+    required bool isAdvocate,
+    required String advocateId,
+  }) {
+    if (items.isEmpty) return const SizedBox.shrink();
+    final notifier = ref.read(checklistProvider.notifier);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 24),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(title, style: AppTypography.displayHeading(fontSize: 18)),
+          const Divider(color: AppColors.stone, height: 18),
+          for (final item in items) ...[
+            ChecklistItemTile(
+              item: item,
+              isAdvocateView: isAdvocate,
+              isBusy: state.isUpdating(item.id),
+              onApprove: () =>
+                  notifier.approveItem(item.id, advocateId: advocateId),
+              onReject: () => _confirmReject(context, notifier, item),
+              onUpload: () => notifier.markUploaded(item.id),
+            ),
+            const SizedBox(height: 12),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Future<void> _confirmReject(
+    BuildContext context,
+    ChecklistNotifier notifier,
+    ChecklistItem item,
+  ) async {
+    await notifier.rejectItem(item.id, 'অতিরিক্ত স্পষ্টীকরণ প্রয়োজন');
+  }
+
+  void _openTriage(BuildContext context) {
+    final router = GoRouter.maybeOf(context);
+    if (router != null) {
+      router.push('/triage?caseId=${Uri.encodeComponent(widget.caseId)}');
+    }
+  }
+
+  Widget _buildEmptyState(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(28),
+      decoration: BoxDecoration(
+        color: AppColors.parchmentElevated,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: AppColors.stone),
+      ),
+      child: Column(
+        children: [
+          const Icon(
+            Icons.folder_outlined,
+            size: 56,
+            color: AppColors.stoneText,
+          ),
+          const SizedBox(height: 12),
+          Text(
+            'এখনো কোনো নথির তালিকা নেই',
+            style: AppTypography.displayHeading(fontSize: 20),
+            textAlign: TextAlign.center,
+          ),
+          const SizedBox(height: 8),
+          Text(
+            'প্রাথমিক প্রশ্নোত্তর পূরণ করলে আপনার মামলার জন্য প্রস্তাবিত নথির তালিকা তৈরি হবে।',
+            style: AppTypography.banglaBody(
+              fontSize: 16,
+              color: AppColors.oxfordSoft,
+            ),
+            textAlign: TextAlign.center,
+          ),
+          const SizedBox(height: 16),
+          AppButton.primary(
+            label: 'প্রশ্নোত্তর শুরু করুন (Triage Q&A)',
+            icon: const Icon(Icons.quiz_outlined),
+            onPressed: () => _openTriage(context),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildErrorState(String message) {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(
+              Icons.error_outline,
+              size: 48,
+              color: AppColors.burgundy,
+            ),
+            const SizedBox(height: 12),
+            Text(
+              'নথির তালিকা লোড করা যায়নি',
+              style: AppTypography.displayHeading(fontSize: 18),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              message,
+              style: AppTypography.caption(color: AppColors.oxfordMuted),
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: 16),
+            AppButton.primary(
+              label: 'আবার চেষ্টা করুন (Retry)',
+              icon: const Icon(Icons.refresh_rounded),
+              onPressed: () => ref
+                  .read(checklistProvider.notifier)
+                  .load(
+                    widget.caseId,
+                    hasAssignedAdvocate: widget.hasAssignedAdvocate,
+                  ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

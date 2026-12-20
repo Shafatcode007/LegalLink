@@ -12,7 +12,7 @@ import 'package:legal_link/features/auth/domain/app_user.dart';
 import 'package:legal_link/features/auth/domain/repositories/auth_repository.dart';
 import 'package:legal_link/features/auth/domain/user_role.dart';
 import 'package:legal_link/features/auth/presentation/providers/auth_controller.dart';
-import 'package:legal_link/features/auth/presentation/screens/phone_screen.dart';
+import 'package:legal_link/features/auth/presentation/screens/email_sign_in_screen.dart';
 import 'package:legal_link/features/cases/presentation/screens/billing.dart';
 import 'package:legal_link/features/cases/presentation/screens/hearing_log_screen.dart';
 import 'package:legal_link/features/triage/data/triage_result_mapper.dart';
@@ -23,6 +23,7 @@ import 'package:legal_link/features/triage/domain/entities/triage.dart';
 import 'package:legal_link/features/triage/presentation/notifiers/triage_notifier.dart';
 import 'package:legal_link/features/triage/presentation/widgets/triage_result_view.dart';
 import 'package:legal_link/l10n/app_localizations.dart';
+import 'package:legal_link/shared/shared.dart';
 
 class _RecordingAIService implements AIService {
   TriageInput? lastInput;
@@ -85,14 +86,39 @@ class _FakeEmailAuthRepo
   }
 
   @override
+  Future<void> signUp({required String email, required String password}) async {
+    lastEmail = email;
+    user = AppUser(
+      id: 'email-user-1',
+      phone: email,
+      fullName: 'Albir Test',
+      language: 'bn',
+      role: UserRole.client,
+    );
+  }
+
+  @override
+  Future<void> signIn({required String email, required String password}) async {
+    lastEmail = email;
+    user = AppUser(
+      id: 'email-user-1',
+      phone: email,
+      fullName: 'Albir Test',
+      language: 'bn',
+      role: UserRole.client,
+    );
+  }
+
+  @override
   Future<void> signInWithGoogle() async {
     googleCalled = true;
-    user = const AppUser(
+    lastEmail = 'google@test.com';
+    user = AppUser(
       id: 'google-user-1',
-      phone: 'google@example.com',
-      fullName: 'Google User',
+      phone: 'google@test.com',
+      fullName: 'Albir Test',
       language: 'bn',
-      role: UserRole.advocate,
+      role: UserRole.client,
     );
   }
 
@@ -110,7 +136,16 @@ class _FakeEmailAuthRepo
     required UserRole role,
     required String fullName,
     required String language,
-  }) async {}
+    required String phone,
+  }) async {
+    user = AppUser(
+      id: 'email-user-1',
+      phone: phone,
+      fullName: fullName,
+      language: language,
+      role: role,
+    );
+  }
 
   @override
   Future<AppUser?> getCurrentUser() async => user;
@@ -360,8 +395,38 @@ void main() {
     });
   });
 
-  group('Email + Password & Google Auth + W5 GoRouter routes', () {
-    testWidgets('PhoneScreen signs in with email/password by default', (
+  group('Email + Password Auth integration', () {
+    testWidgets('EmailSignInScreen signs in user', (tester) async {
+      final repo = _FakeEmailAuthRepo();
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [authRepositoryProvider.overrideWithValue(repo)],
+          child: const MaterialApp(
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            home: EmailSignInScreen(),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.enterText(
+        find.byType(TextFormField).at(0),
+        'albir@example.com',
+      );
+      await tester.enterText(find.byType(TextFormField).at(1), 'secret123');
+      await tester.pump();
+
+      final signInBtn = find.byType(AppButton).first;
+      await tester.ensureVisible(signInBtn);
+      await tester.tap(signInBtn);
+      await tester.pumpAndSettle();
+
+      expect(repo.lastEmail, 'albir@example.com');
+      expect(repo.user, isNotNull);
+    });
+
+    testWidgets('EmailSignInScreen invokes Continue with Google', (
       tester,
     ) async {
       final repo = _FakeEmailAuthRepo();
@@ -371,38 +436,7 @@ void main() {
           child: const MaterialApp(
             localizationsDelegates: AppLocalizations.localizationsDelegates,
             supportedLocales: AppLocalizations.supportedLocales,
-            home: PhoneScreen(),
-          ),
-        ),
-      );
-      await tester.pumpAndSettle();
-
-      await tester.enterText(
-        find.byType(TextFormField).first,
-        'albir@example.com',
-      );
-      await tester.enterText(find.byType(TextFormField).last, 'secret123');
-      await tester.pump();
-
-      final signInBtn = find.text('ইমেইল দিয়ে প্রবেশ করুন (Sign In)');
-      await tester.ensureVisible(signInBtn);
-      await tester.tap(signInBtn);
-      await tester.pumpAndSettle();
-
-      expect(repo.lastEmail, 'albir@example.com');
-      expect(repo.lastCreateAccount, isFalse);
-      expect(repo.user, isNotNull);
-    });
-
-    testWidgets('PhoneScreen invokes Continue with Google', (tester) async {
-      final repo = _FakeEmailAuthRepo();
-      await tester.pumpWidget(
-        ProviderScope(
-          overrides: [authRepositoryProvider.overrideWithValue(repo)],
-          child: const MaterialApp(
-            localizationsDelegates: AppLocalizations.localizationsDelegates,
-            supportedLocales: AppLocalizations.supportedLocales,
-            home: PhoneScreen(),
+            home: EmailSignInScreen(),
           ),
         ),
       );

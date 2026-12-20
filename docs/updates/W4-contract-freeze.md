@@ -1,6 +1,6 @@
 # Sprint 4 (W4) — Monday Contract Freeze
 
-**Date:** [fill in date]  
+**Date:** 2026-12-20  
 **Facilitator:** Mehadi  
 **Attendees:** Shafat, Rifat, Albir, Mehadi  
 **Status:** Signed Off  
@@ -13,13 +13,13 @@
 | Item | Value |
 |------|-------|
 | Route | `POST /v1/ai/triage` |
-| Request Body | `{ "case_type": "bail\|criminal\|family\|property\|labor\|women_child", "answers": {...} }` |
+| Request Body | `{"p_input": { "case_type": "bail\|criminal\|family\|property\|labor\|women_child", "answers": {...} }}` |
 | Response Body | `{ case_type, urgency, overview_bn, actions_bn[], checklist[], disclaimer_bn, model, prompt_version, cached }` |
-| `AI_PROVIDER` | `huggingface` or `local` |
+| `AI_PROVIDER` | `gemini` (Google AI Studio) or `template` fallback |
 | PII Redaction | NID `/\b\d{10,17}\b/` → `[NID]`; phone `/\+?8801\d{9}/` → `[PHONE]` |
 | KV Cache TTL | 24 hours |
 | Fallback | Template checklist with `fallback_used: true` |
-| Error Codes | `rate_limited`, `provider_unavailable`, `schema_invalid` |
+| Error Codes | `rate_limited` (429, with `error.reset_at`), `invalid_request` (400), `auth_unavailable` (503), `internal_error` (500). Provider/schema failures fall back to template (`fallback_used: true`) rather than surfacing as client errors. |
 
 ---
 
@@ -40,8 +40,8 @@
 | Item | Value |
 |------|-------|
 | GoRouter Paths | `/triage`, `/checklist`, `/cases/:caseId/checklist` |
-| Request Sent | `{ case_type, answers }` to `/rest/v1/rpc/submit_triage` |
-| Error Mapping | `not_verified_advocate` → "Account not verified"; `rate_limited` → show `reset_at`; `NULL` result → "Already taken" |
+| Request Sent | `{"p_input": { "case_type": "...", "answers": {...} }}` to `/rest/v1/rpc/submit_triage` (PostgREST RPC wrapper) |
+| Error Mapping | `not_verified_advocate` → "Account not verified"; `rate_limited` → show `reset_at` from `error.reset_at`; `NULL` result → "Already taken" |
 
 ---
 

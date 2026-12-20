@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'dart:async';
 
 import 'package:http/http.dart' as http;
+import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:uuid/uuid.dart';
 
 import '../../domain/hearing_outbox.dart';
@@ -22,6 +23,7 @@ class CaseDetailState {
     this.isRequestingUpdate = false,
     this.updateRequested = false,
     this.errorMessage,
+    this.isRealtimeSubscribed = false,
   });
 
   final String caseId;
@@ -34,6 +36,7 @@ class CaseDetailState {
   final bool isRequestingUpdate;
   final bool updateRequested;
   final String? errorMessage;
+  final bool isRealtimeSubscribed;
 
   CaseDetailState copyWith({
     String? caseId,
@@ -46,6 +49,7 @@ class CaseDetailState {
     bool? isRequestingUpdate,
     bool? updateRequested,
     String? errorMessage,
+    bool? isRealtimeSubscribed,
     bool clearError = false,
   }) {
     return CaseDetailState(
@@ -59,6 +63,7 @@ class CaseDetailState {
       isRequestingUpdate: isRequestingUpdate ?? this.isRequestingUpdate,
       updateRequested: updateRequested ?? this.updateRequested,
       errorMessage: clearError ? null : (errorMessage ?? this.errorMessage),
+      isRealtimeSubscribed: isRealtimeSubscribed ?? this.isRealtimeSubscribed,
     );
   }
 }
@@ -66,6 +71,7 @@ class CaseDetailState {
 class CaseDetailNotifier extends Notifier<CaseDetailState> {
   int _request = 0;
   late CaseRepository _repository;
+  StreamSubscription<CaseDetail>? _realtimeSubscription;
 
   @override
   CaseDetailState build() {
@@ -78,6 +84,10 @@ class CaseDetailNotifier extends Notifier<CaseDetailState> {
     required bool clientReadOnly,
     bool? forceOffline,
   }) async {
+    // Stop any previous realtime subscription.
+    await _realtimeSubscription?.cancel();
+    _realtimeSubscription = null;
+
     final request = ++_request;
     final offline = forceOffline ?? state.isOfflineMode;
     state = CaseDetailState(
@@ -99,12 +109,38 @@ class CaseDetailNotifier extends Notifier<CaseDetailState> {
           cachedAt: result.cachedAt,
           isLoading: false,
         );
+        // Subscribe to realtime updates for this case (case:{id} channel).
+        if (!offline) {
+          _subscribeRealtime(caseId, clientReadOnly: clientReadOnly);
+        }
       }
     } catch (e) {
       if (ref.mounted && request == _request) {
         state = state.copyWith(isLoading: false, errorMessage: e.toString());
       }
     }
+  }
+
+  void _subscribeRealtime(String caseId, {required bool clientReadOnly}) {
+    final owner = Supabase.instance.client.auth.currentUser?.id;
+    if (owner == null) return;
+    _realtimeSubscription = _repository
+        .watchCaseDetail(caseId, clientReadOnly: clientReadOnly, owner: owner)
+        .listen(
+          (detail) {
+            if (ref.mounted) {
+              state = state.copyWith(
+                caseDetail: detail,
+                isRealtimeSubscribed: true,
+              );
+            }
+          },
+          onError: (_) {
+            if (ref.mounted) {
+              state = state.copyWith(isRealtimeSubscribed: false);
+            }
+          },
+        );
   }
 
   Future<void> toggleOfflineMode(

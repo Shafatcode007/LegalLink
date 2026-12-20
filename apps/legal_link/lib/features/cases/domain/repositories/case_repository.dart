@@ -15,6 +15,13 @@ abstract class CaseRepository {
     bool forceOffline = false,
   });
 
+  /// Subscribe to realtime updates for a case (case:{id} channel, TRD §6.5).
+  Stream<CaseDetail> watchCaseDetail(
+    String caseId, {
+    required bool clientReadOnly,
+    required String owner,
+  });
+
   /// Advocate logs a new hearing entry for [caseId].
   Future<HearingEntry> logHearing({
     required String caseId,

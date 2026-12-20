@@ -29,7 +29,7 @@ function keySet(env: Bindings, projectUrl: string): JWTVerifyGetKey {
     try {
       return createLocalJWKSet(JSON.parse(env.SUPABASE_JWKS));
     } catch {
-      throw authUnavailable();
+      // Not JSON — may be a URL; fall through to remote fetch below.
     }
   }
 
