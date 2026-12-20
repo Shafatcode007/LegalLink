@@ -10,10 +10,7 @@ const String kAndroidOAuthRedirectUrl = 'com.legallink.app://login-callback';
 
 class SupabaseAuthRepository
     implements AuthRepository, AuthSessionChanges, EmailPasswordAuthRepository {
-  SupabaseAuthRepository(
-    this._client, {
-    this.beforeSignOut,
-  });
+  SupabaseAuthRepository(this._client, {this.beforeSignOut});
 
   final Future<void> Function()? beforeSignOut;
   final SupabaseClient _client;
