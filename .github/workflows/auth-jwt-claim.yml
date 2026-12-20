@@ -19,6 +19,10 @@ jobs:
   jwt-role-claim:
     name: JWT carries app_metadata.role
     runs-on: ubuntu-latest
+    env:
+      # Local redirect checks only. No Google account is contacted.
+      SUPABASE_AUTH_EXTERNAL_GOOGLE_CLIENT_ID: ci.apps.googleusercontent.com
+      SUPABASE_AUTH_EXTERNAL_GOOGLE_SECRET: ci-local-only
     steps:
       - uses: actions/checkout@v7
 
@@ -29,5 +33,5 @@ jobs:
       - name: Start Supabase (db, auth, kong, rest)
         run: supabase start -x realtime,storage-api,imgproxy,mailpit,studio,edge-runtime,logflare,vector,supavisor
 
-      - name: Sign up with test OTP, complete_signup, check the refreshed JWT
+      - name: Check email signup, password login, JWT role and Google redirect
         run: bash scripts/verify_jwt_role_claim.sh

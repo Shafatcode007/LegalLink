@@ -256,28 +256,8 @@ otp_expiry = 3600
 # content_path = "./supabase/templates/password_changed_notification.html"
 
 [auth.sms]
-# Allow/disallow new user signups via SMS to your project.
-enable_signup = true
-# If enabled, users need to confirm their phone number before signing in.
+enable_signup = false
 enable_confirmations = false
-# Template for sending OTP to users
-template = "Your code is {{ .Code }}"
-# Controls the minimum amount of time that must pass before sending another sms otp.
-max_frequency = "30s"  # PRD F1: resend allowed after 30 s
-
-# Use pre-defined map of phone number to OTP for testing.
-# Local test OTPs: the seeded demo accounts in db/seed.sql log in with 123456
-# and no SMS is sent. The JWT `app_metadata.role` claim comes from
-# auth.users.raw_app_meta_data, which complete_signup() keeps in sync.
-[auth.sms.test_otp]
-8801700000001 = "123456"  # client
-8801700000002 = "123456"  # client
-8801700000003 = "123456"  # client
-8801700000201 = "123456"  # advocate (verified)
-8801700000202 = "123456"  # advocate (verified)
-8801700000203 = "123456"  # advocate (pending)
-8801700000301 = "123456"  # admin
-8801700000099 = "123456"  # fresh number for the signup demo
 
 # Configure logged in session timeouts.
 # TRD §4.2: 7-day refresh window; an unused session expires after 7 days.
@@ -297,15 +277,13 @@ inactivity_timeout = "168h"
 # enabled = true
 # uri = "pg-functions://<database>/<schema>/<hook_name>"
 
-# Configure one of the supported SMS providers: `twilio`, `twilio_verify`, `messagebird`, `textlocal`, `vonage`.
-# Local only: a placeholder provider so phone auth is enabled; test_otp numbers
-# never reach Twilio. These values are NOT credentials. Staging/prod configure
-# the real provider in the Supabase dashboard.
 [auth.sms.twilio]
+enabled = false
+
+[auth.external.google]
 enabled = true
-account_sid = "local-placeholder"
-message_service_sid = "local-placeholder"
-auth_token = "local-placeholder"
+client_id = "env(SUPABASE_AUTH_EXTERNAL_GOOGLE_CLIENT_ID)"
+secret = "env(SUPABASE_AUTH_EXTERNAL_GOOGLE_SECRET)"
 
 # Multi-factor-authentication is available to Supabase Pro plan.
 [auth.mfa]

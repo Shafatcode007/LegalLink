@@ -116,7 +116,11 @@ class AuthController extends Notifier<AuthState> {
         language: user?.language ?? state.language,
         otpVerified: user != null,
         roleConfirmed: user != null,
-        hasAuthSession: user != null,
+        hasAuthSession:
+            user != null ||
+            (_repository is AuthSessionSignedIn &&
+                phone != null &&
+                phone.isNotEmpty),
         initializing: false,
         clearError: true,
       );
@@ -273,6 +277,7 @@ class AuthController extends Notifier<AuthState> {
     state = verified != null && verified.isNotEmpty
         ? state.copyWith(
             phone: verified,
+            hasAuthSession: true,
             otpVerified: true,
             roleConfirmed: false,
             loading: false,
@@ -348,7 +353,7 @@ class AuthController extends Notifier<AuthState> {
     state = state.copyWith(loading: true, clearError: true);
 
     try {
-      await _createAuthSession(email, password);
+      if (!state.hasAuthSession) await _createAuthSession(email, password);
       await _createProfileRpc(role, fullName, language, phone ?? '');
 
       final user = await _repository.getCurrentUser();

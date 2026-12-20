@@ -111,12 +111,16 @@ class HomeScreen extends ConsumerWidget {
                 ? l10n.clientRole
                 : l10n.advocateRole,
           ),
-          const Divider(height: 30),
-          _InfoRow(
-            icon: Icons.phone_outlined,
-            label: l10n.phone,
-            value: user.phone,
-          ),
+          if (user.phone.isNotEmpty || user.email.isNotEmpty) ...[
+            const Divider(height: 30),
+            _InfoRow(
+              icon: user.phone.isNotEmpty
+                  ? Icons.phone_outlined
+                  : Icons.email_outlined,
+              label: user.phone.isNotEmpty ? l10n.phone : l10n.email,
+              value: user.phone.isNotEmpty ? user.phone : user.email,
+            ),
+          ],
           const Divider(height: 30),
           _InfoRow(
             icon: Icons.language_rounded,

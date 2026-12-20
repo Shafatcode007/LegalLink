@@ -118,7 +118,7 @@ class _FakeEmailAuthRepo
       phone: 'google@test.com',
       fullName: 'Albir Test',
       language: 'bn',
-      role: UserRole.client,
+      role: UserRole.advocate,
     );
   }
 
@@ -442,7 +442,9 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      final googleBtn = find.text('Continue with Google · গুগল দিয়ে প্রবেশ');
+      final googleBtn = find.textContaining(
+        RegExp('Continue with Google|গুগল দিয়ে প্রবেশ করুন'),
+      );
       await tester.ensureVisible(googleBtn);
       await tester.tap(googleBtn);
       await tester.pumpAndSettle();

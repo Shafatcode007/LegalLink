@@ -202,6 +202,8 @@ void main() {
 
     expect(find.byType(MinimalProfileScreen), findsOneWidget);
 
+    // A signed-in account only needs a name and language.
+    expect(find.byType(TextFormField), findsOneWidget);
     final nameField = find.byType(TextFormField).first;
     await tester.enterText(nameField, 'Akib Hassan');
     await tester.pump();
@@ -215,6 +217,10 @@ void main() {
 
     expect(find.byType(HomeScreen), findsOneWidget);
     expect(find.text('Akib Hassan'), findsOneWidget);
+    expect(find.text('ইমেইল'), findsOneWidget);
+    expect(find.text('akib@example.com'), findsOneWidget);
+    expect(find.text('মোবাইল'), findsNothing);
+    expect(repository.currentUser!.phone, isEmpty);
     expect(repository.currentUser, isNotNull);
     expect(repository.currentUser!.role, UserRole.client);
     expect(repository.currentUser!.language, 'bn');
@@ -243,7 +249,9 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    final googleBtn = find.text('Continue with Google · গুগল দিয়ে প্রবেশ');
+    final googleBtn = find.textContaining(
+      RegExp('Continue with Google|গুগল দিয়ে প্রবেশ করুন'),
+    );
     await tapVisible(tester, googleBtn);
 
     expect(find.byType(RoleSelectionScreen), findsOneWidget);

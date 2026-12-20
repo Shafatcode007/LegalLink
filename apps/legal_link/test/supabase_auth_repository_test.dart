@@ -4,10 +4,19 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:legal_link/features/auth/data/supabase_auth_repository.dart';
+import 'package:legal_link/features/auth/domain/repositories/auth_repository.dart';
 import 'package:legal_link/features/auth/domain/user_role.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 void main() {
+  test('live auth exposes Google login and redirect events', () {
+    final client = SupabaseClient('https://example.test', 'test-key');
+    addTearDown(client.dispose);
+    final repo = SupabaseAuthRepository(client);
+    expect(repo, isA<GoogleAuthRepository>());
+    expect(repo, isA<AuthSessionSignedIn>());
+  });
+
   test('live signup sends only the agreed RPC parameters and refreshes role claims', () async {
     final requests = <http.Request>[];
     final session = {
@@ -70,7 +79,6 @@ void main() {
       'p_role': 'advocate',
       'p_full_name': 'Advocate Name',
       'p_language': 'bn',
-      'p_phone': '+8801712345678',
     });
     expect(
       requests.where((request) => request.url.path.contains('/auth/v1/token')),
