@@ -76,5 +76,5 @@
 
 | Date | Field Changed | Old Value | New Value | Approved By |
 |------|---------------|-----------|-----------|-------------|
-| | | | | |
+| 2026-12-20 | AI Provider (Lane C) | `huggingface` / `local` (HF Serverless + local Qwen 2.5) | `gemini` (Google AI Studio) only; QLoRA fine-tune scripts removed from `ai/train/` (`hf_server.py` + `ai-local-server` CI kept as legacy offline-demo tooling pending team decision) | Shafat (W5 plan change) |
 | | | | | |
