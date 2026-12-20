@@ -61,6 +61,7 @@ void main() {
       role: UserRole.advocate,
       fullName: ' Advocate Name ',
       language: 'bn',
+      phone: '+8801712345678',
     );
     final signup = requests.singleWhere(
       (request) => request.url.path.endsWith('/rpc/complete_signup'),
@@ -69,6 +70,7 @@ void main() {
       'p_role': 'advocate',
       'p_full_name': 'Advocate Name',
       'p_language': 'bn',
+      'p_phone': '+8801712345678',
     });
     expect(
       requests.where((request) => request.url.path.contains('/auth/v1/token')),

@@ -6,9 +6,9 @@
 create or replace function complete_signup(
     p_role user_role,
     p_full_name text,
-    p_language text default 'bn'
-)
-returns profiles
+    p_language text default 'bn',
+    p_phone text default null
+) returns profiles
 language plpgsql
 security definer
 set search_path = public, extensions
@@ -33,15 +33,18 @@ begin
     p_language := 'bn';
   end if;
 
-  -- Phone: optional for email/password and Google sign-in users.
-  -- Prefer auth.users.phone (populated by SMS OTP), fall back to JWT claims,
-  -- and store empty string when no phone exists instead of raising.
-  select u.phone into v_phone from auth.users u where u.id = auth.uid();
-  if v_phone is null or btrim(v_phone) = '' then
-    v_phone := coalesce(
-      (auth.jwt() ->> 'phone'),
-      (auth.jwt() -> 'user_metadata' ->> 'phone')
-    );
+  -- Phone: use provided phone (from verified flow), then auth.users.phone,
+  -- then JWT claims. Store empty string when no phone exists (email/Google users).
+  if p_phone is not null and btrim(p_phone) <> '' then
+    v_phone := btrim(p_phone);
+  else
+    select u.phone into v_phone from auth.users u where u.id = auth.uid();
+    if v_phone is null or btrim(v_phone) = '' then
+      v_phone := coalesce(
+        (auth.jwt() ->> 'phone'),
+        (auth.jwt() -> 'user_metadata' ->> 'phone')
+      );
+    end if;
   end if;
   v_phone := coalesce(btrim(v_phone), '');
 
@@ -56,6 +59,7 @@ begin
   on conflict (id) do update
     set full_name = excluded.full_name,
         language  = excluded.language,
+        phone     = excluded.phone,
         updated_at = now()
   returning * into v_profile;
 
@@ -68,7 +72,7 @@ begin
   return v_profile;
 end $$;
 
-revoke execute on function complete_signup(user_role, text, text) from public;
+revoke execute on function complete_signup(user_role, text, text, text) from public;
 grant execute on function complete_signup(
-    user_role, text, text
+    user_role, text, text, text
 ) to authenticated;

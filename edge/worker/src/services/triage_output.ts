@@ -72,7 +72,7 @@ export function containsBannedPhrase(body: TriageResponseBody): boolean {
   return [
     body.overview_bn,
     ...body.actions_bn,
-    ...body.questions_to_ask_lawyer_bn,
+    ...(body.questions_to_ask_lawyer_bn ?? []),
     ...body.checklist.flatMap((item) => [item.item_name_bn, item.reason_bn]),
   ].some(hasBannedPhrase);
 }
@@ -83,7 +83,7 @@ export function restoreTriage(body: TriageResponseBody, restore: (text: string) 
     ...body,
     overview_bn: restore(body.overview_bn),
     actions_bn: body.actions_bn.map(restore),
-    questions_to_ask_lawyer_bn: body.questions_to_ask_lawyer_bn.map(restore),
+    questions_to_ask_lawyer_bn: (body.questions_to_ask_lawyer_bn ?? []).map(restore),
     checklist: body.checklist.map((item) => ({ ...item, reason_bn: restore(item.reason_bn) })),
   };
 }

@@ -39,6 +39,27 @@ class WidgetFakeAuthRepository implements AuthRepository {
   }
 
   @override
+  Future<void> signUp({
+    required String email,
+    required String password,
+  }) async {
+    verifiedPhone = email;
+  }
+
+  @override
+  Future<void> signIn({
+    required String email,
+    required String password,
+  }) async {
+    verifiedPhone = email;
+  }
+
+  @override
+  Future<void> signInWithGoogle() async {
+    verifiedPhone = 'google@test.com';
+  }
+
+  @override
   Future<String?> getVerifiedPhone() async {
     return verifiedPhone;
   }
@@ -48,16 +69,17 @@ class WidgetFakeAuthRepository implements AuthRepository {
     required UserRole role,
     required String fullName,
     required String language,
+    required String phone,
   }) async {
-    final phone = verifiedPhone;
+    final phoneToUse = phone.isNotEmpty ? phone : verifiedPhone;
 
-    if (phone == null) {
+    if (phoneToUse == null || phoneToUse.isEmpty) {
       throw Exception('Phone not verified');
     }
 
     currentUser = AppUser(
       id: 'widget-user',
-      phone: phone,
+      phone: phoneToUse,
       fullName: fullName,
       language: language,
       role: role,

@@ -78,6 +78,48 @@ class _FakeEmailAuthRepo
   }
 
   @override
+  Future<void> signUp({
+    required String email,
+    required String password,
+  }) async {
+    lastEmail = email;
+    user = AppUser(
+      id: 'email-user-1',
+      phone: email,
+      fullName: 'Albir Test',
+      language: 'bn',
+      role: UserRole.client,
+    );
+  }
+
+  @override
+  Future<void> signIn({
+    required String email,
+    required String password,
+  }) async {
+    lastEmail = email;
+    user = AppUser(
+      id: 'email-user-1',
+      phone: email,
+      fullName: 'Albir Test',
+      language: 'bn',
+      role: UserRole.client,
+    );
+  }
+
+  @override
+  Future<void> signInWithGoogle() async {
+    lastEmail = 'google@test.com';
+    user = AppUser(
+      id: 'google-user-1',
+      phone: 'google@test.com',
+      fullName: 'Albir Test',
+      language: 'bn',
+      role: UserRole.client,
+    );
+  }
+
+  @override
   Future<void> sendOtp(String phone) async {}
 
   @override
@@ -91,7 +133,16 @@ class _FakeEmailAuthRepo
     required UserRole role,
     required String fullName,
     required String language,
-  }) async {}
+    required String phone,
+  }) async {
+    user = AppUser(
+      id: 'email-user-1',
+      phone: phone,
+      fullName: fullName,
+      language: language,
+      role: role,
+    );
+  }
 
   @override
   Future<AppUser?> getCurrentUser() async => user;

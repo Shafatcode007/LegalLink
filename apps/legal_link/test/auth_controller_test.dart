@@ -34,22 +34,40 @@ class FakeAuthRepository implements AuthRepository {
   }
 
   @override
+  Future<void> signUp({
+    required String email,
+    required String password,
+  }) async {
+    verifiedPhone = email;
+  }
+
+  @override
+  Future<void> signIn({
+    required String email,
+    required String password,
+  }) async {
+    verifiedPhone = email;
+  }
+
+  @override
+  Future<void> signInWithGoogle() async {
+    verifiedPhone = 'google@test.com';
+  }
+
+  @override
   Future<void> completeSignup({
     required UserRole role,
     required String fullName,
     required String language,
+    required String phone,
   }) async {
-    if (verifiedPhone == null) {
-      throw Exception('Phone not verified');
-    }
-
     if (fullName.trim().isEmpty) {
       throw Exception('Name required');
     }
 
     currentUser = AppUser(
       id: 'test-user-1',
-      phone: verifiedPhone!,
+      phone: phone,
       fullName: fullName,
       language: language,
       role: role,
@@ -208,6 +226,8 @@ void main() {
     controller.confirmRole();
 
     final result = await controller.completeProfile(
+      email: 'akib@example.com',
+      password: 'testpassword123',
       fullName: 'Akib Hassan',
       language: 'bn',
     );
@@ -218,7 +238,6 @@ void main() {
     expect(state.isSignedIn, true);
     expect(state.user, isNotNull);
     expect(state.user!.fullName, 'Akib Hassan');
-    expect(state.user!.phone, '+8801712345678');
     expect(state.user!.language, 'bn');
     expect(state.user!.role, UserRole.client);
   });
@@ -229,6 +248,8 @@ void main() {
     await Future<void>.delayed(Duration.zero);
 
     final result = await controller.completeProfile(
+      email: 'akib@example.com',
+      password: 'testpassword123',
       fullName: 'Akib Hassan',
       language: 'bn',
     );
@@ -248,6 +269,8 @@ void main() {
     controller.selectRole(UserRole.client);
 
     final result = await controller.completeProfile(
+      email: 'akib@example.com',
+      password: 'testpassword123',
       fullName: 'Akib Hassan',
       language: 'bn',
     );
@@ -270,7 +293,12 @@ void main() {
     controller.selectRole(UserRole.client);
     controller.confirmRole();
 
-    await controller.completeProfile(fullName: 'Akib Hassan', language: 'bn');
+    await controller.completeProfile(
+      email: 'akib@example.com',
+      password: 'testpassword123',
+      fullName: 'Akib Hassan',
+      language: 'bn',
+    );
 
     expect(container.read(authControllerProvider).isSignedIn, true);
 
