@@ -1,4 +1,4 @@
--- supabase/migrations/20261217000001_align_email_google_auth.sql
+-- db/migrations/20261217000001_align_email_google_auth.sql
 -- W5: align auth to Email/Password + Google OAuth (phone OTP removed).
 --
 -- Additive change only -- no prior migration is edited or dropped:
