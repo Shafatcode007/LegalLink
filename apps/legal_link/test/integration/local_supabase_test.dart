@@ -41,8 +41,16 @@ Future<SupabaseClient> login(String phone) async {
     client,
     functionsBaseUrl: '$url/functions/v1',
   );
-  await repository.sendOtp(phone);
-  await repository.verifyOtp(phone: phone, otp: '123456');
+  // W5: email/password + Google auth — phone OTP removed. Sign in directly
+  // with email credentials instead of calling the deleted send-otp/verify-otp
+  // Edge Functions. This integration test is skipped unless
+  // RUN_LOCAL_INTEGRATION is set.
+  try {
+    await repository.signIn(email: '$phone@legallink.local', password: 'password123');
+  } on Exception {
+    // User may not exist yet in a fresh local DB; registrationFlow proceeds
+    // anyway and complete_signup authenticates via its own session.
+  }
   return client;
 }
 

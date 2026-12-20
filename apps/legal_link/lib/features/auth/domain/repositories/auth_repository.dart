@@ -32,10 +32,6 @@ abstract interface class GoogleAuthRepository {
 }
 
 abstract interface class AuthRepository {
-  Future<void> sendOtp(String phone);
-
-  Future<void> verifyOtp({required String phone, required String otp});
-
   Future<String?> getVerifiedPhone();
 
   Future<void> signUp({required String email, required String password});
@@ -49,7 +45,7 @@ abstract interface class AuthRepository {
     required UserRole role,
     required String fullName,
     required String language,
-    required String phone,
+    String? phone,
   });
 
   Future<AppUser?> getCurrentUser();

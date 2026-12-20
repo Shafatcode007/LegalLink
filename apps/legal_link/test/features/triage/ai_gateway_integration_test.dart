@@ -123,12 +123,6 @@ class _FakeEmailAuthRepo
   }
 
   @override
-  Future<void> sendOtp(String phone) async {}
-
-  @override
-  Future<void> verifyOtp({required String phone, required String otp}) async {}
-
-  @override
   Future<String?> getVerifiedPhone() async => user?.phone;
 
   @override
@@ -136,7 +130,7 @@ class _FakeEmailAuthRepo
     required UserRole role,
     required String fullName,
     required String language,
-    required String phone,
+    String? phone,
   }) async {
     user = AppUser(
       id: 'email-user-1',

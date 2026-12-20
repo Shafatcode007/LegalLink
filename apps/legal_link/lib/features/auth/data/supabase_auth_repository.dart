@@ -1,5 +1,3 @@
-import 'dart:convert';
-
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -11,13 +9,6 @@ import '../domain/repositories/auth_repository.dart';
 import '../domain/user_role.dart';
 
 const String kAndroidOAuthRedirectUrl = 'com.legallink.app://login-callback';
-
-String toE164(String input) {
-  final digits = input.replaceAll(RegExp(r'\D'), '');
-  if (digits.startsWith('880')) return '+$digits';
-  if (digits.startsWith('0')) return '+88$digits';
-  return '+880$digits';
-}
 
 class SupabaseAuthRepository
     implements AuthRepository, AuthSessionChanges, EmailPasswordAuthRepository {
@@ -41,41 +32,6 @@ class SupabaseAuthRepository
   Stream<void> get signedOut => _client.auth.onAuthStateChange
       .where((event) => event.event == AuthChangeEvent.signedOut)
       .map((_) {});
-
-  @override
-  Future<void> sendOtp(String phone) async {
-    final e164 = toE164(phone);
-    final resp = await _transport.post(
-      Uri.parse('$_functionsBaseUrl/send-otp'),
-      headers: {'Content-Type': 'application/json'},
-      body: jsonEncode({'phone': e164}),
-    );
-    if (resp.statusCode == 429) {
-      throw const AuthFailure('Too many requests. Try again later.');
-    }
-    if (resp.statusCode != 200) {
-      throw const AuthFailure('Failed to send OTP');
-    }
-  }
-
-  @override
-  Future<void> verifyOtp({required String phone, required String otp}) async {
-    final e164 = toE164(phone);
-    final resp = await _transport.post(
-      Uri.parse('$_functionsBaseUrl/verify-otp'),
-      headers: {'Content-Type': 'application/json'},
-      body: jsonEncode({'phone': e164, 'otp': otp}),
-    );
-    if (resp.statusCode == 401) {
-      throw const AuthFailure('Invalid OTP');
-    }
-    if (resp.statusCode == 410) {
-      throw const AuthFailure('OTP expired');
-    }
-    if (resp.statusCode != 200) {
-      throw const AuthFailure('Failed to verify OTP');
-    }
-  }
 
   @override
   Future<void> signInWithEmailPassword({
@@ -143,7 +99,7 @@ class SupabaseAuthRepository
     required UserRole role,
     required String fullName,
     required String language,
-    required String phone,
+    String? phone,
   }) async {
     await _client.rpc(
       'complete_signup',
