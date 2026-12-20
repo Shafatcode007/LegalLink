@@ -53,53 +53,55 @@ class _MinimalProfileScreenState extends ConsumerState<MinimalProfileScreen> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final auth = ref.watch(authControllerProvider);
-
     final phone = auth.phone ?? '';
 
-    return Scaffold(
-      body: SafeArea(
-        child: Center(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 32),
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 480),
-              child: Form(
-                key: _formKey,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    _buildHeader(),
-                    const SizedBox(height: 44),
-                    _buildTitle(l10n),
-                    const SizedBox(height: 10),
-                    _buildSubtitle(l10n),
-                    const SizedBox(height: 28),
-                    _buildNameField(l10n, auth),
-                    const SizedBox(height: 24),
-                    _buildEmailField(l10n, auth),
-                    const SizedBox(height: 24),
-                    _buildPasswordField(l10n, auth),
-                    const SizedBox(height: 24),
-                    _buildPhoneField(l10n, phone),
-                    const SizedBox(height: 10),
-                    _buildPrivacyNotice(l10n),
-                    const SizedBox(height: 24),
-                    _buildLanguageSelector(l10n, auth),
-                    if (auth.error != null) ...[
-                      const SizedBox(height: 16),
-                      _buildErrorDisplay(l10n, auth),
+    return _buildScaffold(l10n, auth, phone);
+  }
+
+  Widget _buildScaffold(AppLocalizations l10n, AuthState auth, String phone) =>
+      Scaffold(
+        body: SafeArea(
+          child: Center(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 32),
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 480),
+                child: Form(
+                  key: _formKey,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      _buildHeader(),
+                      const SizedBox(height: 44),
+                      _buildTitle(l10n),
+                      const SizedBox(height: 10),
+                      _buildSubtitle(l10n),
+                      const SizedBox(height: 28),
+                      _buildNameField(l10n, auth),
+                      const SizedBox(height: 24),
+                      _buildEmailField(l10n, auth),
+                      const SizedBox(height: 24),
+                      _buildPasswordField(l10n, auth),
+                      const SizedBox(height: 24),
+                      _buildPhoneField(l10n, phone),
+                      const SizedBox(height: 10),
+                      _buildPrivacyNotice(l10n),
+                      const SizedBox(height: 24),
+                      _buildLanguageSelector(l10n, auth),
+                      if (auth.error != null) ...[
+                        const SizedBox(height: 16),
+                        _buildErrorDisplay(l10n, auth),
+                      ],
+                      const SizedBox(height: 32),
+                      _buildSaveButton(l10n, auth),
                     ],
-                    const SizedBox(height: 32),
-                    _buildSaveButton(l10n, auth),
-                  ],
+                  ),
                 ),
               ),
             ),
           ),
         ),
-      ),
-    );
-  }
+      );
 
   Widget _buildHeader() => Center(
     child: Container(
