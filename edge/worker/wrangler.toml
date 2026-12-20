@@ -30,8 +30,8 @@ SUPABASE_JWKS = "https://pxfbrapkosgwvplztfxk.supabase.co/auth/v1/.well-known/jw
 
 [[env.prod.kv_namespaces]]
 binding = "RATE_LIMIT"
-id = "prod_rate_limit"
+id = "0b6cf81e09e54fb4811edc4e3c3e10b9"
 
 [[env.prod.kv_namespaces]]
 binding = "SUMMARIZE_CACHE"
-id = "prod_summarize_cache"
+id = "5c606351f70e4a6d8b76e0cd370de585"
