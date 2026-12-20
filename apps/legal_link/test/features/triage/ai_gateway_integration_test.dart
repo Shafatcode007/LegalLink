@@ -20,6 +20,7 @@ import 'package:legal_link/features/triage/domain/entities/triage.dart';
 import 'package:legal_link/features/triage/presentation/notifiers/triage_notifier.dart';
 import 'package:legal_link/features/triage/presentation/widgets/triage_result_view.dart';
 import 'package:legal_link/l10n/app_localizations.dart';
+import 'package:legal_link/shared/shared.dart';
 
 class _RecordingAIService implements AIService {
   TriageInput? lastInput;
@@ -408,7 +409,7 @@ void main() {
       await tester.enterText(find.byType(TextFormField).at(1), 'secret123');
       await tester.pump();
 
-      final signInBtn = find.text('ইমেইল দিয়ে প্রবেশ করুন (Sign In)');
+      final signInBtn = find.byType(AppButton).first;
       await tester.ensureVisible(signInBtn);
       await tester.tap(signInBtn);
       await tester.pumpAndSettle();

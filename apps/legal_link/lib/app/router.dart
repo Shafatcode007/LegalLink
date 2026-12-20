@@ -114,8 +114,14 @@ String? _redirect(AuthState auth, String path) {
   if (auth.hasAuthSession) {
     // User has a valid Supabase Auth session (email/password, Google, or OTP).
     if (auth.user == null) {
-      // Signed in but no profile yet → role selection.
-      return path == '/role' ? null : '/role';
+      // Signed in but no profile yet.
+      if (auth.roleConfirmed) {
+        // Role confirmed → go to profile completion.
+        return path == '/profile' ? null : '/profile';
+      } else {
+        // Role not confirmed yet → role selection.
+        return path == '/role' ? null : '/role';
+      }
     }
     // Has profile → role-based routing.
     if (path.startsWith('/cases/') && path.endsWith('/hearings/new')) {
