@@ -14,9 +14,27 @@ import 'package:legal_link/features/home/presentation/screens/home_screen.dart';
 import 'package:legal_link/features/onboarding/presentation/screens/minimal_profile_screen.dart';
 import 'package:legal_link/shared/shared.dart';
 
-class WidgetFakeAuthRepository implements AuthRepository {
+class WidgetFakeAuthRepository
+    implements
+        AuthRepository,
+        EmailPasswordAuthRepository,
+        GoogleAuthRepository {
   String? verifiedPhone;
   AppUser? currentUser;
+
+  @override
+  Future<void> signInWithEmailPassword({
+    required String email,
+    required String password,
+    required bool createAccount,
+  }) async {
+    verifiedPhone = email.trim();
+  }
+
+  @override
+  Future<void> signInWithGoogle() async {
+    verifiedPhone = 'google.client@legallink.app';
+  }
 
   @override
   Future<void> sendOtp(String phone) async {}
@@ -45,11 +63,6 @@ class WidgetFakeAuthRepository implements AuthRepository {
   @override
   Future<void> signIn({required String email, required String password}) async {
     verifiedPhone = email;
-  }
-
-  @override
-  Future<void> signInWithGoogle() async {
-    verifiedPhone = 'google@test.com';
   }
 
   @override
@@ -159,7 +172,6 @@ void main() {
 
     await tester.enterText(emailField, 'akib@example.com');
     await tester.enterText(passwordField, 'password123');
-
     await tester.pump();
 
     final signInButton = find.byType(AppButton).first;
@@ -216,5 +228,25 @@ void main() {
 
     expect(find.byType(EmailSignInScreen), findsOneWidget);
     expect(repository.currentUser, isNull);
+  });
+
+  testWidgets('client signs in via Continue with Google into onboarding', (
+    tester,
+  ) async {
+    final repository = WidgetFakeAuthRepository();
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [authRepositoryProvider.overrideWithValue(repository)],
+        child: const AinSohayApp(),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final googleBtn = find.text('Continue with Google · গুগল দিয়ে প্রবেশ');
+    await tapVisible(tester, googleBtn);
+
+    expect(find.byType(RoleSelectionScreen), findsOneWidget);
+    expect(repository.verifiedPhone, 'google.client@legallink.app');
   });
 }

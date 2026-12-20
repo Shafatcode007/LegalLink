@@ -7,11 +7,14 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:legal_link/app/config.dart';
 import 'package:legal_link/app/di.dart';
+import 'package:legal_link/app/router.dart';
 import 'package:legal_link/features/auth/domain/app_user.dart';
 import 'package:legal_link/features/auth/domain/repositories/auth_repository.dart';
 import 'package:legal_link/features/auth/domain/user_role.dart';
 import 'package:legal_link/features/auth/presentation/providers/auth_controller.dart';
 import 'package:legal_link/features/auth/presentation/screens/email_sign_in_screen.dart';
+import 'package:legal_link/features/cases/presentation/screens/billing.dart';
+import 'package:legal_link/features/cases/presentation/screens/hearing_log_screen.dart';
 import 'package:legal_link/features/triage/data/triage_result_mapper.dart';
 import 'package:legal_link/features/triage/data/worker_ai_service.dart';
 import 'package:legal_link/features/triage/domain/ai_service.dart';
@@ -56,9 +59,13 @@ class _RecordingAIService implements AIService {
 }
 
 class _FakeEmailAuthRepo
-    implements AuthRepository, EmailPasswordAuthRepository {
+    implements
+        AuthRepository,
+        EmailPasswordAuthRepository,
+        GoogleAuthRepository {
   String? lastEmail;
   bool? lastCreateAccount;
+  bool googleCalled = false;
   AppUser? user;
 
   @override
@@ -104,6 +111,7 @@ class _FakeEmailAuthRepo
 
   @override
   Future<void> signInWithGoogle() async {
+    googleCalled = true;
     lastEmail = 'google@test.com';
     user = AppUser(
       id: 'google-user-1',
@@ -416,6 +424,73 @@ void main() {
 
       expect(repo.lastEmail, 'albir@example.com');
       expect(repo.user, isNotNull);
+    });
+
+    testWidgets('EmailSignInScreen invokes Continue with Google', (
+      tester,
+    ) async {
+      final repo = _FakeEmailAuthRepo();
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [authRepositoryProvider.overrideWithValue(repo)],
+          child: const MaterialApp(
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            home: EmailSignInScreen(),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final googleBtn = find.text('Continue with Google · গুগল দিয়ে প্রবেশ');
+      await tester.ensureVisible(googleBtn);
+      await tester.tap(googleBtn);
+      await tester.pumpAndSettle();
+
+      expect(repo.googleCalled, isTrue);
+      expect(repo.user?.role, UserRole.advocate);
+    });
+
+    testWidgets('/invoices and /hearing-log routes resolve for advocate', (
+      tester,
+    ) async {
+      final repo = _FakeEmailAuthRepo()
+        ..user = const AppUser(
+          id: 'adv-1',
+          phone: 'adv@legallink.app',
+          fullName: 'Advocate Test',
+          language: 'bn',
+          role: UserRole.advocate,
+        );
+      final container = ProviderContainer(
+        overrides: [
+          ...createDiOverrides(),
+          authRepositoryProvider.overrideWithValue(repo),
+        ],
+      );
+      addTearDown(container.dispose);
+
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: Consumer(
+            builder: (context, ref, _) => MaterialApp.router(
+              localizationsDelegates: AppLocalizations.localizationsDelegates,
+              supportedLocales: AppLocalizations.supportedLocales,
+              routerConfig: ref.watch(routerProvider),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      container.read(routerProvider).go('/invoices');
+      await tester.pumpAndSettle();
+      expect(find.byType(Bills), findsOneWidget);
+
+      container.read(routerProvider).go('/hearing-log');
+      await tester.pumpAndSettle();
+      expect(find.byType(HearingLogScreen), findsOneWidget);
     });
   });
 }

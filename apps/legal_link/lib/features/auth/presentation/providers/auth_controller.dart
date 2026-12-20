@@ -91,6 +91,12 @@ class AuthController extends Notifier<AuthState> {
       });
       ref.onDispose(subscription.cancel);
     }
+    if (_repository case final AuthSessionSignedIn signInEvents) {
+      final subscription = signInEvents.signedIn.listen((_) {
+        if (ref.mounted) Future.microtask(_restoreSession);
+      });
+      ref.onDispose(subscription.cancel);
+    }
 
     Future.microtask(_restoreSession);
 
@@ -233,6 +239,48 @@ class AuthController extends Notifier<AuthState> {
       }
       return false;
     }
+  }
+
+  Future<bool> signInWithGoogle() async {
+    final repo = _repository;
+    if (repo is! GoogleAuthRepository) {
+      state = state.copyWith(error: 'Google sign-in is not available');
+      return false;
+    }
+    state = state.copyWith(loading: true, clearError: true);
+    try {
+      await (repo as GoogleAuthRepository).signInWithGoogle();
+      return await _finishOAuthSignIn();
+    } catch (error) {
+      if (ref.mounted) {
+        state = state.copyWith(
+          loading: false,
+          error: error is AuthFailure ? error.code : error.toString(),
+        );
+      }
+      return false;
+    }
+  }
+
+  Future<bool> _finishOAuthSignIn() async {
+    final user = await _repository.getCurrentUser();
+    final verified = await _repository.getVerifiedPhone();
+    if (!ref.mounted) return false;
+    if (user != null) {
+      _signedIn(user);
+      return true;
+    }
+    state = verified != null && verified.isNotEmpty
+        ? state.copyWith(
+            phone: verified,
+            otpVerified: true,
+            roleConfirmed: false,
+            loading: false,
+            clearRole: true,
+            clearUser: true,
+          )
+        : state.copyWith(loading: false);
+    return true;
   }
 
   void selectRole(UserRole role) {
@@ -381,21 +429,6 @@ class AuthController extends Notifier<AuthState> {
       } else {
         state = state.copyWith(loading: false, hasAuthSession: true);
       }
-      return true;
-    } catch (error) {
-      state = state.copyWith(loading: false, error: error.toString());
-      return false;
-    }
-  }
-
-  /// Sign in with Google via Supabase OAuth.
-  Future<bool> signInWithGoogle() async {
-    state = state.copyWith(loading: true, clearError: true);
-    try {
-      await _repository.signInWithGoogle();
-      // OAuth sign-in is redirect-based; on web the session is restored on
-      // callback. On mobile, deep-link handling restores the session.
-      state = state.copyWith(loading: false, hasAuthSession: true);
       return true;
     } catch (error) {
       state = state.copyWith(loading: false, error: error.toString());

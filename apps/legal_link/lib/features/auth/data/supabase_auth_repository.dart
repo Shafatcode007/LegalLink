@@ -10,6 +10,8 @@ import '../../cases/data/sources/offline_store.dart';
 import '../domain/repositories/auth_repository.dart';
 import '../domain/user_role.dart';
 
+const String kAndroidOAuthRedirectUrl = 'com.legallink.app://login-callback';
+
 String toE164(String input) {
   final digits = input.replaceAll(RegExp(r'\D'), '');
   if (digits.startsWith('880')) return '+$digits';
@@ -26,6 +28,7 @@ class SupabaseAuthRepository
     http.Client? transport,
   }) : _functionsBaseUrlOverride = functionsBaseUrl,
        _transport = transport ?? http.Client();
+
   final Future<void> Function()? beforeSignOut;
   final SupabaseClient _client;
   final String? _functionsBaseUrlOverride;
@@ -95,6 +98,21 @@ class SupabaseAuthRepository
   }
 
   @override
+  Future<void> signInWithGoogle() async {
+    try {
+      await _client.auth.signInWithOAuth(
+        OAuthProvider.google,
+        redirectTo: kIsWeb ? null : kAndroidOAuthRedirectUrl,
+        authScreenLaunchMode: kIsWeb
+            ? LaunchMode.platformDefault
+            : LaunchMode.externalApplication,
+      );
+    } on AuthException catch (error) {
+      throw AuthFailure(error.message);
+    }
+  }
+
+  @override
   Future<String?> getVerifiedPhone() async {
     final user = _client.auth.currentUser;
     final phone = user?.phone;
@@ -118,16 +136,6 @@ class SupabaseAuthRepository
     } on AuthException catch (error) {
       throw AuthFailure(error.message);
     }
-  }
-
-  @override
-  Future<void> signInWithGoogle() async {
-    await _client.auth.signInWithOAuth(
-      OAuthProvider.google,
-      redirectTo: kIsWeb
-          ? '$_functionsBaseUrl/../auth/callback'
-          : 'io.supabase.flutterlegalink://login-callback',
-    );
   }
 
   @override

@@ -4,7 +4,11 @@ import '../domain/app_user.dart';
 import '../domain/repositories/auth_repository.dart';
 import '../domain/user_role.dart';
 
-class MockAuthRepository implements AuthRepository {
+class MockAuthRepository
+    implements
+        AuthRepository,
+        EmailPasswordAuthRepository,
+        GoogleAuthRepository {
   MockAuthRepository(this._box);
 
   final Box<dynamic> _box;
@@ -25,6 +29,21 @@ class MockAuthRepository implements AuthRepository {
     }
     _pendingPhone = phone;
     await _box.put('phone_verified', true);
+  }
+
+  @override
+  Future<void> signInWithEmailPassword({
+    required String email,
+    required String password,
+    required bool createAccount,
+  }) async {
+    final trimmed = email.trim();
+    if (trimmed.isEmpty || !trimmed.contains('@') || password.length < 6) {
+      throw const AuthFailure('Invalid login credentials');
+    }
+    _pendingPhone = trimmed;
+    await _box.put('authenticated', true);
+    await _box.put('phone', trimmed);
   }
 
   @override

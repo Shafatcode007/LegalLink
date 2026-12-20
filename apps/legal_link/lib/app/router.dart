@@ -6,6 +6,7 @@ import '../features/auth/presentation/providers/auth_controller.dart';
 import '../features/auth/presentation/screens/email_sign_in_screen.dart';
 import '../features/auth/presentation/screens/email_sign_up_screen.dart';
 import '../features/auth/presentation/screens/role_selection_screen.dart';
+import '../features/cases/presentation/screens/billing.dart';
 import '../features/cases/presentation/screens/case_detail_screen.dart';
 import '../features/cases/presentation/screens/hearing_log_screen.dart';
 import '../features/checklist/presentation/screens/case_checklist_screen.dart';
@@ -105,7 +106,7 @@ ShellRoute _buildShellRoute(AuthState auth) => ShellRoute(
       builder: (context, state) =>
           TriageFormScreen(caseId: state.uri.queryParameters['caseId']),
     ),
-    ..._caseRoutes(),
+    ..._caseRoutes(auth),
   ],
 );
 
@@ -159,23 +160,46 @@ String? _redirect(AuthState auth, String path) {
   return '/login';
 }
 
-List<RouteBase> _caseRoutes() => [
+List<RouteBase> _caseRoutes(AuthState auth) => [
   GoRoute(
     path: '/cases',
-    builder: (_, state) =>
-        CasePicker(checklist: state.uri.queryParameters['checklist'] == 'true'),
+    builder: (_, state) => CasePicker(
+      checklist: state.uri.queryParameters['checklist'] == 'true',
+      target: state.uri.queryParameters['target'],
+    ),
   ),
   GoRoute(
     path: '/checklist',
-    redirect: (_, state) =>
-        AppConfig.useSupabaseAuth &&
-            !state.uri.queryParameters.containsKey('caseId')
-        ? '/cases?checklist=true'
-        : null,
+    redirect: (_, state) => _caseQueryRedirect(state, 'checklist=true'),
     builder: (context, state) => CaseChecklistScreen(
       caseId: state.uri.queryParameters['caseId'] ?? 'CASE-2026-DHAKA-001',
     ),
   ),
+  GoRoute(
+    path: '/invoices',
+    redirect: (_, state) => _caseQueryRedirect(state, 'target=invoices'),
+    builder: (context, state) => Bills(
+      state.uri.queryParameters['caseId'] ?? 'CASE-2026-DHAKA-001',
+      auth.user?.role == UserRole.advocate,
+    ),
+  ),
+  GoRoute(
+    path: '/hearing-log',
+    redirect: (_, state) => _caseQueryRedirect(state, 'target=hearing-log'),
+    builder: (context, state) => HearingLogScreen(
+      caseId: state.uri.queryParameters['caseId'] ?? 'CASE-2026-DHAKA-001',
+    ),
+  ),
+  ..._caseDetailRoutes(),
+];
+
+String? _caseQueryRedirect(GoRouterState state, String query) =>
+    AppConfig.useSupabaseAuth &&
+        !state.uri.queryParameters.containsKey('caseId')
+    ? '/cases?$query'
+    : null;
+
+List<RouteBase> _caseDetailRoutes() => [
   GoRoute(
     path: '/cases/:caseId',
     builder: (context, state) =>
