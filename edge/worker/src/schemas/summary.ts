@@ -18,6 +18,7 @@ export const SummaryResponseSchema = z.object({
   tokens: z.number().int().nonnegative(),
   fallback_used: z.boolean(),
   disclaimer_bn: z.string().min(1),
+  cached: z.boolean(),
 });
 
 export type SummaryResponseBody = z.infer<typeof SummaryResponseSchema>;

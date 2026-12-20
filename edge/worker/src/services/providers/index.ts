@@ -4,14 +4,11 @@ import { MockTriageProvider } from './mock';
 import type { TriageProvider } from './types';
 
 /** Configured HTTP provider (Google AI Studio based on base URL).
- *  null means template-only. */
+ *  null means template-only fallback. */
 export function selectHttpProvider(env: Bindings): HttpChatProvider | null {
-  const apiKey = env.GOOGLE_API_KEY ?? env.GEMINI_API_KEY ?? env.HF_API_KEY;
+  const apiKey = env.GOOGLE_API_KEY ?? env.GEMINI_API_KEY;
   const baseUrl = env.HF_BASE_URL ?? '';
   if (env.AI_PROVIDER === 'gemini' && apiKey && baseUrl) {
-    return new HttpChatProvider(env);
-  }
-  if (env.AI_PROVIDER === 'local' && env.LOCAL_LLM_URL) {
     return new HttpChatProvider(env);
   }
   return null;

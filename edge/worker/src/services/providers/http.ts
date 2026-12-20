@@ -1,8 +1,6 @@
 import type { Bindings } from '../../env';
 import type { TriageProvider } from './types';
 
-const LOCAL_URL = 'http://localhost:8080/v1/chat/completions';
-
 /** Native Gemini REST API provider.
  *  Routes to generativelanguage.googleapis.com/v1beta/models/{model}:generateContent
  *  with x-goog-api-key header (NOT Authorization: Bearer).
@@ -19,7 +17,7 @@ export class HttpChatProvider implements TriageProvider {
   }
 
   private authHeaders(): Record<string, string> {
-    const apiKey = this.env.GOOGLE_API_KEY ?? this.env.GEMINI_API_KEY ?? this.env.HF_API_KEY;
+    const apiKey = this.env.GOOGLE_API_KEY ?? this.env.GEMINI_API_KEY;
     if (!apiKey) return {};
     const baseUrl = this.env.HF_BASE_URL ?? '';
     if (baseUrl.includes('generativelanguage.googleapis.com')) {
@@ -31,12 +29,9 @@ export class HttpChatProvider implements TriageProvider {
   }
 
   private modelUrl(): string {
-    const baseUrl = this.env.HF_BASE_URL ?? LOCAL_URL;
-    if (baseUrl.includes('generativelanguage.googleapis.com')) {
-      // Native Gemini REST: /v1beta/models/{model}:generateContent
-      return `${baseUrl.replace(/\/+$/, '')}/models/${this.model}:generateContent`;
-    }
-    return baseUrl;
+    const baseUrl = this.env.HF_BASE_URL ?? '';
+    // Native Gemini REST: /v1beta/models/{model}:generateContent
+    return `${baseUrl.replace(/\/+$/, '')}/models/${this.model}:generateContent`;
   }
 
   async complete(system: string, user: string, signal?: AbortSignal): Promise<string> {

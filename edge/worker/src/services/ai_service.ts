@@ -21,6 +21,7 @@ import {
 } from './triage_output';
 
 const TIMEOUT_MS = 30_000;
+const MAX_WORDS = 120;
 
 export interface TriageInput {
   case_type: CaseType;
@@ -58,19 +59,13 @@ export class TemplateAIService {
   }
 
   summarize(input: SummaryInput): SummaryResponseBody {
-    const fallbackUsed = hasBannedPhrase(input.raw_notes);
-    const cleaned = input.raw_notes
-      .replace(/জামিন পাবেন/g, 'জামিনের আবেদন করা যেতে পারে')
-      .replace(/হেরে যাবেন/g, 'ফলাফল অনিশ্চিত')
-      .replace(/আপনার করা উচিত/g, 'আইনজীবীর পরামর্শ নেওয়া প্রয়োজন')
-      .trim();
-
     return {
-      draft_bn: cleaned.length > 0 ? cleaned : 'মামলার তথ্য সংক্ষেপে লিপিবদ্ধ করা হয়েছে।',
+      draft_bn: 'মামলার তথ্য সংক্ষেপে লিপিবদ্ধ করা হয়েছে।',
       model: 'template',
       prompt_version: SUMMARY_PROMPT_VERSION,
       tokens: 0,
-      fallback_used: fallbackUsed,
+      fallback_used: true,
+      cached: false,
       disclaimer_bn: DISCLAIMER_SUMMARY,
     };
   }
@@ -103,16 +98,6 @@ export class AiService {
         result = parseTriageOutput(raw, input.case_type, provider.model, TRIAGE_PROMPT_VERSION);
       } catch (err) {
         const reason = err instanceof TriageOutputError ? err.reason : 'provider_error';
-        const errMsg = err instanceof Error ? err.message : String(err);
-        const statusMatch = errMsg.match(/provider_http_(\d+)/);
-        const googleStatus = statusMatch ? statusMatch[1] : undefined;
-        const googleReason = errMsg.includes(':') ? errMsg.split(':').slice(1).join(':').trim().slice(0, 200) : undefined;
-        console.error('gemini_upstream_failure', {
-          status: googleStatus,
-          googleStatus,
-          googleReason,
-          errorMessageSlice: errMsg.slice(0, 200),
-        });
         return this.triageFallback(input.case_type, reason as TriageFailure | 'banned_phrase' | 'no_provider', provider.model, reason);
       }
       if (!containsBannedPhrase(result)) return restoreTriage(result, restore);
@@ -121,32 +106,47 @@ export class AiService {
   }
 
   async summarize(input: SummaryInput): Promise<SummaryResponseBody> {
-    const fallback = this.template.summarize(input);
     const provider = selectHttpProvider(this.env);
-    if (!provider) return fallback;
+    if (!provider) return { ...this.template.summarize(input), cached: false };
 
-    try {
-      const raw = await this.withTimeout((signal) =>
-        provider.complete(SUMMARY_SYSTEM_PROMPT, JSON.stringify(input), signal),
-      );
-      const parsed = JSON.parse(raw) as Record<string, unknown>;
-      const draft = typeof parsed.draft_bn === 'string' ? parsed.draft_bn.trim() : '';
+    const stricterPrompt = `${SUMMARY_SYSTEM_PROMPT}
+- Keep the summary to 120 Bangla words or fewer.
+- Use Western digits only (e.g. 25 জুন 2026, 5,000 টাকা), never Bengali digits.`;
 
-      if (!draft || hasBannedPhrase(draft)) {
-        return { ...fallback, fallback_used: true };
+    for (let attempt = 0; attempt < 2; attempt++) {
+      const prompt = attempt === 0 ? SUMMARY_SYSTEM_PROMPT : stricterPrompt;
+      try {
+        const raw = await this.withTimeout((signal) =>
+          provider.complete(prompt, JSON.stringify(input), signal),
+        );
+        const stripped = this.stripFences(raw);
+        const parsed = JSON.parse(stripped) as Record<string, unknown>;
+        const draft = typeof parsed.draft_bn === 'string' ? parsed.draft_bn.trim() : '';
+
+        if (!draft) continue;
+
+        const wordCount = draft.split(/\s+/).filter((w) => w.length > 0).length;
+        if (wordCount > MAX_WORDS) continue;
+        if (hasBannedPhrase(draft)) continue;
+
+        return {
+          draft_bn: draft,
+          model: provider.model,
+          prompt_version: SUMMARY_PROMPT_VERSION,
+          tokens: typeof parsed.tokens === 'number' ? parsed.tokens : 0,
+          fallback_used: false,
+          cached: false,
+          disclaimer_bn:
+            typeof parsed.disclaimer_bn === 'string' && parsed.disclaimer_bn.trim().length > 0
+              ? parsed.disclaimer_bn.trim()
+              : DISCLAIMER_SUMMARY,
+        };
+      } catch {
+        continue;
       }
-
-      return {
-        draft_bn: draft,
-        model: provider.model,
-        prompt_version: SUMMARY_PROMPT_VERSION,
-        tokens: typeof parsed.tokens === 'number' ? parsed.tokens : 0,
-        fallback_used: false,
-        disclaimer_bn: DISCLAIMER_SUMMARY,
-      };
-    } catch {
-      return { ...fallback, fallback_used: true };
     }
+
+    return { ...this.template.summarize(input), cached: false, fallback_used: true };
   }
 
   private triageFallback(
@@ -162,13 +162,21 @@ export class AiService {
     };
   }
 
+  private stripFences(text: string): string {
+    let t = text.trim();
+    if (t.startsWith('```json')) t = t.slice(7);
+    if (t.startsWith('```')) t = t.slice(3);
+    if (t.endsWith('```')) t = t.slice(0, -3);
+    return t.trim();
+  }
+
   private async withTimeout(call: (signal: AbortSignal) => Promise<string>): Promise<string> {
     const controller = new AbortController();
     let timer: ReturnType<typeof setTimeout> | null = null;
     const timeout = new Promise<never>((_, reject) => {
       timer = setTimeout(() => {
         controller.abort();
-        reject(new TriageOutputError('timeout'));
+        reject(new Error('timeout'));
       }, this.timeoutMs);
     });
     try {
