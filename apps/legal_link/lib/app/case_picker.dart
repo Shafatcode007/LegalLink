@@ -7,8 +7,9 @@ import 'package:http/http.dart' as http;
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 class CasePicker extends StatefulWidget {
-  const CasePicker({super.key, required this.checklist});
+  const CasePicker({super.key, this.checklist = false, this.target});
   final bool checklist;
+  final String? target;
 
   @override
   State<CasePicker> createState() => _CasePickerState();
@@ -72,13 +73,21 @@ class _CasePickerState extends State<CasePicker> {
                 title: Text(row['case_number'] ?? row['case_type']),
                 subtitle: Text(row['id']),
                 trailing: const Icon(Icons.chevron_right),
-                onTap: () => context.push(
-                  '/cases/${row["id"]}${widget.checklist ? "/checklist" : ""}',
-                ),
+                onTap: () => context.push(_destinationFor(row['id'] as String)),
               ),
           ],
         );
       },
     ),
   );
+
+  String _destinationFor(String id) {
+    final encoded = Uri.encodeComponent(id);
+    return switch (widget.target) {
+      'invoices' => '/invoices?caseId=$encoded',
+      'hearing-log' => '/cases/$encoded/hearings/new',
+      'checklist' => '/cases/$encoded/checklist',
+      _ => '/cases/$encoded${widget.checklist ? "/checklist" : ""}',
+    };
+  }
 }
