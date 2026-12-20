@@ -1,10 +1,11 @@
 #!/usr/bin/env bash
 # Sprint 1 (TRD §6.2, §8.2): prove the access token carries
 # app_metadata.role after onboarding, end to end against local Supabase:
-# test OTP sign-in -> complete_signup -> refresh -> decode the new JWT.
+# W5 email/password sign-up -> complete_signup -> refresh -> decode the new JWT.
 # Never prints a token.
 #   API_URL / ANON_KEY  taken from `supabase status -o env` when unset
-#   TEST_PHONE          a supabase/config.toml test_otp number with no seeded user
+#   A unique email is generated per run; [auth.email] signup is enabled with
+#   confirmations disabled (W5: Email/Password + Google OAuth, phone OTP removed).
 set -euo pipefail
 
 if [ -z "${API_URL:-}" ] || [ -z "${ANON_KEY:-}" ]; then
@@ -13,8 +14,8 @@ if [ -z "${API_URL:-}" ] || [ -z "${ANON_KEY:-}" ]; then
 fi
 [ -n "${API_URL:-}" ] && [ -n "${ANON_KEY:-}" ] || { echo "::error::Supabase API_URL / ANON_KEY not found" >&2; exit 1; }
 
-PHONE="${TEST_PHONE:-+8801700000099}"
-OTP="${TEST_OTP:-123456}"
+EMAIL="${TEST_EMAIL:-ci-jwt-$(date +%s)-$RANDOM@legallink.ci}"
+PASSWORD="${TEST_PASSWORD:-Ci-Jwt-Check-2026}"
 ROLE="advocate"
 
 PY=""
@@ -30,8 +31,7 @@ post() { # path, json body, [bearer]
 }
 field() { "$PY" -c "import json,sys; print(json.load(sys.stdin)['$1'])"; }
 
-post /auth/v1/otp "{\"phone\":\"$PHONE\"}" >/dev/null
-session="$(post /auth/v1/verify "{\"type\":\"sms\",\"phone\":\"$PHONE\",\"token\":\"$OTP\"}")"
+session="$(post /auth/v1/signup "{\"email\":\"$EMAIL\",\"password\":\"$PASSWORD\"}")"
 access="$(field access_token <<<"$session")"
 refresh="$(field refresh_token <<<"$session")"
 
