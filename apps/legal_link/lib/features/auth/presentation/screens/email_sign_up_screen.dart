@@ -63,166 +63,181 @@ class _EmailSignUpScreenState extends ConsumerState<EmailSignUpScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              l10n.signUpTitle,
-              style: Theme.of(context).textTheme.headlineMedium,
-            ),
-            const SizedBox(height: 10),
-            Text(l10n.signUpSubtitle),
+            _buildHeader(l10n),
             const SizedBox(height: 28),
-            TextFormField(
-              controller: _fullName,
-              textInputAction: TextInputAction.next,
-              autofillHints: const [AutofillHints.name],
-              decoration: InputDecoration(
-                labelText: l10n.fullName,
-                hintText: l10n.fullNameHint,
-                prefixIcon: const Icon(Icons.person_outline),
-                constraints: const BoxConstraints(minHeight: 52),
-              ),
-              validator: (value) {
-                if (value == null || value.trim().isEmpty) {
-                  return l10n.nameRequired;
-                }
-                return null;
-              },
-              onFieldSubmitted: (_) {
-                if (!auth.loading && !auth.initializing) _submit();
-              },
-            ),
+            _buildNameField(l10n, auth),
             const SizedBox(height: 16),
-            TextFormField(
-              controller: _email,
-              keyboardType: TextInputType.emailAddress,
-              textInputAction: TextInputAction.next,
-              autofillHints: const [AutofillHints.email],
-              inputFormatters: [
-                FilteringTextInputFormatter.singleLineFormatter,
-              ],
-              decoration: InputDecoration(
-                labelText: l10n.email,
-                hintText: l10n.emailPlaceholder,
-                prefixIcon: const Icon(Icons.email_outlined),
-                constraints: const BoxConstraints(minHeight: 52),
-              ),
-              validator: (value) {
-                if (value == null || value.trim().isEmpty) {
-                  return l10n.emailRequired;
-                }
-                return null;
-              },
-              onFieldSubmitted: (_) {
-                if (!auth.loading && !auth.initializing) _submit();
-              },
-            ),
+            _buildEmailField(l10n, auth),
             const SizedBox(height: 16),
-            TextFormField(
-              controller: _password,
-              keyboardType: TextInputType.visiblePassword,
-              textInputAction: TextInputAction.done,
-              autofillHints: const [AutofillHints.password],
-              inputFormatters: [
-                FilteringTextInputFormatter.singleLineFormatter,
-              ],
-              obscureText: _obscure,
-              decoration: InputDecoration(
-                labelText: l10n.password,
-                hintText: l10n.passwordPlaceholder,
-                prefixIcon: const Icon(Icons.lock_outlined),
-                suffixIcon: IconButton(
-                  icon: Icon(
-                    _obscure ? Icons.visibility : Icons.visibility_off,
-                  ),
-                  onPressed: () => setState(() => _obscure = !_obscure),
-                ),
-                constraints: const BoxConstraints(minHeight: 52),
-              ),
-              validator: (value) {
-                if (value == null || value.isEmpty) {
-                  return l10n.passwordRequired;
-                }
-                if (value.length < 6) {
-                  return l10n.passwordHint;
-                }
-                return null;
-              },
-              onFieldSubmitted: (_) {
-                if (!auth.loading && !auth.initializing) _submit();
-              },
-            ),
+            _buildPasswordField(l10n, auth),
             const SizedBox(height: 16),
-            TextFormField(
-              controller: _phone,
-              keyboardType: TextInputType.phone,
-              textInputAction: TextInputAction.done,
-              autofillHints: const [AutofillHints.telephoneNumber],
-              inputFormatters: [
-                FilteringTextInputFormatter.digitsOnly,
-                LengthLimitingTextInputFormatter(10),
-              ],
-              decoration: InputDecoration(
-                labelText: l10n.phone,
-                hintText: l10n.phoneHint,
-                prefixIcon: const Icon(Icons.phone_outlined),
-                prefixText: '+880 ',
-                constraints: const BoxConstraints(minHeight: 52),
-              ),
-              onFieldSubmitted: (_) {
-                if (!auth.loading && !auth.initializing) _submit();
-              },
-            ),
+            _buildPhoneField(l10n, auth),
             if (auth.error != null) ...[
               const SizedBox(height: 16),
               _failure(l10n, auth.error),
             ],
             const SizedBox(height: 28),
-            AppButton.primary(
-              label: l10n.createAccount,
-              icon: const Icon(Icons.person_add),
-              onPressed: auth.loading || auth.initializing ? null : _submit,
-              isLoading: auth.loading,
-              isFullWidth: true,
-            ),
+            _buildCreateAccountButton(l10n, auth),
             const SizedBox(height: 16),
             const Divider(),
             const SizedBox(height: 16),
-            AppButton.secondary(
-              label: l10n.signInWithGoogle,
-              icon: const Icon(Icons.login),
-              onPressed: auth.loading || auth.initializing
-                  ? null
-                  : _signUpWithGoogle,
-              isLoading: auth.loading,
-              isFullWidth: true,
-            ),
+            _buildGoogleButton(l10n, auth),
             const SizedBox(height: 24),
-            Center(
-              child: TextButton(
-                onPressed: auth.loading || auth.initializing
-                    ? null
-                    : () => context.push('/login'),
-                child: RichText(
-                  text: TextSpan(
-                    text: '${l10n.signInInstead}  ',
-                    style: Theme.of(context).textTheme.bodyMedium,
-                    children: [
-                      TextSpan(
-                        text: l10n.continueText,
-                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                          fontWeight: FontWeight.w600,
-                          color: AppColors.oxford,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
+            _buildSignInLink(l10n, auth),
           ],
         ),
       ),
     );
   }
+
+  Widget _buildHeader(AppLocalizations l10n) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Text(l10n.signUpTitle, style: Theme.of(context).textTheme.headlineMedium),
+      const SizedBox(height: 10),
+      Text(l10n.signUpSubtitle),
+    ],
+  );
+
+  Widget _buildNameField(AppLocalizations l10n, AuthState auth) =>
+      TextFormField(
+        controller: _fullName,
+        textInputAction: TextInputAction.next,
+        autofillHints: const [AutofillHints.name],
+        decoration: InputDecoration(
+          labelText: l10n.fullName,
+          hintText: l10n.fullNameHint,
+          prefixIcon: const Icon(Icons.person_outline),
+          constraints: const BoxConstraints(minHeight: 52),
+        ),
+        validator: (value) {
+          if (value == null || value.trim().isEmpty) {
+            return l10n.nameRequired;
+          }
+          return null;
+        },
+        onFieldSubmitted: (_) {
+          if (!auth.loading && !auth.initializing) _submit();
+        },
+      );
+
+  Widget _buildEmailField(AppLocalizations l10n, AuthState auth) =>
+      TextFormField(
+        controller: _email,
+        keyboardType: TextInputType.emailAddress,
+        textInputAction: TextInputAction.next,
+        autofillHints: const [AutofillHints.email],
+        inputFormatters: [FilteringTextInputFormatter.singleLineFormatter],
+        decoration: InputDecoration(
+          labelText: l10n.email,
+          hintText: l10n.emailPlaceholder,
+          prefixIcon: const Icon(Icons.email_outlined),
+          constraints: const BoxConstraints(minHeight: 52),
+        ),
+        validator: (value) {
+          if (value == null || value.trim().isEmpty) {
+            return l10n.emailRequired;
+          }
+          return null;
+        },
+        onFieldSubmitted: (_) {
+          if (!auth.loading && !auth.initializing) _submit();
+        },
+      );
+
+  Widget _buildPasswordField(AppLocalizations l10n, AuthState auth) =>
+      TextFormField(
+        controller: _password,
+        keyboardType: TextInputType.visiblePassword,
+        textInputAction: TextInputAction.done,
+        autofillHints: const [AutofillHints.password],
+        inputFormatters: [FilteringTextInputFormatter.singleLineFormatter],
+        obscureText: _obscure,
+        decoration: InputDecoration(
+          labelText: l10n.password,
+          hintText: l10n.passwordPlaceholder,
+          prefixIcon: const Icon(Icons.lock_outlined),
+          suffixIcon: IconButton(
+            icon: Icon(_obscure ? Icons.visibility : Icons.visibility_off),
+            onPressed: () => setState(() => _obscure = !_obscure),
+          ),
+          constraints: const BoxConstraints(minHeight: 52),
+        ),
+        validator: (value) {
+          if (value == null || value.isEmpty) {
+            return l10n.passwordRequired;
+          }
+          if (value.length < 6) {
+            return l10n.passwordHint;
+          }
+          return null;
+        },
+        onFieldSubmitted: (_) {
+          if (!auth.loading && !auth.initializing) _submit();
+        },
+      );
+
+  Widget _buildPhoneField(AppLocalizations l10n, auth) => TextFormField(
+    controller: _phone,
+    keyboardType: TextInputType.phone,
+    textInputAction: TextInputAction.done,
+    autofillHints: const [AutofillHints.telephoneNumber],
+    inputFormatters: [
+      FilteringTextInputFormatter.digitsOnly,
+      LengthLimitingTextInputFormatter(10),
+    ],
+    decoration: InputDecoration(
+      labelText: l10n.phone,
+      hintText: l10n.phoneHint,
+      prefixIcon: const Icon(Icons.phone_outlined),
+      prefixText: '+880 ',
+      constraints: const BoxConstraints(minHeight: 52),
+    ),
+    onFieldSubmitted: (_) {
+      if (!auth.loading && !auth.initializing) _submit();
+    },
+  );
+
+  Widget _buildCreateAccountButton(AppLocalizations l10n, AuthState auth) =>
+      AppButton.primary(
+        label: l10n.createAccount,
+        icon: const Icon(Icons.person_add),
+        onPressed: auth.loading || auth.initializing ? null : _submit,
+        isLoading: auth.loading,
+        isFullWidth: true,
+      );
+
+  Widget _buildGoogleButton(AppLocalizations l10n, AuthState auth) =>
+      AppButton.secondary(
+        label: l10n.signInWithGoogle,
+        icon: const Icon(Icons.login),
+        onPressed: auth.loading || auth.initializing ? null : _signUpWithGoogle,
+        isLoading: auth.loading,
+        isFullWidth: true,
+      );
+
+  Widget _buildSignInLink(AppLocalizations l10n, auth) => Center(
+    child: TextButton(
+      onPressed: auth.loading || auth.initializing
+          ? null
+          : () => context.push('/login'),
+      child: RichText(
+        text: TextSpan(
+          text: '${l10n.signInInstead}  ',
+          style: Theme.of(context).textTheme.bodyMedium,
+          children: [
+            TextSpan(
+              text: l10n.continueText,
+              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                fontWeight: FontWeight.w600,
+                color: AppColors.oxford,
+              ),
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
 
   Widget _failure(AppLocalizations l10n, String? error) => Semantics(
     liveRegion: true,

@@ -37,7 +37,10 @@ Future<SupabaseClient> login(String phone) async {
     key,
     authOptions: const AuthClientOptions(autoRefreshToken: false),
   );
-  final repository = SupabaseAuthRepository(client);
+  final repository = SupabaseAuthRepository(
+    client,
+    functionsBaseUrl: '$url/functions/v1',
+  );
   await repository.sendOtp(phone);
   await repository.verifyOtp(phone: phone, otp: '123456');
   return client;

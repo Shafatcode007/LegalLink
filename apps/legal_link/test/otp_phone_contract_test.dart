@@ -33,7 +33,10 @@ void main() {
           }),
         );
         addTearDown(client.dispose);
-        final repository = SupabaseAuthRepository(client);
+        final repository = SupabaseAuthRepository(
+          client,
+          functionsBaseUrl: 'https://example.supabase.co/functions/v1',
+        );
         await repository.sendOtp(phone);
         await expectLater(
           repository.verifyOtp(phone: phone, otp: '123456'),

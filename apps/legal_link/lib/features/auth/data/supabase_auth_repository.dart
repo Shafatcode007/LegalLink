@@ -19,11 +19,17 @@ String toE164(String input) {
 
 class SupabaseAuthRepository
     implements AuthRepository, AuthSessionChanges, EmailPasswordAuthRepository {
-  SupabaseAuthRepository(this._client, {this.beforeSignOut});
+  SupabaseAuthRepository(
+    this._client, {
+    this.beforeSignOut,
+    String? functionsBaseUrl,
+  }) : _functionsBaseUrlOverride = functionsBaseUrl;
   final Future<void> Function()? beforeSignOut;
   final SupabaseClient _client;
+  final String? _functionsBaseUrlOverride;
 
-  String get _functionsBaseUrl => '${AppConfig.supabaseUrl}/functions/v1';
+  String get _functionsBaseUrl =>
+      _functionsBaseUrlOverride ?? '${AppConfig.supabaseUrl}/functions/v1';
 
   @override
   Stream<void> get signedOut => _client.auth.onAuthStateChange

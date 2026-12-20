@@ -165,23 +165,7 @@ class SupabaseCaseRepository implements CaseRepository {
         column: 'case_id',
         value: caseId,
       ),
-      callback: (_) async {
-        try {
-          final row = await _client
-              .from('cases')
-              .select('*, hearings(*)')
-              .eq('id', caseId)
-              .single()
-              .timeout(const Duration(seconds: 12));
-          if (!controller.isClosed) {
-            controller.add(
-              _filterAndSort(CaseDetailDto.fromJson(row), clientReadOnly),
-            );
-          }
-        } catch (_) {
-          // Emit nothing on transient failure; next change will retry.
-        }
-      },
+      callback: (_) => _onCaseChange(controller, caseId, clientReadOnly),
     );
 
     channel.subscribe((status, error) {
@@ -192,8 +176,29 @@ class SupabaseCaseRepository implements CaseRepository {
     });
 
     yield* controller.stream;
-    // Cleanup when the stream is cancelled.
     unawaited(_client.removeChannel(channel));
     await controller.close();
+  }
+
+  Future<void> _onCaseChange(
+    StreamController<CaseDetail> controller,
+    String caseId,
+    bool clientReadOnly,
+  ) async {
+    try {
+      final row = await _client
+          .from('cases')
+          .select('*, hearings(*)')
+          .eq('id', caseId)
+          .single()
+          .timeout(const Duration(seconds: 12));
+      if (!controller.isClosed) {
+        controller.add(
+          _filterAndSort(CaseDetailDto.fromJson(row), clientReadOnly),
+        );
+      }
+    } catch (_) {
+      // Emit nothing on transient failure; next change will retry.
+    }
   }
 }

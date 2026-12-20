@@ -280,33 +280,32 @@ class AuthController extends Notifier<AuthState> {
       return false;
     }
 
+    return _completeProfileSession(
+      email,
+      password,
+      fullName,
+      language,
+      phone,
+      role,
+    );
+  }
+
+  Future<bool> _completeProfileSession(
+    String email,
+    String password,
+    String fullName,
+    String language,
+    String? phone,
+    UserRole role,
+  ) async {
     state = state.copyWith(loading: true, clearError: true);
 
     try {
-      // Step 1: Create Supabase Auth session with email + password (if not already signed in).
-      // If the email is already registered (user signed in but has no profile yet),
-      // skip signUp and proceed straight to profile creation.
-      try {
-        await _repository.signUp(email: email, password: password);
-      } on Exception catch (e) {
-        final msg = e.toString();
-        final alreadyRegistered =
-            msg.contains('already registered') ||
-            msg.contains('User already registered') ||
-            msg.contains('400');
-        if (!alreadyRegistered) rethrow;
-      }
-      state = state.copyWith(hasAuthSession: true);
-
-      // Step 2: Create profile via RPC (phone is optional for email/Google users).
-      await _repository.completeSignup(
-        role: role,
-        fullName: fullName,
-        language: language,
-        phone: phone ?? '',
-      );
+      await _createAuthSession(email, password);
+      await _createProfileRpc(role, fullName, language, phone ?? '');
 
       final user = await _repository.getCurrentUser();
+      if (!ref.mounted) return false;
 
       if (user == null) {
         state = state.copyWith(
@@ -319,9 +318,39 @@ class AuthController extends Notifier<AuthState> {
       _signedIn(user);
       return true;
     } catch (error) {
-      state = state.copyWith(loading: false, error: error.toString());
+      if (ref.mounted) {
+        state = state.copyWith(loading: false, error: error.toString());
+      }
       return false;
     }
+  }
+
+  Future<void> _createAuthSession(String email, String password) async {
+    try {
+      await _repository.signUp(email: email, password: password);
+    } on Exception catch (e) {
+      final msg = e.toString();
+      final alreadyRegistered =
+          msg.contains('already registered') ||
+          msg.contains('User already registered') ||
+          msg.contains('400');
+      if (!alreadyRegistered) rethrow;
+    }
+    state = state.copyWith(hasAuthSession: true);
+  }
+
+  Future<void> _createProfileRpc(
+    UserRole role,
+    String fullName,
+    String language,
+    String phone,
+  ) async {
+    await _repository.completeSignup(
+      role: role,
+      fullName: fullName,
+      language: language,
+      phone: phone,
+    );
   }
 
   /// Sign up with email + password (creates Supabase Auth session).

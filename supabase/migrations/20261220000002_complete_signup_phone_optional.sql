@@ -3,6 +3,10 @@
 -- Previously raised phone_not_found when auth account had no registered phone.
 -- Now: stores empty string when no phone is available (email/Google users).
 
+-- Drop the old 3-param overload so the 4-param version below is the only
+-- complete_signup function (CI calls it with 3 args: role, full_name, language).
+drop function if exists complete_signup(user_role, text, text);
+
 create or replace function complete_signup(
     p_role user_role,
     p_full_name text,
