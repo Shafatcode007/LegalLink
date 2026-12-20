@@ -29,5 +29,5 @@ jobs:
       - name: Start Supabase (db, auth, kong, rest)
         run: supabase start -x realtime,storage-api,imgproxy,mailpit,studio,edge-runtime,logflare,vector,supavisor
 
-      - name: Sign up with test OTP, complete_signup, check the refreshed JWT
+      - name: Sign up with email/password, complete_signup, check the refreshed JWT
         run: bash scripts/verify_jwt_role_claim.sh
