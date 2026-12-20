@@ -58,7 +58,7 @@ class WidgetFakeAuthRepository
     required String language,
     String? phone,
   }) async {
-    final phoneToUse = phone.isNotEmpty ? phone : verifiedPhone;
+    final phoneToUse = phone != null && phone.isNotEmpty ? phone : verifiedPhone;
 
     if (phoneToUse == null || phoneToUse.isEmpty) {
       throw Exception('Phone not verified');

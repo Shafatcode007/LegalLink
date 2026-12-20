@@ -1,8 +1,6 @@
 import 'package:flutter/foundation.dart';
-import 'package:http/http.dart' as http;
 import 'package:supabase_flutter/supabase_flutter.dart';
 
-import '../../../app/config.dart';
 import '../domain/app_user.dart';
 import '../../cases/data/sources/offline_store.dart';
 import '../domain/repositories/auth_repository.dart';
@@ -15,18 +13,10 @@ class SupabaseAuthRepository
   SupabaseAuthRepository(
     this._client, {
     this.beforeSignOut,
-    String? functionsBaseUrl,
-    http.Client? transport,
-  }) : _functionsBaseUrlOverride = functionsBaseUrl,
-       _transport = transport ?? http.Client();
+  });
 
   final Future<void> Function()? beforeSignOut;
   final SupabaseClient _client;
-  final String? _functionsBaseUrlOverride;
-  final http.Client _transport;
-
-  String get _functionsBaseUrl =>
-      _functionsBaseUrlOverride ?? '${AppConfig.supabaseUrl}/functions/v1';
 
   @override
   Stream<void> get signedOut => _client.auth.onAuthStateChange

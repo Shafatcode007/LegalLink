@@ -134,7 +134,7 @@ class _FakeEmailAuthRepo
   }) async {
     user = AppUser(
       id: 'email-user-1',
-      phone: phone,
+      phone: phone ?? '',
       fullName: fullName,
       language: language,
       role: role,

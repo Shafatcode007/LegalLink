@@ -93,7 +93,7 @@ class MockAuthRepository
     final role = UserRole.values.firstWhere((item) => item.value == roleValue);
     return AppUser(
       id: 'mock-user-001',
-      phone: phone,
+      phone: phone ?? '',
       fullName: fullName,
       language: language,
       role: role,

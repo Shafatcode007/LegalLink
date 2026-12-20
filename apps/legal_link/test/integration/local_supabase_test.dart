@@ -39,7 +39,6 @@ Future<SupabaseClient> login(String phone) async {
   );
   final repository = SupabaseAuthRepository(
     client,
-    functionsBaseUrl: '$url/functions/v1',
   );
   // W5: email/password + Google auth — phone OTP removed. Sign in directly
   // with email credentials instead of calling the deleted send-otp/verify-otp
