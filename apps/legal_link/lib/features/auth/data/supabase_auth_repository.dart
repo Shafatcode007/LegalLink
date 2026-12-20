@@ -13,8 +13,7 @@ String toE164(String input) {
   return '+880$digits';
 }
 
-const String kAndroidOAuthRedirectUrl =
-    'com.legallink.legal_link://login-callback';
+const String kAndroidOAuthRedirectUrl = 'com.legallink.app://login-callback';
 
 class SupabaseAuthRepository
     implements
