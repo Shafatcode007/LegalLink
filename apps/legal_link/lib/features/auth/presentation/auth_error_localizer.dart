@@ -33,6 +33,9 @@ String localizedAuthError(AppLocalizations l10n, String? error) {
     case 'Invalid login credentials':
       return 'ইমেইল বা পাসওয়ার্ড সঠিক নয়।';
 
+    case 'Google sign-in is not available':
+      return 'গুগল সাইন-ইন এই মুহূর্তে উপলব্ধ নয়।';
+
     default:
       return l10n.somethingWentWrong;
   }

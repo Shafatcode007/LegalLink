@@ -8,16 +8,33 @@ import 'package:legal_link/features/auth/domain/app_user.dart';
 import 'package:legal_link/features/auth/domain/repositories/auth_repository.dart';
 import 'package:legal_link/features/auth/domain/user_role.dart';
 import 'package:legal_link/features/auth/presentation/providers/auth_controller.dart';
-import 'package:legal_link/features/auth/presentation/screens/otp_screen.dart';
 import 'package:legal_link/features/auth/presentation/screens/phone_screen.dart';
 import 'package:legal_link/features/auth/presentation/screens/role_selection_screen.dart';
 import 'package:legal_link/features/home/presentation/screens/home_screen.dart';
 import 'package:legal_link/features/onboarding/presentation/screens/minimal_profile_screen.dart';
 import 'package:legal_link/shared/shared.dart';
 
-class WidgetFakeAuthRepository implements AuthRepository {
+class WidgetFakeAuthRepository
+    implements
+        AuthRepository,
+        EmailPasswordAuthRepository,
+        GoogleAuthRepository {
   String? verifiedPhone;
   AppUser? currentUser;
+
+  @override
+  Future<void> signInWithEmailPassword({
+    required String email,
+    required String password,
+    required bool createAccount,
+  }) async {
+    verifiedPhone = email.trim();
+  }
+
+  @override
+  Future<void> signInWithGoogle() async {
+    verifiedPhone = 'google.client@legallink.app';
+  }
 
   @override
   Future<void> sendOtp(String phone) async {}
@@ -134,36 +151,21 @@ void main() {
     await tester.pumpAndSettle();
 
     // -------------------------------------------------
-    // PHONE
+    // EMAIL + PASSWORD LOGIN
     // -------------------------------------------------
 
     expect(find.byType(PhoneScreen), findsOneWidget);
 
-    final phoneField = find.byType(TextFormField).first;
-
-    await tester.enterText(phoneField, '1712345678');
-
+    await tester.enterText(
+      find.byType(TextFormField).first,
+      'akib@legallink.app',
+    );
+    await tester.enterText(find.byType(TextFormField).last, 'secret123');
     await tester.pump();
 
-    final sendOtpButton = find.byType(AppButton).first;
+    final signInButton = find.byType(AppButton).first;
 
-    await tapVisible(tester, sendOtpButton);
-
-    // -------------------------------------------------
-    // OTP
-    // -------------------------------------------------
-
-    expect(find.byType(OtpScreen), findsOneWidget);
-
-    final otpField = find.byType(TextFormField).first;
-
-    await tester.enterText(otpField, '123456');
-
-    await tester.pump();
-
-    final verifyButton = find.byType(AppButton).first;
-
-    await tapVisible(tester, verifyButton);
+    await tapVisible(tester, signInButton);
 
     // -------------------------------------------------
     // ROLE
@@ -211,7 +213,7 @@ void main() {
 
     expect(find.text('Akib Hassan'), findsOneWidget);
 
-    expect(find.text('+8801712345678'), findsOneWidget);
+    expect(find.text('akib@legallink.app'), findsOneWidget);
 
     expect(repository.currentUser, isNotNull);
 
@@ -230,5 +232,25 @@ void main() {
     expect(find.byType(PhoneScreen), findsOneWidget);
 
     expect(repository.currentUser, isNull);
+  });
+
+  testWidgets('client signs in via Continue with Google into onboarding', (
+    tester,
+  ) async {
+    final repository = WidgetFakeAuthRepository();
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [authRepositoryProvider.overrideWithValue(repository)],
+        child: const AinSohayApp(),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final googleBtn = find.text('Continue with Google · গুগল দিয়ে প্রবেশ');
+    await tapVisible(tester, googleBtn);
+
+    expect(find.byType(RoleSelectionScreen), findsOneWidget);
+    expect(repository.verifiedPhone, 'google.client@legallink.app');
   });
 }

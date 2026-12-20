@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../domain/app_user.dart';
@@ -12,8 +13,16 @@ String toE164(String input) {
   return '+880$digits';
 }
 
+const String kAndroidOAuthRedirectUrl =
+    'com.legallink.legal_link://login-callback';
+
 class SupabaseAuthRepository
-    implements AuthRepository, AuthSessionChanges, EmailPasswordAuthRepository {
+    implements
+        AuthRepository,
+        AuthSessionChanges,
+        AuthSessionSignedIn,
+        EmailPasswordAuthRepository,
+        GoogleAuthRepository {
   SupabaseAuthRepository(this._client, {this.beforeSignOut});
   final Future<void> Function()? beforeSignOut;
   final SupabaseClient _client;
@@ -21,6 +30,11 @@ class SupabaseAuthRepository
   @override
   Stream<void> get signedOut => _client.auth.onAuthStateChange
       .where((event) => event.event == AuthChangeEvent.signedOut)
+      .map((_) {});
+
+  @override
+  Stream<void> get signedIn => _client.auth.onAuthStateChange
+      .where((event) => event.event == AuthChangeEvent.signedIn)
       .map((_) {});
 
   @override
@@ -60,6 +74,21 @@ class SupabaseAuthRepository
           password: password,
         );
       }
+    } on AuthException catch (error) {
+      throw AuthFailure(error.message);
+    }
+  }
+
+  @override
+  Future<void> signInWithGoogle() async {
+    try {
+      await _client.auth.signInWithOAuth(
+        OAuthProvider.google,
+        redirectTo: kIsWeb ? null : kAndroidOAuthRedirectUrl,
+        authScreenLaunchMode: kIsWeb
+            ? LaunchMode.platformDefault
+            : LaunchMode.externalApplication,
+      );
     } on AuthException catch (error) {
       throw AuthFailure(error.message);
     }

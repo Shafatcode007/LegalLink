@@ -12,13 +12,23 @@ abstract interface class AuthSessionChanges {
   Stream<void> get signedOut;
 }
 
-/// Optional email + password sign-in capability (live Supabase free-tier auth).
+/// Optional stream fired when an external OAuth redirect completes sign-in.
+abstract interface class AuthSessionSignedIn {
+  Stream<void> get signedIn;
+}
+
+/// Optional email + password sign-in capability (W5+W6 auth).
 abstract interface class EmailPasswordAuthRepository {
   Future<void> signInWithEmailPassword({
     required String email,
     required String password,
     required bool createAccount,
   });
+}
+
+/// Optional Google OAuth sign-in capability (Web + Android deep-link).
+abstract interface class GoogleAuthRepository {
+  Future<void> signInWithGoogle();
 }
 
 abstract interface class AuthRepository {

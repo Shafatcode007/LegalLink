@@ -1,10 +1,14 @@
-﻿import 'package:hive_flutter/hive_flutter.dart';
+import 'package:hive_flutter/hive_flutter.dart';
 
 import '../domain/app_user.dart';
 import '../domain/user_role.dart';
 import '../domain/repositories/auth_repository.dart';
 
-class MockAuthRepository implements AuthRepository {
+class MockAuthRepository
+    implements
+        AuthRepository,
+        EmailPasswordAuthRepository,
+        GoogleAuthRepository {
   MockAuthRepository(this._box);
 
   final Box<dynamic> _box;
@@ -30,6 +34,29 @@ class MockAuthRepository implements AuthRepository {
 
     await _box.put('authenticated', true);
     await _box.put('phone', phone);
+  }
+
+  @override
+  Future<void> signInWithEmailPassword({
+    required String email,
+    required String password,
+    required bool createAccount,
+  }) async {
+    final trimmed = email.trim();
+    if (trimmed.isEmpty || !trimmed.contains('@') || password.length < 6) {
+      throw const AuthFailure('Invalid login credentials');
+    }
+    _pendingPhone = trimmed;
+    await _box.put('authenticated', true);
+    await _box.put('phone', trimmed);
+  }
+
+  @override
+  Future<void> signInWithGoogle() async {
+    const demoEmail = 'demo.google@legallink.app';
+    _pendingPhone = demoEmail;
+    await _box.put('authenticated', true);
+    await _box.put('phone', demoEmail);
   }
 
   @override
