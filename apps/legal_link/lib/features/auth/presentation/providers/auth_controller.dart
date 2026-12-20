@@ -1,4 +1,3 @@
-import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../domain/app_user.dart';
@@ -127,71 +126,6 @@ class AuthController extends Notifier<AuthState> {
           error: error is AuthFailure ? error.code : 'Session restore failed',
         );
       }
-    }
-  }
-
-  Future<bool> sendOtp(String phone) async {
-    state = state.copyWith(loading: true, clearError: true);
-
-    try {
-      await _repository.sendOtp(phone);
-
-      state = state.copyWith(
-        phone: phone,
-        loading: false,
-        otpVerified: false,
-        roleConfirmed: false,
-        clearRole: true,
-        clearUser: true,
-      );
-
-      return true;
-    } catch (error, stackTrace) {
-      debugPrint('[Auth] sendOtp error: $error');
-      debugPrint('$stackTrace');
-      state = state.copyWith(loading: false, error: error.toString());
-
-      return false;
-    }
-  }
-
-  Future<bool> verifyOtp(String otp) async {
-    final phone = state.phone;
-
-    if (phone == null) {
-      state = state.copyWith(error: 'Phone number not found');
-
-      return false;
-    }
-
-    state = state.copyWith(loading: true, clearError: true);
-
-    try {
-      await _repository.verifyOtp(phone: phone, otp: otp);
-      final user = await _repository.getCurrentUser();
-
-      state = state.copyWith(
-        otpVerified: true,
-        roleConfirmed: user != null,
-        user: user,
-        role: user?.role,
-        language: user?.language,
-        loading: false,
-        hasAuthSession: true,
-        clearRole: user == null,
-        clearUser: user == null,
-      );
-
-      return true;
-    } catch (error) {
-      state = state.copyWith(
-        loading: false,
-        error: error.toString() == 'Exception: Invalid OTP'
-            ? 'Invalid OTP'
-            : error.toString(),
-      );
-
-      return false;
     }
   }
 
@@ -349,7 +283,7 @@ class AuthController extends Notifier<AuthState> {
 
     try {
       await _createAuthSession(email, password);
-      await _createProfileRpc(role, fullName, language, phone ?? '');
+      await _createProfileRpc(role, fullName, language, phone);
 
       final user = await _repository.getCurrentUser();
       if (!ref.mounted) return false;
@@ -390,7 +324,7 @@ class AuthController extends Notifier<AuthState> {
     UserRole role,
     String fullName,
     String language,
-    String phone,
+    String? phone,
   ) async {
     await _repository.completeSignup(
       role: role,

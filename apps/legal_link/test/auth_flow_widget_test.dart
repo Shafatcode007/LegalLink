@@ -37,25 +37,6 @@ class WidgetFakeAuthRepository
   }
 
   @override
-  Future<void> sendOtp(String phone) async {}
-
-  @override
-  Future<void> verifyOtp({required String phone, required String otp}) async {
-    if (otp != '123456') {
-      throw Exception('Invalid OTP');
-    }
-
-    // Mirror SupabaseAuthRepository.toE164 normalization so the widget test
-    // validates end-to-end E.164 formatting (1712345678 → +8801712345678).
-    final digits = phone.replaceAll(RegExp(r'\D'), '');
-    verifiedPhone = digits.startsWith('880')
-        ? '+$digits'
-        : digits.startsWith('0')
-        ? '+88$digits'
-        : '+880$digits';
-  }
-
-  @override
   Future<void> signUp({required String email, required String password}) async {
     verifiedPhone = email;
   }
@@ -75,9 +56,11 @@ class WidgetFakeAuthRepository
     required UserRole role,
     required String fullName,
     required String language,
-    required String phone,
+    String? phone,
   }) async {
-    final phoneToUse = phone.isNotEmpty ? phone : verifiedPhone;
+    final phoneToUse = phone != null && phone.isNotEmpty
+        ? phone
+        : verifiedPhone;
 
     if (phoneToUse == null || phoneToUse.isEmpty) {
       throw Exception('Phone not verified');

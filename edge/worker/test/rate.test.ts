@@ -165,6 +165,7 @@ describe('checkAndConsume — sliding window', () => {
       sos: { limit: 3, windowMs: 24 * HOUR },
       triage: { limit: 10, windowMs: 24 * HOUR },
       pin: { limit: 5, windowMs: 30 * 60 * 1000 },
+      summary: { limit: 20, windowMs: 24 * HOUR },
     });
 
     const kv = new MemoryKV();

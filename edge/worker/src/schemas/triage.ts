@@ -54,7 +54,19 @@ export const TEMPLATE_ITEMS = templateNames();
 
 export const DISCLAIMER_TRIAGE = 'এটি সাধারণ তথ্য, আইনি পরামর্শ নয়।';
 
-export const BANNED_PHRASES = ['জামিন পাবেন', 'হেরে যাবেন', 'আপনার করা উচিত'] as const;
+export const BANNED_PHRASES = [
+  'জামিন পাবেন',
+  'হেরে যাবেন',
+  'আপনার করা উচিত',
+  'নিশ্চিতভাবে জামিন',
+  'মামলা জিতবেন',
+  'অবশ্যই মুক্তি',
+  'গ্যারান্টি',
+  '১০০% নিশ্চিত',
+  'definitely win',
+  'guaranteed bail',
+  'you will win',
+] as const;
 
 export function hasBannedPhrase(text: string): boolean {
   return BANNED_PHRASES.some((phrase) => text.includes(phrase));

@@ -1,21 +1,20 @@
 export interface Bindings {
-  /** `mock` (default, W3) | `local` | `gemini`; selects the triage provider. */
+  /** `gemini` (Google AI Studio) is the only production provider; `mock`/`local`
+   *  are retained for test doubles and W3 stubs. */
   AI_PROVIDER?: 'mock' | 'local' | 'gemini';
-  HF_API_KEY?: string;
   GOOGLE_API_KEY?: string;
   GEMINI_API_KEY?: string;
-  /** Cloud upstream base URL for AI_PROVIDER=huggingface. Defaults to Groq OpenAI-compatible endpoint. */
+  /** Cloud upstream base URL for the Gemini API. */
   HF_BASE_URL?: string;
-  /** Model name for AI_PROVIDER=huggingface. */
+  /** Model name for Gemini. */
   HF_MODEL?: string;
-  LOCAL_LLM_URL?: string;
   SUPABASE_URL?: string;
   /** Optional static JWKS JSON; defaults to `${SUPABASE_URL}/auth/v1/.well-known/jwks.json`. */
   SUPABASE_JWKS?: string;
   /** KV namespace for rate limiting (TRD §6.8). */
   RATE_LIMIT?: KVNamespace;
-  /** KV namespace for triage response caching (24h TTL). */
-  TRIAGE_CACHE?: KVNamespace;
-  /** Supabase service role key for logging triage sessions (server-side only). */
+  /** KV namespace for summarize response caching (24h TTL, S5-6). */
+  SUMMARIZE_CACHE?: KVNamespace;
+  /** Supabase service role key for logging triage/summary sessions (server-side only). */
   SUPABASE_SERVICE_ROLE_KEY?: string;
 }

@@ -256,28 +256,22 @@ otp_expiry = 3600
 # content_path = "./supabase/templates/password_changed_notification.html"
 
 [auth.sms]
-# Allow/disallow new user signups via SMS to your project.
-enable_signup = true
+# Disabled for W5: Email/Password + Google OAuth only. Phone OTP removed.
+enable_signup = false
 # If enabled, users need to confirm their phone number before signing in.
 enable_confirmations = false
-# Template for sending OTP to users
+# Template for sending OTP to users (kept but unused with SMS disabled).
 template = "Your code is {{ .Code }}"
 # Controls the minimum amount of time that must pass before sending another sms otp.
-max_frequency = "30s"  # PRD F1: resend allowed after 30 s
+max_frequency = "30s"
 
-# Use pre-defined map of phone number to OTP for testing.
-# Local test OTPs: the seeded demo accounts in db/seed.sql log in with 123456
-# and no SMS is sent. The JWT `app_metadata.role` claim comes from
-# auth.users.raw_app_meta_data, which complete_signup() keeps in sync.
-[auth.sms.test_otp]
-8801700000001 = "123456"  # client
-8801700000002 = "123456"  # client
-8801700000003 = "123456"  # client
-8801700000201 = "123456"  # advocate (verified)
-8801700000202 = "123456"  # advocate (verified)
-8801700000203 = "123456"  # advocate (pending)
-8801700000301 = "123456"  # admin
-8801700000099 = "123456"  # fresh number for the signup demo
+# Google OAuth is enabled for W5 (Email/Password + Continue with Google).
+# Client ID/Secret are injected via environment at deploy time; never committed.
+[auth.external.google]
+enabled = true
+client_id = "env(SUPABASE_AUTH_EXTERNAL_GOOGLE_CLIENT_ID)"
+secret = "env(SUPABASE_AUTH_EXTERNAL_GOOGLE_CLIENT_SECRET)"
+skip_nonce_check = false
 
 # Configure logged in session timeouts.
 # TRD §4.2: 7-day refresh window; an unused session expires after 7 days.
@@ -426,12 +420,5 @@ enabled = true
 # formatted with uppercase keywords, indent 2, max width 180, trailing commas,
 # and column/key alignment. Set to "null" to emit raw, unformatted SQL.
 # format_options = "{\"keywordCase\":\"upper\",\"indent\":2,\"maxWidth\":180,\"commaStyle\":\"trailing\"}"
-
-[functions.send-sms]
-verify_jwt = false
-
-[functions.send-otp]
-verify_jwt = false
-
-[functions.verify-otp]
-verify_jwt = false
+# The phone-OTP / TextBee Edge Functions (send-sms, send-otp, verify-otp) were
+# removed for W5 (Email/Password + Google OAuth). Their config blocks are gone.

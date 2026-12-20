@@ -13,24 +13,6 @@ class MockAuthRepository
 
   final Box<dynamic> _box;
 
-  String? _pendingPhone;
-
-  @override
-  Future<void> sendOtp(String phone) async {
-    await Future<void>.delayed(const Duration(milliseconds: 500));
-    _pendingPhone = phone;
-  }
-
-  @override
-  Future<void> verifyOtp({required String phone, required String otp}) async {
-    await Future<void>.delayed(const Duration(milliseconds: 500));
-    if (otp != '123456') {
-      throw Exception('Invalid OTP');
-    }
-    _pendingPhone = phone;
-    await _box.put('phone_verified', true);
-  }
-
   @override
   Future<void> signInWithEmailPassword({
     required String email,
@@ -41,14 +23,13 @@ class MockAuthRepository
     if (trimmed.isEmpty || !trimmed.contains('@') || password.length < 6) {
       throw const AuthFailure('Invalid login credentials');
     }
-    _pendingPhone = trimmed;
-    await _box.put('authenticated', true);
+    _box.put('authenticated', true);
     await _box.put('phone', trimmed);
   }
 
   @override
   Future<String?> getVerifiedPhone() async {
-    return _box.get('phone') as String? ?? _pendingPhone;
+    return _box.get('phone') as String?;
   }
 
   @override
@@ -77,7 +58,7 @@ class MockAuthRepository
     required UserRole role,
     required String fullName,
     required String language,
-    required String phone,
+    String? phone,
   }) async {
     if (fullName.trim().isEmpty) {
       throw Exception('Full name is required');
@@ -106,16 +87,13 @@ class MockAuthRepository
     final fullName = _box.get('fullName') as String?;
     final language = _box.get('language') as String?;
     final roleValue = _box.get('role') as String?;
-    if (phone == null ||
-        fullName == null ||
-        language == null ||
-        roleValue == null) {
+    if (fullName == null || language == null || roleValue == null) {
       return null;
     }
     final role = UserRole.values.firstWhere((item) => item.value == roleValue);
     return AppUser(
       id: 'mock-user-001',
-      phone: phone,
+      phone: phone ?? '',
       fullName: fullName,
       language: language,
       role: role,
@@ -125,6 +103,5 @@ class MockAuthRepository
   @override
   Future<void> signOut() async {
     await _box.clear();
-    _pendingPhone = null;
   }
 }

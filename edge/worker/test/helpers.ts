@@ -63,5 +63,5 @@ export async function token(sub: string, opts: TokenOptions = {}) {
 
 export async function authEnv(kv: unknown = new MemoryKV(), extra: Record<string, unknown> = {}) {
   const { jwks } = await testKeys();
-  return { SUPABASE_URL, SUPABASE_JWKS: jwks, RATE_LIMIT: kv, ...extra };
+  return { SUPABASE_URL, SUPABASE_JWKS: jwks, RATE_LIMIT: kv, SUMMARIZE_CACHE: kv, ...extra };
 }

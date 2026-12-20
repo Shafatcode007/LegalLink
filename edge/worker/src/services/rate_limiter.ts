@@ -5,13 +5,14 @@
 const MINUTE = 60 * 1000;
 const DAY = 24 * 60 * MINUTE;
 
-export const RATE_ACTIONS = ['sos', 'triage', 'pin'] as const;
+export const RATE_ACTIONS = ['sos', 'triage', 'pin', 'summary'] as const;
 export type RateAction = (typeof RATE_ACTIONS)[number];
 
 export const LIMITS: Record<RateAction, { limit: number; windowMs: number }> = {
   sos: { limit: 3, windowMs: DAY },
   triage: { limit: 10, windowMs: DAY },
   pin: { limit: 5, windowMs: 30 * MINUTE },
+  summary: { limit: 20, windowMs: DAY },
 };
 
 export interface RateDecision {
