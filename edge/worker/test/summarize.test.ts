@@ -4,7 +4,7 @@ import { SummaryResponseSchema } from '../src/schemas/summary';
 import { DISCLAIMER_SUMMARY } from '../src/schemas/summary';
 import { BrokenKV, MemoryKV, authEnv, token } from './helpers';
 
-type Json = Record<string, any>;
+type Json = any;
 
 const geminiEnv = (kv: unknown = new MemoryKV()) =>
   authEnv(kv, { AI_PROVIDER: 'gemini', GOOGLE_API_KEY: 'test-key', HF_BASE_URL: 'https://generativelanguage.googleapis.com/v1beta' });
@@ -52,8 +52,6 @@ describe('POST /v1/ai/summarize — S5-1 contract (W5-contract-freeze.md §1)', 
       retryable: false,
     });
     expect(body.error.request_id).toBeTruthy();
-  });
-    expect(body.request_id).toBeTruthy();
   });
 
   it('200 with exact contract keys', async () => {
@@ -211,8 +209,8 @@ describe('POST /v1/ai/summarize — S5-6 KV cache', () => {
       { env },
     );
     vi.unstubAllGlobals();
-    expect(body1.cached).toBe(false);
-    expect(body2.cached).toBe(true);
+    expect(body1.body.cached).toBe(false);
+    expect(body2.body.cached).toBe(true);
     expect(fetchCount).toBe(1);
   });
 
@@ -233,7 +231,7 @@ describe('POST /v1/ai/summarize — S5-6 KV cache', () => {
       { env },
     );
     vi.unstubAllGlobals();
-    expect(body2.cached).toBe(false);
+    expect(body2.body.cached).toBe(false);
     expect(fetchCount).toBe(2);
   });
 
@@ -250,10 +248,10 @@ describe('POST /v1/ai/summarize — S5-6 KV cache', () => {
       { env },
     );
     vi.unstubAllGlobals();
-    expect(body1.fallback_used).toBe(true);
-    expect(body1.cached).toBe(false);
-    expect(body2.fallback_used).toBe(true);
-    expect(body2.cached).toBe(false);
+    expect(body1.body.fallback_used).toBe(true);
+    expect(body1.body.cached).toBe(false);
+    expect(body2.body.fallback_used).toBe(true);
+    expect(body2.body.cached).toBe(false);
   });
 
   it('fails open when KV is missing', async () => {

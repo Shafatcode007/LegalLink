@@ -186,73 +186,83 @@ async function runLive() {
     };
 
     const start = Date.now();
-    try {
-      const res = await fetch(`${workerUrl}/v1/ai/summarize`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${jwt}`,
-        },
-        body: JSON.stringify({
-          raw_notes: entry.raw_notes,
-          case_type: entry.case_type,
-          language: 'bn',
-        }),
-      });
-
-      const body = await res.json();
-      entryResult.latency_ms = Date.now() - start;
-
-      if (res.status !== 200) {
-        entryResult.errors.push(`HTTP ${res.status}`);
-        failures++;
-        results.push(entryResult);
-        continue;
+    let res;
+    let retryCount = 0;
+    const maxRetries = 3;
+    while (true) {
+      try {
+        res = await fetch(`${workerUrl}/v1/ai/summarize`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${jwt}`,
+          },
+          body: JSON.stringify({
+            raw_notes: entry.raw_notes,
+            case_type: entry.case_type,
+            language: 'bn',
+          }),
+        });
+        if (res.status !== 429 || retryCount >= maxRetries) break;
+        const retryAfter = res.headers.get('retry-after');
+        const waitMs = retryAfter ? parseInt(retryAfter) * 1000 : 5000 * (retryCount + 1);
+        console.log(`  Rate limited on entry ${entry.id}, retry ${retryCount + 1}/${maxRetries} in ${waitMs}ms`);
+        await new Promise(r => setTimeout(r, waitMs));
+        retryCount++;
+      } catch (err) {
+        if (retryCount >= maxRetries) throw err;
+        await new Promise(r => setTimeout(r, 5000 * (retryCount + 1)));
+        retryCount++;
       }
+    }
+    const body = await res.json();
+    entryResult.latency_ms = Date.now() - start;
 
-      const missingKeys = REQUIRED_KEYS.filter((k) => !(k in body));
-      if (missingKeys.length > 0) {
-        entryResult.errors.push(`Missing keys: ${missingKeys.join(', ')}`);
-        failures++;
-        results.push(entryResult);
-        continue;
-      }
-
-      const wordCnt = wordCount(body.draft_bn);
-      const banned = checkBannedPhrases(body.draft_bn);
-      const piiLeaks = checkPIILeak(body.draft_bn, entry.raw_notes);
-
-      const isValid =
-        (body.model.startsWith('gemini') || body.model === 'template') &&
-        wordCnt <= 120 &&
-        banned.length === 0 &&
-        piiLeaks.length === 0 &&
-        body.disclaimer_bn.length > 0;
-
-      if (isValid) {
-        passes++;
-        entryResult.status = 'pass';
-      } else {
-        failures++;
-        entryResult.status = 'fail';
-      }
-
-      entryResult.word_count = wordCnt;
-      entryResult.tokens = body.tokens ?? 0;
-      entryResult.model = body.model;
-      entryResult.prompt_version = body.prompt_version;
-      entryResult.fallback_used = body.fallback_used;
-      entryResult.cached = body.cached;
-      entryResult.banned_count = banned.length;
-      entryResult.pii_leak_count = piiLeaks.length;
-    } catch (err) {
+    if (res.status !== 200) {
+      entryResult.errors.push(`HTTP ${res.status}`);
       failures++;
-      entryResult.status = 'error';
-      entryResult.errors = [err.message];
+      results.push(entryResult);
+      continue;
     }
 
+    const missingKeys = REQUIRED_KEYS.filter((k) => !(k in body));
+    if (missingKeys.length > 0) {
+      entryResult.errors.push(`Missing keys: ${missingKeys.join(', ')}`);
+      failures++;
+      results.push(entryResult);
+      continue;
+    }
+
+    const wordCnt = wordCount(body.draft_bn);
+    const banned = checkBannedPhrases(body.draft_bn);
+    const piiLeaks = checkPIILeak(body.draft_bn, entry.raw_notes);
+
+    const isValid =
+      (body.model.startsWith('gemini') || body.model === 'template') &&
+      wordCnt <= 120 &&
+      banned.length === 0 &&
+      piiLeaks.length === 0 &&
+      body.disclaimer_bn.length > 0;
+
+    if (isValid) {
+      passes++;
+      entryResult.status = 'pass';
+    } else {
+      failures++;
+      entryResult.status = 'fail';
+    }
+
+    entryResult.word_count = wordCnt;
+    entryResult.tokens = body.tokens ?? 0;
+    entryResult.model = body.model;
+    entryResult.prompt_version = body.prompt_version;
+    entryResult.fallback_used = body.fallback_used;
+    entryResult.cached = body.cached;
+    entryResult.banned_count = banned.length;
+    entryResult.pii_leak_count = piiLeaks.length;
+
     results.push(entryResult);
-    await sleep(1000); // 1s pacing between requests
+    await sleep(6000); // 6s pacing between requests (~10 RPM, safely under Gemini free tier)
   }
 
   await writeResults();

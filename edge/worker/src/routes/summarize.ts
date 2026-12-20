@@ -54,6 +54,7 @@ summarizeRoutes.post(
             tokens: number;
             fallback_used: boolean;
             disclaimer_bn: string;
+            cached: boolean;
           };
           return c.json({ ...cached, cached: true });
         }
