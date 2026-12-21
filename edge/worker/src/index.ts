@@ -16,6 +16,9 @@ app.use(
     origin: (origin) => {
       if (!origin) return origin;
       if (origin === 'https://legallink.bd') return origin;
+      if (origin === 'https://legallink-web.pages.dev') return origin;
+      // Pages preview + branch aliases: <hash|branch>.legallink-web.pages.dev
+      if (/^https:\/\/[a-z0-9-]+\.legallink-web\.pages\.dev$/.test(origin)) return origin;
       if (/^http:\/\/localhost(:\d+)?$/.test(origin)) return origin;
       return undefined;
     },
