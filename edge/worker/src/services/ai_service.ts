@@ -91,16 +91,28 @@ export class AiService {
 
     const { answers, restore } = redactAnswers(input.answers, input.names ?? []);
     const user = JSON.stringify({ case_type: input.case_type, answers });
+    const stricterPrompt = `${TRIAGE_SYSTEM_PROMPT}
+- Return STRICT JSON only — no prose, no markdown fences.
+- "urgency" must be exactly one of: "high", "medium", "low" (lowercase English words).
+- "overview_bn" must be a non-empty Bangla string.
+- Every checklist item must contain item_name_bn, importance ("high"|"medium"|"low") and reason_bn.`;
+
     for (let attempt = 0; attempt < 2; attempt++) {
+      const prompt = attempt === 0 ? TRIAGE_SYSTEM_PROMPT : stricterPrompt;
       let result: TriageResponseBody;
       try {
-        const raw = await this.withTimeout((signal) => provider.complete(TRIAGE_SYSTEM_PROMPT, user, signal));
+        const raw = await this.withTimeout((signal) => provider.complete(prompt, user, signal));
         result = parseTriageOutput(raw, input.case_type, provider.model, TRIAGE_PROMPT_VERSION);
       } catch (err) {
+        // TRD §7.5: one stricter-prompt retry on malformed model output.
+        // Provider/network/timeout errors never retry (no retry storms; the
+        // 30 s budget stays single-window) — they fall back immediately.
+        if (err instanceof TriageOutputError && attempt === 0) continue;
         const reason = err instanceof TriageOutputError ? err.reason : 'provider_error';
         return this.triageFallback(input.case_type, reason as TriageFailure | 'banned_phrase' | 'no_provider', provider.model, reason);
       }
       if (!containsBannedPhrase(result)) return restoreTriage(result, restore);
+      if (attempt === 1) break;
     }
     return { ...this.triageFallback(input.case_type, 'banned_phrase', provider.model, 'banned_phrase'), flagged: true };
   }
@@ -116,10 +128,10 @@ export class AiService {
     for (let attempt = 0; attempt < 2; attempt++) {
       const prompt = attempt === 0 ? SUMMARY_SYSTEM_PROMPT : stricterPrompt;
       try {
-        const raw = await this.withTimeout((signal) =>
-          provider.complete(prompt, JSON.stringify(input), signal),
+        const meta = await this.withTimeout((signal) =>
+          provider.completeWithUsage(prompt, JSON.stringify(input), signal),
         );
-        const stripped = this.stripFences(raw);
+        const stripped = this.stripFences(meta.text);
         const parsed = JSON.parse(stripped) as Record<string, unknown>;
         const draft = typeof parsed.draft_bn === 'string' ? parsed.draft_bn.trim() : '';
 
@@ -133,7 +145,10 @@ export class AiService {
           draft_bn: draft,
           model: provider.model,
           prompt_version: SUMMARY_PROMPT_VERSION,
-          tokens: typeof parsed.tokens === 'number' ? parsed.tokens : 0,
+          // S6-4/R3: usageMetadata is the telemetry source; the model's own
+          // JSON `tokens` (usually absent) and 0 are fallbacks. The enforced
+          // contract remains Bangla word_count <= 120 above.
+          tokens: meta.tokens > 0 ? meta.tokens : typeof parsed.tokens === 'number' ? parsed.tokens : 0,
           fallback_used: false,
           cached: false,
           disclaimer_bn:
@@ -170,7 +185,7 @@ export class AiService {
     return t.trim();
   }
 
-  private async withTimeout(call: (signal: AbortSignal) => Promise<string>): Promise<string> {
+  private async withTimeout<T>(call: (signal: AbortSignal) => Promise<T>): Promise<T> {
     const controller = new AbortController();
     let timer: ReturnType<typeof setTimeout> | null = null;
     const timeout = new Promise<never>((_, reject) => {

@@ -1,5 +1,19 @@
 import type { Bindings } from '../../env';
+import { recordGeminiCall } from '../metrics';
 import type { TriageProvider } from './types';
+
+/** S6-4/R3: Gemini usageMetadata telemetry (totalTokenCount, then candidatesTokenCount, else 0). */
+export function parseGeminiUsageTokens(payload: Record<string, unknown>): number {
+  const meta = payload.usageMetadata;
+  if (meta && typeof meta === 'object') {
+    const m = meta as Record<string, unknown>;
+    for (const key of ['totalTokenCount', 'candidatesTokenCount']) {
+      const value = m[key];
+      if (typeof value === 'number' && Number.isFinite(value) && value >= 0) return Math.floor(value);
+    }
+  }
+  return 0;
+}
 
 /** Native Gemini REST API provider.
  *  Routes to generativelanguage.googleapis.com/v1beta/models/{model}:generateContent
@@ -35,6 +49,16 @@ export class HttpChatProvider implements TriageProvider {
   }
 
   async complete(system: string, user: string, signal?: AbortSignal): Promise<string> {
+    const { text } = await this.completeWithUsage(system, user, signal);
+    return text;
+  }
+
+  async completeWithUsage(
+    system: string,
+    user: string,
+    signal?: AbortSignal,
+  ): Promise<{ text: string; tokens: number }> {
+    recordGeminiCall();
     const url = this.modelUrl();
     const isGemini = url.includes('generativelanguage.googleapis.com');
 
@@ -83,6 +107,7 @@ export class HttpChatProvider implements TriageProvider {
     }
 
     const payload: Record<string, unknown> = await response.json();
+    const tokens = parseGeminiUsageTokens(payload);
 
     // Native Gemini response: candidates[0].content.parts[].text
     const candidates = payload.candidates;
@@ -112,6 +137,6 @@ export class HttpChatProvider implements TriageProvider {
     if (text.endsWith('```')) text = text.slice(0, -3);
     text = text.trim();
 
-    return text;
+    return { text, tokens };
   }
 }

@@ -3,6 +3,13 @@ import { zValidator } from '@hono/zod-validator';
 import type { Bindings } from '../env';
 import { SummaryRequestSchema } from '../schemas/summary';
 import { AiService } from '../services/ai_service';
+import {
+  logSummarizeCache,
+  maybeAlertQuota,
+  recordFallback,
+  recordKvWrite,
+  recordSummarizeOutcome,
+} from '../services/metrics';
 import { requireAuth, type AuthVariables } from '../middleware/auth';
 import { rateLimit } from '../middleware/rate_limit';
 import { redactPii } from '../middleware/pii_redactor';
@@ -25,6 +32,7 @@ summarizeRoutes.post(
     }
   }),
   async (c) => {
+    const startMs = Date.now();
     const input = c.req.valid('json');
 
     // PII redaction: phone before NID (fail-closed). Never send raw PII to Gemini.
@@ -56,6 +64,16 @@ summarizeRoutes.post(
             disclaimer_bn: string;
             cached: boolean;
           };
+          // S6-4: exactly one metric line per request; no KV write on hits.
+          logSummarizeCache({
+            hit: true,
+            latency_ms: Date.now() - startMs,
+            model: cached.model,
+            prompt_version: cached.prompt_version,
+            case_type: input.case_type,
+          });
+          recordSummarizeOutcome(true);
+          maybeAlertQuota(c.env);
           return c.json({ ...cached, cached: true });
         }
       } catch {
@@ -71,13 +89,25 @@ summarizeRoutes.post(
     });
 
     // Only cache live (non-fallback) responses (S5-6).
+    if (result.fallback_used) recordFallback();
     if (!result.fallback_used && cache) {
       try {
         await cache.put(cacheKey, JSON.stringify(result), { expirationTtl: 86400 });
+        recordKvWrite();
       } catch {
         // Cache write failure → non-fatal, still return the result.
       }
     }
+
+    logSummarizeCache({
+      hit: false,
+      latency_ms: Date.now() - startMs,
+      model: result.model,
+      prompt_version: result.prompt_version,
+      case_type: input.case_type,
+    });
+    recordSummarizeOutcome(false);
+    maybeAlertQuota(c.env);
 
     return c.json({ ...result, cached: false });
   },
