@@ -33,9 +33,12 @@ const NID_RE = new RegExp(redactorSrc.match(/const NID_RE = \/((?:[^/\\]|\\.)*)\
 const BAIL_TEMPLATE_NAMES = [...triageSrc.match(/bail: \[([\s\S]*?)\],/)[1].matchAll(/item_name_bn: '([^']+)'/g)].map((m) => m[1]);
 
 const TRIAGE_BODY = { case_type: 'bail', answers: { arrested: 'হ্যাঁ', fir_copy: 'নেই', medical_papers: 'হ্যাঁ' } };
+// Run-unique summarize input: prod KV caches live responses for 24 h, so a
+// repeated identical body would return cached: true on the "first" call.
+const runToken = new Date().toISOString().replace(/[-:.]/g, '').slice(0, 14);
 const SUMMARY_BODY = {
   raw_notes:
-    'আজকের শুনানিতে জামিনের আবেদন দাখিল করা হয়েছে। বিপক্ষ পক্ষ সময় চেয়েছে। ফোন 01712345678, নিড 1234567890123। পরবর্তী শুনানির তারিখ এখনো নির্ধারিত হয়নি।',
+    'আজকের শুনানিতে জামিনের আবেদন দাখিল করা হয়েছে। বিপক্ষ পক্ষ সময় চেয়েছে। ফোন 01712345678, নিড 1234567890123। পরবর্তী শুনানির তারিখ এখনো নির্ধারিত হয়নি। রান ' + runToken,
   case_type: 'bail',
   language: 'bn',
 };
@@ -141,13 +144,15 @@ async function main() {
   console.log('G-4.2 parity checks:');
 
   // Health badges
+  const w6Build = 'cache_hit_rate' in prodHealth.body;
+  console.log(`  INFO  prod Worker running W6 build (additive health metrics present): ${w6Build}`);
   check('prod health: provider gemini, reachable true, latency < 2000ms', prodHealth.body.provider === 'gemini' && prodHealth.body.reachable === true && prodHealth.body.latency_ms < 2000, JSON.stringify(prodHealth.body));
   check('local kill-switch health: reachable false', localHealth.body.reachable === false);
 
   // Triage parity
   check('triage: both HTTP 200', triageLocal.status === 200 && triageProd.status === 200);
   check('triage: exact JSON key parity (Gemini vs template)', JSON.stringify(sortedKeys(triageProd.body)) === JSON.stringify(sortedKeys(triageLocal.body)), `prod=[${sortedKeys(triageProd.body)}] local=[${sortedKeys(triageLocal.body)}]`);
-  check('triage: Gemini model + fallback_used false', typeof triageProd.body.model === 'string' && triageProd.body.model.startsWith('gemini') && triageProd.body.fallback_used === false, `model=${triageProd.body.model} fallback=${triageProd.body.fallback_used}`);
+  check('triage: Gemini model + fallback_used false', typeof triageProd.body.model === 'string' && triageProd.body.model.startsWith('gemini') && triageProd.body.fallback_used === false, `model=${triageProd.body.model} fallback=${triageProd.body.fallback_used} reason=${triageProd.body.fallback_reason ?? '-'}`);
   check('triage: template model + fallback_used true', triageLocal.body.model === 'template' && triageLocal.body.fallback_used === true);
   check('triage: canonical disclaimer on both sides', triageProd.body.disclaimer_bn === 'এটি সাধারণ তথ্য, আইনি পরামর্শ নয়।' && triageLocal.body.disclaimer_bn === triageProd.body.disclaimer_bn);
   const prodChecklistNames = (triageProd.body.checklist ?? []).map((i) => i.item_name_bn);

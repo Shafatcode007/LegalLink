@@ -55,3 +55,21 @@ Local `wrangler deploy --env prod` is **blocked in this environment** (no `CLOUD
 ## Verdict
 
 **S6-6 = CLOSED (prod verified)** — prod vars exact, prod health green (98 ms), secrets present (proven by probe; listing blocked without Cloudflare auth). **Staging = NOT provisioned** — documented above; zero placeholder IDs committed.
+
+---
+
+## Addendum — Post-Merge Deploy Verification (2026-12-21, PR #62 merged @ `5016110`)
+
+**Deploy status: BLOCKED by two infrastructure issues (user action required).**
+
+1. **Repo secret `CLOUDFLARE_WORKERS_API_TOKEN` is NOT set.** `deploy-worker.yml` on `main` completed "success" **without deploying**: the job log (run 50760223181) shows `##[warning]CLOUDFLARE_WORKERS_API_TOKEN is not set; skipping the Worker deploy.` The W5-era "green" deploy (run 50672249895, 2026-12-20) shows the **same skip warning** — **no CI Worker deploy has ever run**. Consequence: the prod Worker (`legallink-llm-gateway-prod`) still serves W5-era code — its `/v1/ai/health` lacks the W6 additive metrics fields, and the triage parse-retry fix is not live yet.
+2. **Worker-name mismatch (fixed in this follow-up).** `wrangler.toml`'s top-level `name = "legallink-llm-gateway"` does not match the prod Worker the app actually calls (`apps/legal_link/lib/app/config.dart` → `legallink-llm-gateway-prod.atauz-shafat.workers.dev`; that Worker holds the `GOOGLE_API_KEY` secret + prod KV bindings). The non-prod name 404s (Worker does not exist), so even with the secret set, CI `--env prod` would deploy to the wrong name. **Fix:** `[env.prod] name = "legallink-llm-gateway-prod"` — verified via `wrangler deploy --dry-run --env prod` (exit 0, identical prod KV/vars) plus an invalid-name probe proving wrangler reads and validates the env-section name. Top-level dev target unchanged (preview KV).
+
+**Remediation (needs Cloudflare / GitHub admin access):**
+1. GitHub repo → Settings → Secrets and variables → Actions → add **`CLOUDFLARE_WORKERS_API_TOKEN`** (scopes: Workers Scripts:Edit, Workers KV Storage:Edit) — the exact name `deploy-worker.yml` expects (`TOKEN_NAME`).
+2. Sanity-check the prod Worker's KV bindings match the config ids (`0b6cf81e09e54fb4811edc4e3c3e10b9` / `5c606351f70e4a6d8b76e0cd370de585`); a rebind only resets cache/rate-limit state (harmless).
+3. Secrets are per-Worker: deploying `--env prod` to `legallink-llm-gateway-prod` **preserves** the existing `GOOGLE_API_KEY` (presence proven by `reachable: true`).
+4. Trigger any push to `main` touching `edge/worker/**` (or re-run the workflow), then verify: `/v1/ai/health` shows the W6 additive fields (`cache_hit_rate`, `kv_writes_today`, …) and `node edge/worker/scripts/generate_g42_evidence.mjs` exits 0 (triage parity with the retry fix live).
+5. Optional, unrelated to Workers: set the `SUPABASE_URL` repo secret to enable the `deploy-web.yml` PostgREST smoke step.
+
+**Interim prod behavior (W5-era code, still safe):** all AI routes degrade to the deterministic template on provider failures (HTTP 200, never 5xx/unhandled 429); the summarize KV cache + `cached` contract was verified live (first call `cached: false`, identical repeat `cached: true`); 401 `unauthenticated` without JWT verified. The W6 triage parse-retry and metrics logging become effective only after the deploy above.
