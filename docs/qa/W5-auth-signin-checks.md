@@ -7,8 +7,8 @@
 
 | Check | Where | What it proves | Status |
 |---|---|---|---|
-| D-27 | `db/tests/rls_test.sql` | An email user and a Google user (with an `auth.identities` Google row) each call `complete_signup`. Both get a profile with the requested role, no invented phone, and `auth.users.raw_app_meta_data.role` set with the provider (`email` / `google`) intact. `admin` is refused with `forbidden_role_assignment`. | Written; first run in CI on the PR |
-| D-28 | `db/tests/rls_test.sql` | Email and Google clients each read only their own case and its published summary. Neither reads the other's case, `has_case_access` is false across them, and the `ai_summaries` base table returns 0 rows | Written; first run in CI on the PR |
+| D-27 | `db/tests/rls_test.sql` | An email user and a Google user (with an `auth.identities` Google row) each call `complete_signup`. Both get a profile with the requested role, no invented phone, and `auth.users.raw_app_meta_data.role` set with the provider (`email` / `google`) intact. `admin` is refused with `forbidden_role_assignment`. | PR #61: green in CI |
+| D-28 | `db/tests/rls_test.sql` | Email and Google clients each read only their own case and its published summary. Neither reads the other's case, `has_case_access` is false across them, and the `ai_summaries` base table returns 0 rows | PR #61: green in CI |
 | JWT claim | `scripts/verify_jwt_role_claim.sh` via `.github/workflows/auth-jwt-claim.yml` | Real GoTrue email sign-up → `complete_signup` → refresh → the JWT carries `app_metadata.role` | Lane C job; runs on PRs touching `supabase/**` (this branch changes `supabase/seed.sql`) |
 
 ## Manual (people; Web and Android)

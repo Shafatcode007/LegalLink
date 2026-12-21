@@ -23,7 +23,7 @@
 The W5 publish/billing backend (`publish_ai_summary`, `admin_force_publish`, `next_invoice_no`, `record_payment`, `expire_drafts`) has been on `main` since #43 (Rifat, W4).
 
 **Open:** #56 (Rifat), "Fix W5 Google onboarding, contact display and advocate PIN handling". It has merge conflicts and replaces `complete_signup` with a 3-argument version.
-**Open (Lane D):** `role-d/w5-qa-ops`, PR to `main` pending (§2).
+**Open (Lane D):** `role-d/w5-qa-ops`, PR #61 open, CI green, awaiting 1 approval (§2).
 
 The W5 contract freeze is signed by all 4 lanes, but its `Date:` line still reads `[fill in date]`.
 
@@ -42,9 +42,9 @@ No lane has ticked an S5 box yet in `docs/team/*_tasks.md` or `docs/tasks/*smoke
 | **C — AI/Infra** | `/v1/ai/summarize` (JSON mode, temp ≤ 0.2, ≤ 120 words, PII redaction, KV cache) | Merged (#52, #55) with deviations C-1..C-6 (§3) |
 | C | Golden set v2 on Gemini | Recorded 30/30 (#57), but 25 of 30 responses were cache hits and no response bodies were stored |
 | C | Outbox FIFO worker prototype | Status not confirmed — ask Shafat |
-| **D — QA/Ops** | S5-1 draft-invisibility RLS (D-25, D-28) | Written on `role-d/w5-qa-ops`; first run in CI on the PR |
-| D | S5-2 PIN-lockout RLS (D-26) | Written; first run in CI on the PR |
-| D | S5-3 seed fixtures (email advocate PIN 1234, email + Google clients, draft/published summaries, 3 HTML invoices) + `w5_demo_seed_check.sql` ×2 in CI | Written; first run in CI on the PR. `supabase/seed.sql` now mirrors `db/seed.sql` |
+| **D — QA/Ops** | S5-1 draft-invisibility RLS (D-25, D-28) | PR #61: green in CI (RLS ×2) |
+| D | S5-2 PIN-lockout RLS (D-26) | PR #61: green in CI |
+| D | S5-3 seed fixtures (email advocate PIN 1234, email + Google clients, draft/published summaries, 3 HTML invoices) + `w5_demo_seed_check.sql` ×2 in CI | PR #61: green in CI (seed + check ×2). `supabase/seed.sql` now mirrors `db/seed.sql` |
 | D | S5-4 golden set v2 independent validation | **Blocked**: validator location to be agreed, and the live run needs agreement on prod test accounts |
 | D | S5-5 demo rehearsal | Script ready: `docs/qa/W5-demo-rehearsal.md`. Rehearsal Thursday 6pm |
 | D | S5-6 TODO/FIXME sweep | Clean (0 hits) |

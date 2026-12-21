@@ -2,7 +2,7 @@
 
 **Date:** 2026-12-21
 **Branch / base:** `role-d/w5-qa-ops`, based on `main` @ `aedc9d9`
-**Status:** **NOT RUN locally.** The QA machine is native Windows with no Docker, WSL, `psql` or Supabase CLI, so nothing in this file has run against any database yet. CI (`db-rls-guard` in `.github/workflows/ci.yml`) runs the same sequence on the PR, and that run is the first evidence. Fill in the table below from the CI log or a WSL2 run.
+**Status:** **PASS in CI** on PR #61, head `a5f75e5`, 2026-12-21 (CI job 156630555643, Supabase CLI 2.120.0, `supabase db reset --local --no-seed` applied all 38 migrations). It was **not run locally**: the QA machine is native Windows with no Docker, WSL, `psql` or Supabase CLI. The results below come from the CI log only.
 
 ## What this branch adds to the suite
 
@@ -38,10 +38,13 @@ If an assertion fails, fix the test or the fixture. Never fix a migration. A fai
 
 | Step | Result | Output (trimmed) | Source (CI run URL or WSL2) |
 |---|---|---|---|
-| Seed | pending | | |
-| RLS pass 1 | pending | | |
-| RLS pass 2 | pending | | |
-| Denial matrix | pending | | |
-| W5 seed check pass 1 | pending | | |
-| W5 seed check pass 2 | pending | | |
-| SOS lifecycle | pending | | |
+| Seed | PASS | `db/seed.sql` ran to `COMMIT` with no errors | [CI job 156630555643](https://github.com/Shafatcode007/LegalLink/actions/runs/50758118591/job/156630555643) |
+| RLS pass 1 | PASS | `*** ALL HITL RLS TESTS PASSED ***` (D-1..D-28) | [CI job 156630555643](https://github.com/Shafatcode007/LegalLink/actions/runs/50758118591/job/156630555643) |
+| RLS pass 2 | PASS | `*** ALL HITL RLS TESTS PASSED ***`, so there is no drift | [CI job 156630555643](https://github.com/Shafatcode007/LegalLink/actions/runs/50758118591/job/156630555643) |
+| Denial matrix | PASS | ×2: `NOTICE: W4-W6 SQL denial matrix and positive controls passed` | [CI job 156630555643](https://github.com/Shafatcode007/LegalLink/actions/runs/50758118591/job/156630555643) |
+| W5 seed check pass 1 | PASS | `*** W5 DEMO SEED CHECK PASSED ***` | [CI job 156630555643](https://github.com/Shafatcode007/LegalLink/actions/runs/50758118591/job/156630555643) |
+| W5 seed check pass 2 | PASS | `*** W5 DEMO SEED CHECK PASSED ***` | [CI job 156630555643](https://github.com/Shafatcode007/LegalLink/actions/runs/50758118591/job/156630555643) |
+| SOS lifecycle | PASS | `PASS: SOS rate limit reset time and expiration lifecycle` | [CI job 156630555643](https://github.com/Shafatcode007/LegalLink/actions/runs/50758118591/job/156630555643) |
+| accept_sos race | PASS | `PASS: overlapping accepts produced one winner, one case, and one NULL response` | [CI job 156630555643](https://github.com/Shafatcode007/LegalLink/actions/runs/50758118591/job/156630555643) |
+
+Other checks on the same head: `build` passed, `JWT carries app_metadata.role` passed, and `Supabase Preview` was skipped. A WSL2 re-run is still worth doing before the demo, to confirm the local `supabase start` path described in C-8.
