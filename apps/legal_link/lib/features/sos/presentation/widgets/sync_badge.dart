@@ -220,7 +220,7 @@ class SyncBadge extends StatelessWidget {
           const SizedBox(width: 10),
           Expanded(
             child: Text(
-              'অপেক্ষারতার সীমা পূর্ণ (১০০)। সংযোগ ফিরে আসলে আবার চেষ্টা করুন।',
+              customMessage ?? 'অপেক্ষারতার সীমা পূর্ণ (১০০)। সংযোগ ফিরে আসলে আবার চেষ্টা করুন।',
               style: AppTypography.banglaBody(
                 fontSize: 16,
                 fontWeight: FontWeight.w600,
@@ -252,7 +252,8 @@ class SyncBadge extends StatelessWidget {
           const SizedBox(width: 10),
           Expanded(
             child: Text(
-              'সংযোগ দুর্বল — পরিবর্তনগুলো পরে সিংক হবে ($pendingCount অপেক্ষায়)।',
+              customMessage ??
+                  'সংযোগ দুর্বল — পরিবর্তনগুলো পরে সিংক হবে ($pendingCount অপেক্ষায়)।',
               style: AppTypography.banglaBody(
                 fontSize: 16,
                 fontWeight: FontWeight.w500,

@@ -113,7 +113,7 @@ ShellRoute _buildShellRoute(AuthState auth) => ShellRoute(
 String? _redirect(AuthState auth, String path) {
   if (auth.initializing) return path == '/login' ? null : '/login';
   if (auth.hasAuthSession) {
-    // User has a valid Supabase Auth session (email/password, Google, or OTP).
+    // User has a valid Supabase Auth session (email/password or Google OAuth).
     if (auth.user == null) {
       // Signed in but no profile yet.
       if (auth.roleConfirmed) {

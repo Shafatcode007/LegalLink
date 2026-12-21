@@ -1,3 +1,5 @@
+import 'package:legal_link/shared/widgets/loading_metaphor.dart';
+
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -50,7 +52,7 @@ class _CasePickerState extends State<CasePicker> {
       future: _cases,
       builder: (context, snapshot) {
         if (snapshot.connectionState != ConnectionState.done) {
-          return const Center(child: CircularProgressIndicator());
+          return const Center(child: GavelBreathingRingLoader());
         }
         if (snapshot.hasError) {
           return Center(
