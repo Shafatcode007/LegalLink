@@ -51,9 +51,13 @@ export function parseTriageOutput(
   }
 
   const disclaimer = typeof parsed.disclaimer_bn === 'string' ? parsed.disclaimer_bn.trim() : '';
+  // S6-3 hardening: tolerate case/whitespace variants of the urgency enum
+  // (e.g. " HIGH "); unknown values still fail the schema and trigger the
+  // stricter-prompt retry / template fallback.
+  const urgency = typeof parsed.urgency === 'string' ? parsed.urgency.trim().toLowerCase() : parsed.urgency;
   const result = TriageResponseSchema.safeParse({
     case_type: caseType,
-    urgency: parsed.urgency,
+    urgency,
     overview_bn: parsed.overview_bn,
     actions_bn: strings(parsed.actions_bn).slice(0, MAX_ACTIONS),
     checklist: checklistOf(caseType, parsed.checklist),

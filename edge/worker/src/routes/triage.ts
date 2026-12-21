@@ -3,6 +3,7 @@ import { zValidator } from '@hono/zod-validator';
 import type { Bindings } from '../env';
 import { TriageRequestSchema } from '../schemas/triage';
 import { AiService } from '../services/ai_service';
+import { maybeAlertQuota, recordFallback } from '../services/metrics';
 import { requireAuth, type AuthVariables } from '../middleware/auth';
 import { rateLimit } from '../middleware/rate_limit';
 import { ApiError } from '../errors';
@@ -26,6 +27,10 @@ triageRoutes.post(
       answers: input.answers ?? {},
       names: input.names ?? [],
     });
+    // S6-4: upstream failures (incl. 429) already degraded to the template
+    // above; count the fallback and keep quota telemetry current.
+    if (result.fallback_used) recordFallback();
+    maybeAlertQuota(c.env);
     return c.json(result);
   },
 );
