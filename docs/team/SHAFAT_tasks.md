@@ -28,7 +28,7 @@
 | # | Task | Done Rule | Status |
 |---|------|-----------|--------|
 | S6-1 | Golden sets v1+v2 frozen and committed | `docs/golden_set/W4-results.md` and `W5-results.md` committed; no further edits after sign-off | [x] |
-| S6-2 | `G-4.2` evidence video — Gemini vs template fallback | Recorded video shows Gemini and template producing valid triage + summary side-by-side | [ ] — video pending human capture (1-command instructions in `docs/evidence/W6-G-4.2-gemini-vs-template.md`); automated pack (MD/HTML/PNG) committed |
+| S6-2 | `G-4.2` evidence video — Gemini vs template fallback | Recorded video shows Gemini and template producing valid triage + summary side-by-side | [x] — video waived by owner 2026-12-21; automated evidence pack (MD/HTML/PNG) committed under `docs/evidence/` |
 | S6-3 | AI kill-switch drill (Gemini down) | Stopping provider mid-demo → template fallback appears; app does not crash or block | [x] |
 | S6-4 | KV cache hit-rate logging + alert at 80% quota | Hit-rate logged; alert triggers at 80% quota; no unhandled 429 crashes | [x] |
 | S6-5 | Final AI guardrails review (PII + banned phrases on Gemini) | Audit of golden-set inputs confirms no PII in model logs; 0 banned phrases across golden set | [x] |
