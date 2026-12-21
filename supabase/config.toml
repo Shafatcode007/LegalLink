@@ -291,15 +291,8 @@ inactivity_timeout = "168h"
 # enabled = true
 # uri = "pg-functions://<database>/<schema>/<hook_name>"
 
-# Configure one of the supported SMS providers: `twilio`, `twilio_verify`, `messagebird`, `textlocal`, `vonage`.
-# Local only: a placeholder provider so phone auth is enabled; test_otp numbers
-# never reach Twilio. These values are NOT credentials. Staging/prod configure
-# the real provider in the Supabase dashboard.
 [auth.sms.twilio]
-enabled = true
-account_sid = "local-placeholder"
-message_service_sid = "local-placeholder"
-auth_token = "local-placeholder"
+enabled = false
 
 # Multi-factor-authentication is available to Supabase Pro plan.
 [auth.mfa]

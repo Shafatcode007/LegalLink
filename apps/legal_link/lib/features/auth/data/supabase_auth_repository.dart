@@ -9,11 +9,24 @@ import '../domain/user_role.dart';
 const String kAndroidOAuthRedirectUrl = 'com.legallink.app://login-callback';
 
 class SupabaseAuthRepository
-    implements AuthRepository, AuthSessionChanges, EmailPasswordAuthRepository {
+    implements
+        AuthRepository,
+        AuthSessionChanges,
+        AuthSessionSignedIn,
+        GoogleAuthRepository,
+        EmailPasswordAuthRepository {
   SupabaseAuthRepository(this._client, {this.beforeSignOut});
 
   final Future<void> Function()? beforeSignOut;
   final SupabaseClient _client;
+
+  @override
+  Stream<void> get signedIn => _client.auth.onAuthStateChange
+      .where(
+        (event) =>
+            event.event == AuthChangeEvent.signedIn && event.session != null,
+      )
+      .map((_) {});
 
   @override
   Stream<void> get signedOut => _client.auth.onAuthStateChange
@@ -43,13 +56,14 @@ class SupabaseAuthRepository
   @override
   Future<void> signInWithGoogle() async {
     try {
-      await _client.auth.signInWithOAuth(
+      final launched = await _client.auth.signInWithOAuth(
         OAuthProvider.google,
         redirectTo: kIsWeb ? null : kAndroidOAuthRedirectUrl,
         authScreenLaunchMode: kIsWeb
             ? LaunchMode.platformDefault
             : LaunchMode.externalApplication,
       );
+      if (!launched) throw const AuthFailure('Google sign-in is not available');
     } on AuthException catch (error) {
       throw AuthFailure(error.message);
     }
@@ -94,7 +108,6 @@ class SupabaseAuthRepository
         'p_role': role.value,
         'p_full_name': fullName.trim(),
         'p_language': language,
-        'p_phone': phone,
       },
     );
     await _client.auth.refreshSession();
@@ -122,14 +135,13 @@ class SupabaseAuthRepository
       _ => throw const AuthFailure('Unsupported account'),
     };
     final rawPhone = (row['phone'] as String?)?.trim() ?? '';
-    final phone = rawPhone.isEmpty
-        ? (_client.auth.currentUser?.email ?? '')
-        : (rawPhone.startsWith('+') || rawPhone.contains('@')
-              ? rawPhone
-              : '+$rawPhone');
+    final phone = rawPhone.isEmpty || rawPhone.contains('@')
+        ? ''
+        : (rawPhone.startsWith('+') ? rawPhone : '+$rawPhone');
     return AppUser(
       id: row['id'] as String,
       phone: phone,
+      email: _client.auth.currentUser?.email?.trim() ?? '',
       fullName: row['full_name'] as String,
       language: row['language'] as String,
       role: role,

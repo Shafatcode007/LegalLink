@@ -94,10 +94,12 @@ class _MinimalProfileScreenState extends ConsumerState<MinimalProfileScreen> {
                       const SizedBox(height: 28),
                       _buildNameField(l10n, auth),
                       ..._buildCredentialFields(l10n, auth),
-                      const SizedBox(height: 24),
-                      _buildPhoneField(l10n, phone),
-                      const SizedBox(height: 10),
-                      _buildPrivacyNotice(l10n),
+                      if (RegExp(r'^\+[0-9]{7,15}$').hasMatch(phone)) ...[
+                        const SizedBox(height: 24),
+                        _buildPhoneField(l10n, phone),
+                        const SizedBox(height: 10),
+                        _buildPrivacyNotice(l10n),
+                      ],
                       const SizedBox(height: 24),
                       _buildLanguageSelector(l10n, auth),
                       if (auth.error != null) ...[

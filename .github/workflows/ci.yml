@@ -12,6 +12,9 @@ jobs:
     runs-on: ubuntu-latest
 
     env:
+      # Local redirect checks only. No Google account is contacted.
+      SUPABASE_AUTH_EXTERNAL_GOOGLE_CLIENT_ID: ci.apps.googleusercontent.com
+      SUPABASE_AUTH_EXTERNAL_GOOGLE_CLIENT_SECRET: ci-local-only
       PG_URL: postgresql://postgres:postgres@127.0.0.1:54322/postgres
       SUPABASE_INTERNAL_IMAGE_REGISTRY: docker.io
 
@@ -81,6 +84,9 @@ jobs:
 
       - name: Seed Demo & Test Data
         run: psql -v ON_ERROR_STOP=1 "$PG_URL" -f db/seed.sql
+
+      - name: Verify W5 signup and PIN lockout
+        run: psql -v ON_ERROR_STOP=1 "$PG_URL" -f db/tests/w5_auth_pin.sql
 
       - name: RLS Test Suite - Run 1 (Execution)
         run: psql -v ON_ERROR_STOP=1 "$PG_URL" -f db/tests/rls_test.sql

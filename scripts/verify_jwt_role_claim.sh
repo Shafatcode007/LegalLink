@@ -1,11 +1,5 @@
 #!/usr/bin/env bash
-# Sprint 1 (TRD §6.2, §8.2): prove the access token carries
-# app_metadata.role after onboarding, end to end against local Supabase:
-# W5 email/password sign-up -> complete_signup -> refresh -> decode the new JWT.
-# Never prints a token.
-#   API_URL / ANON_KEY  taken from `supabase status -o env` when unset
-#   A unique email is generated per run; [auth.email] signup is enabled with
-#   confirmations disabled (W5: Email/Password + Google OAuth, phone OTP removed).
+# Local W5 signup, password login and role refresh. Never print credentials.
 set -euo pipefail
 
 if [ -z "${API_URL:-}" ] || [ -z "${ANON_KEY:-}" ]; then
@@ -14,8 +8,6 @@ if [ -z "${API_URL:-}" ] || [ -z "${ANON_KEY:-}" ]; then
 fi
 [ -n "${API_URL:-}" ] && [ -n "${ANON_KEY:-}" ] || { echo "::error::Supabase API_URL / ANON_KEY not found" >&2; exit 1; }
 
-EMAIL="${TEST_EMAIL:-ci-jwt-$(date +%s)-$RANDOM@legallink.ci}"
-PASSWORD="${TEST_PASSWORD:-Ci-Jwt-Check-2026}"
 ROLE="advocate"
 
 PY=""
@@ -31,7 +23,9 @@ post() { # path, json body, [bearer]
 }
 field() { "$PY" -c "import json,sys; print(json.load(sys.stdin)['$1'])"; }
 
-session="$(post /auth/v1/signup "{\"email\":\"$EMAIL\",\"password\":\"$PASSWORD\"}")"
+credentials="$("$PY" -c 'import json,secrets; print(json.dumps(dict(email="w5-"+secrets.token_hex(10)+"@example.com",password=secrets.token_urlsafe(24))))')"
+post /auth/v1/signup "$credentials" >/dev/null
+session="$(post '/auth/v1/token?grant_type=password' "$credentials")"
 access="$(field access_token <<<"$session")"
 refresh="$(field refresh_token <<<"$session")"
 
@@ -51,3 +45,13 @@ if claims.get("role") != "authenticated" or role != os.environ["WANT"]:
     sys.exit(f"::error::JWT claims wrong: role={claims.get('role')!r}, app_metadata.role={role!r}")
 print(f"JWT role claim OK: role=authenticated, app_metadata.role={role}")
 EOF
+
+# Confirm provider routing without following the redirect or submitting credentials.
+curl -fsS -H "apikey: $ANON_KEY" "$API_URL/auth/v1/settings" |
+  "$PY" -c 'import json,sys
+providers=json.load(sys.stdin)["external"]
+if not providers["email"] or not providers["google"] or providers["phone"]:
+    sys.exit("Unexpected W5 auth provider settings")'
+redirect="$(curl -fsS -o /dev/null -w '%{redirect_url}' -H "apikey: $ANON_KEY" "$API_URL/auth/v1/authorize?provider=google")"
+[[ "$redirect" == https://accounts.google.com/* ]] || { echo "Google redirect failed" >&2; exit 1; }
+echo "Email/password and Google redirect OK, phone disabled"

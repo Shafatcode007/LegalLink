@@ -199,6 +199,10 @@ void main() {
 
     expect(find.byType(HomeScreen), findsOneWidget);
     expect(find.text('Akib Hassan'), findsOneWidget);
+    expect(find.text('ইমেইল'), findsOneWidget);
+    expect(find.text('akib@example.com'), findsOneWidget);
+    expect(find.text('মোবাইল'), findsNothing);
+    expect(repository.currentUser!.phone, isEmpty);
     expect(repository.currentUser, isNotNull);
     expect(repository.currentUser!.role, UserRole.client);
     expect(repository.currentUser!.language, 'bn');

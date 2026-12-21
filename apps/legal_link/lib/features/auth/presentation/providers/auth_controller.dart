@@ -115,7 +115,11 @@ class AuthController extends Notifier<AuthState> {
         language: user?.language ?? state.language,
         otpVerified: user != null,
         roleConfirmed: user != null,
-        hasAuthSession: user != null,
+        hasAuthSession:
+            user != null ||
+            (_repository is AuthSessionSignedIn &&
+                phone != null &&
+                phone.isNotEmpty),
         initializing: false,
         clearError: true,
       );
