@@ -4,7 +4,7 @@
 -- Now: stores empty string when no phone is available (email/Google users).
 
 -- Drop the old 3-param overload so the 4-param version below is the only
--- complete_signup function (CI calls it with 3 args: role, full_name, language).
+-- complete_signup function (CI passes: role, full_name, language).
 drop function if exists complete_signup(user_role, text, text);
 
 create or replace function complete_signup(
@@ -76,7 +76,9 @@ begin
   return v_profile;
 end $$;
 
-revoke execute on function complete_signup(user_role, text, text, text) from public;
+revoke execute on function complete_signup(
+    user_role, text, text, text
+) from public;
 grant execute on function complete_signup(
     user_role, text, text, text
 ) to authenticated;

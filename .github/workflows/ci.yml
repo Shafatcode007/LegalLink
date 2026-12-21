@@ -98,6 +98,8 @@ jobs:
         run: |
           for run in 1 2; do
             psql -v ON_ERROR_STOP=1 "$PG_URL" -f db/tests/w4_w6_denial_matrix.sql
+            psql -v ON_ERROR_STOP=1 "$PG_URL" -f db/tests/w5_hitl_summary_test.sql
+            psql -v ON_ERROR_STOP=1 "$PG_URL" -f db/tests/w6_release.sql
           done
 
       - name: W5 demo seed check (x2)
@@ -108,6 +110,9 @@ jobs:
 
       - name: SOS rate limit and expiration
         run: psql -v ON_ERROR_STOP=1 "$PG_URL" -f db/tests/sos_lifecycle_test.sql
+
+      - name: Consent revocation during offline replay
+        run: python3 db/tests/consent_race.py
 
       - name: Concurrent SOS acceptance
         run: python3 db/tests/accept_sos_race.py

@@ -76,5 +76,9 @@ begin
   return v_profile;
 end $$;
 
-revoke execute on function complete_signup(user_role, text, text, text) from public;
-grant execute on function complete_signup(user_role, text, text, text) to authenticated;
+revoke execute on function complete_signup(
+    user_role, text, text, text
+) from public;
+grant execute on function complete_signup(
+    user_role, text, text, text
+) to authenticated;
