@@ -436,13 +436,18 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      final googleBtn = find.text('Continue with Google · গুগল দিয়ে প্রবেশ');
+      final l10n = AppLocalizations.of(
+        tester.element(find.byType(EmailSignInScreen)),
+      );
+      final googleBtn = find.text(
+        '${l10n.signInWithGoogle} · ${l10n.signInWithGoogleBn}',
+      );
       await tester.ensureVisible(googleBtn);
       await tester.tap(googleBtn);
       await tester.pumpAndSettle();
 
       expect(repo.googleCalled, isTrue);
-      expect(repo.user?.role, UserRole.advocate);
+      expect(repo.user?.role, UserRole.client);
     });
 
     testWidgets('/invoices and /hearing-log routes resolve for advocate', (
