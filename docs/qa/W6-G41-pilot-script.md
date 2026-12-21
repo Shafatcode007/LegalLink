@@ -41,6 +41,10 @@ Step 1 passes only when **both** paths work on **both** form factors. OTP must n
 
 Blocker: hosted auth still reports `phone: true` (freeze §8, triage T-6). Even if both rows pass, "OTP not used" cannot be ticked until that is resolved or triage accepts it.
 
+## Related
+
+Lane C's [`W6-G-4.1-pilot-checklist.md`](W6-G-4.1-pilot-checklist.md) (PR #62) maps each step to its automated proof and verifies the outbox contract by reading the code. This file is the record of the live run. Two corrections to that checklist go to triage (T-9): the seed has had invoice fixtures since #61, and `w5_hitl_summary_test.sql` proves lockout but never a correct-PIN publish (T-7).
+
 ## Setup and fixtures
 
 - **Database:** decide which one at triage. `db/seed.sql` runs only on a fresh local DB and is never run against staging or prod (freeze §4.1). A live pilot on hosted `pxfbrapkosgwvplztfxk` therefore has no seed accounts, and each role needs a real account. A pilot on local Supabase uses the seed accounts below, but Pages cannot reach a local database.

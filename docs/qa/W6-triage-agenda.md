@@ -3,7 +3,7 @@
 **Date:** Monday 2026-12-21
 **Facilitator:** Mehadi Hasan (Lane D)
 **Governing document:** [`docs/updates/W6-contract-freeze.md`](../updates/W6-contract-freeze.md)
-**Repo state checked:** `main` @ `ed87efe` (PR #61 merged). The freeze baseline was `044084a`; PRs #59, #60 and #61 merged after it.
+**Repo state checked:** `main` @ `5016110` (PR #62 merged). The freeze baseline was `044084a`; PRs #59, #60, #61 and #62 merged after it.
 
 **Rule:** no W6 code from any lane until all four boxes in freeze §7 are ticked. Before sign-off, Lane D only reads, runs the existing suites, and prepares docs and checklists.
 
@@ -11,7 +11,7 @@
 
 | Lane | Member | Walked through §0–§6 | §7 ticked | Notes |
 |---|---|---|---|---|
-| C — AI/Infra | Shafat | [ ] | [ ] | |
+| C — AI/Infra | Shafat | [ ] | [ ] | #62 (W6 AI release lane) was merged before sign-off. Triage should note it. |
 | A — Backend/DB | Rifat | [ ] | [ ] | |
 | B — Client/Offline UI | Albir | [ ] | [ ] | #59 and #60 (W6 UI work) were merged before sign-off. Triage should note it. |
 | D — QA/Ops | Mehadi | [ ] | [ ] | |
@@ -30,8 +30,8 @@ Each item has a row in freeze §8 with status "Proposed — Pending Mon Dec 21 T
 | T-6 | **C-10: hosted phone auth is still on.** | `/auth/v1/settings` on `pxfbrapkosgwvplztfxk` returns `phone: true`, `sms_provider: twilio` (checked 2026-12-21). This contradicts §0.2. | The owner turns it off in the dashboard. Until then S6-7 "OTP not used" cannot be ticked. |
 | T-7 | **C-7: `w5_hitl_summary_test.sql` as a W6 gate.** | The fixture PIN `'correctpin'` fails `^[0-9]{4}$`. The file reuses seed IDs `…201` and `…301`. It has no CI step. | Lane D fixes it after sign-off and adds it ×2 to CI. Rifat, as author, agrees. |
 | T-8 | **§4.4 suite reference.** | `rls_test.sql` now runs D-1…D-28. | Reference update only. |
-| T-9 | **Baseline drift after the freeze.** | #60 registered the bundled `NotoSansBengali` font family (`apps/legal_link/pubspec.yaml:79`), which may close R14. It also added `shared/widgets/conflict_sheet.dart`. Flutter `test` was green on `aedc9d9`, so the 3 failing auth-UI tests in §0.1 look fixed on `main`. | Lanes B and C confirm. Update R14 and §0.1 at triage. |
-| T-10 | **Golden validator path (G-4.2, "golden set green on main").** | `ai/eval/validate_golden_v2.mjs` does not exist on `main`. The W5 live results are in `ai/golden/results/w5_gemini.json`, and the runner is `ai/golden/run_golden_v2.mjs`. Lane D may not edit `ai/eval/**`. | Pick an owner and a path: `ai/qa/` (Lane D) or `ai/eval/` (its owner). |
+| T-9 | **Baseline drift after the freeze.** | #60 registered the bundled `NotoSansBengali` font family (`apps/legal_link/pubspec.yaml:79`), which may close R14. It also added `shared/widgets/conflict_sheet.dart`. Flutter `test` was green on `aedc9d9`, so the 3 failing auth-UI tests in §0.1 look fixed on `main`. #62 added the S6-3 kill-switch drill evidence (`docs/evidence/W6-S6-3-kill-switch-drill.md`, local `wrangler dev`), S6-4 metrics and quota alerts, the golden freeze manifest, and its own `docs/qa/W6-G-4.1-pilot-checklist.md` and draft `docs/updates/W6-tue.md`. That checklist still says the seed has 0 invoices (stale since #61), and it credits steps 14/17 to `w5_hitl_summary_test.sql` (see T-7). | Lanes B and C confirm. Update R14, §0.1, §1.2 S6-3/S6-4 and §0.4 at triage. Agree one G-4.1 record: Lane D's `W6-G41-pilot-script.md` for the live run, linking Lane C's checklist for the automated proofs. |
+| T-10 | **Golden evidence path (G-4.2, "golden set green on main").** | `ai/eval/validate_golden_v2.mjs` does not exist on `main`. #62 added `ai/golden/verify_freeze_manifest.mjs` (SHA-256 manifest `docs/golden_set/FREEZE_MANIFEST.md`) and `ai/golden/audit_guardrails.mjs`. `docs/evidence/W6-G-4.2-gemini-vs-template.md` is cited by #62's checklist but **is not on `main`**. | Agree which command counts as the "golden set green" evidence, either the #62 manifest and audit scripts or a new validator, and who commits the G-4.2 artifact. |
 
 ### Earlier Lane D conformance items (W5 C-1…C-10) already covered by the freeze
 

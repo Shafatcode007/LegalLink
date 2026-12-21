@@ -29,7 +29,10 @@ Shafat records the S6-2 video. Lane D checks it against every row below. The leg
 | Side-by-side artifact | committed at `docs/evidence/W6-G-4.2-gemini-vs-template.md` with a video link | | [ ] |
 | Golden set green on `main` | `node ai/eval/validate_golden_v2.mjs` rerun on the committed golden results | | [ ] |
 
-Note for the golden-set row: `ai/eval/validate_golden_v2.mjs` **does not exist on `main`**. The W5 live results are `ai/golden/results/w5_gemini.json` (30/30, PR #57). Lane D may not edit `ai/eval/**`. Triage should decide where the validator lives, either `ai/qa/` (Lane D) or `ai/eval/` (by its owner), before this row can be run.
+Notes, as of `main` @ `5016110`:
+- `ai/eval/validate_golden_v2.mjs` **does not exist**. #62 added `ai/golden/verify_freeze_manifest.mjs` (golden v1 and v2 SHA-256 manifest) and `ai/golden/audit_guardrails.mjs`. Triage T-10 decides which counts as "golden set green on main". Lane D then reruns it and pastes the output here.
+- The kill-switch row has supporting evidence in `docs/evidence/W6-S6-3-kill-switch-drill.md` (Lane C, local `wrangler dev` with blank keys, all assertions passed). The video still has to show it.
+- `docs/evidence/W6-G-4.2-gemini-vs-template.md` is cited by #62 but **is not on `main`** yet.
 
 ## 3. Cut line (freeze §5)
 
