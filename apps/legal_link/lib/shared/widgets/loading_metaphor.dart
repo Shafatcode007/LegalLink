@@ -30,7 +30,7 @@ class _GavelBreathingRingLoaderState extends State<GavelBreathingRingLoader>
     _controller = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 1600),
-    )..repeat(reverse: true);
+    );
 
     _pulseAnimation = CurvedAnimation(
       parent: _controller,
@@ -41,6 +41,16 @@ class _GavelBreathingRingLoaderState extends State<GavelBreathingRingLoader>
       begin: 0.95,
       end: 1.15,
     ).animate(CurvedAnimation(parent: _controller, curve: Curves.easeInOut));
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _controller.value = 0.5;
+    } else if (!_controller.isAnimating) {
+      _controller.repeat(reverse: true);
+    }
   }
 
   @override
@@ -57,59 +67,7 @@ class _GavelBreathingRingLoaderState extends State<GavelBreathingRingLoader>
       children: [
         AnimatedBuilder(
           animation: _controller,
-          builder: (context, child) {
-            return SizedBox(
-              width: widget.size * 1.5,
-              height: widget.size * 1.5,
-              child: Stack(
-                alignment: Alignment.center,
-                children: [
-                  // Outer breathing brass wash aura
-                  Transform.scale(
-                    scale: _scaleAnimation.value,
-                    child: Container(
-                      width: widget.size * 1.35,
-                      height: widget.size * 1.35,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: AppColors.brassWash.withValues(
-                          alpha: 0.4 + (_pulseAnimation.value * 0.4),
-                        ),
-                      ),
-                    ),
-                  ),
-                  // Middle brass ring
-                  Container(
-                    width: widget.size * 1.1,
-                    height: widget.size * 1.1,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      border: Border.all(
-                        color: AppColors.brass.withValues(
-                          alpha: 0.6 + (_pulseAnimation.value * 0.4),
-                        ),
-                        width: 2.5,
-                      ),
-                    ),
-                  ),
-                  // Inner gavel icon
-                  Container(
-                    width: widget.size * 0.8,
-                    height: widget.size * 0.8,
-                    decoration: const BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: AppColors.parchmentElevated,
-                    ),
-                    child: const Icon(
-                      Icons.gavel_rounded,
-                      color: AppColors.brass,
-                      size: 28,
-                    ),
-                  ),
-                ],
-              ),
-            );
-          },
+          builder: (context, child) => _buildRingStack(),
         ),
         if (widget.message != null) ...[
           const SizedBox(height: 16),
@@ -124,6 +82,55 @@ class _GavelBreathingRingLoaderState extends State<GavelBreathingRingLoader>
       ],
     );
   }
+
+  Widget _buildRingStack() => SizedBox(
+    width: widget.size * 1.5,
+    height: widget.size * 1.5,
+    child: Stack(
+      alignment: Alignment.center,
+      children: [
+        Transform.scale(
+          scale: _scaleAnimation.value,
+          child: Container(
+            width: widget.size * 1.35,
+            height: widget.size * 1.35,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: AppColors.brassWash.withValues(
+                alpha: 0.4 + (_pulseAnimation.value * 0.4),
+              ),
+            ),
+          ),
+        ),
+        Container(
+          width: widget.size * 1.1,
+          height: widget.size * 1.1,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            border: Border.all(
+              color: AppColors.brass.withValues(
+                alpha: 0.6 + (_pulseAnimation.value * 0.4),
+              ),
+              width: 2.5,
+            ),
+          ),
+        ),
+        Container(
+          width: widget.size * 0.8,
+          height: widget.size * 0.8,
+          decoration: const BoxDecoration(
+            shape: BoxShape.circle,
+            color: AppColors.parchmentElevated,
+          ),
+          child: const Icon(
+            Icons.gavel_rounded,
+            color: AppColors.brass,
+            size: 28,
+          ),
+        ),
+      ],
+    ),
+  );
 }
 
 /// Shimmer skeleton loader for text lines and card placeholders
@@ -153,7 +160,17 @@ class _LegalSkeletonLoaderState extends State<LegalSkeletonLoader>
     _controller = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 1200),
-    )..repeat(reverse: true);
+    );
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _controller.value = 0.5;
+    } else if (!_controller.isAnimating) {
+      _controller.repeat(reverse: true);
+    }
   }
 
   @override
@@ -218,7 +235,17 @@ class _BrassArcLoaderState extends State<BrassArcLoader>
     _controller = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 900),
-    )..repeat();
+    );
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _controller.value = 0.5;
+    } else if (!_controller.isAnimating) {
+      _controller.repeat();
+    }
   }
 
   @override

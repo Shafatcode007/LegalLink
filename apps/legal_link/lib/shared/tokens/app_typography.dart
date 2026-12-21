@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 import 'app_colors.dart';
 
@@ -14,7 +13,9 @@ abstract final class AppTypography {
     Color color = AppColors.oxford,
     double? height,
   }) {
-    return GoogleFonts.playfairDisplay(
+    return TextStyle(
+      fontFamily: 'serif',
+      fontFamilyFallback: const ['NotoSansBengali'],
       fontSize: fontSize,
       fontWeight: fontWeight,
       color: color,
@@ -28,7 +29,8 @@ abstract final class AppTypography {
     Color color = AppColors.oxford,
     double? height = 1.5,
   }) {
-    return GoogleFonts.inter(
+    return TextStyle(
+      fontFamilyFallback: const ['NotoSansBengali'],
       fontSize: fontSize,
       fontWeight: fontWeight,
       color: color,
@@ -47,11 +49,12 @@ abstract final class AppTypography {
       fontSize >= 16,
       'Bangla text must be at least 16sp to prevent glyph collapse.',
     );
-    return GoogleFonts.notoSansBengali(
-      fontSize: fontSize,
+    return TextStyle(
+      fontFamily: 'NotoSansBengali',
+      fontSize: fontSize < 16 ? 16 : fontSize,
       fontWeight: fontWeight,
       color: color,
-      height: height,
+      height: 1.6,
     );
   }
 
@@ -60,7 +63,8 @@ abstract final class AppTypography {
     FontWeight fontWeight = FontWeight.w600,
     Color color = AppColors.parchment,
   }) {
-    return GoogleFonts.inter(
+    return TextStyle(
+      fontFamilyFallback: const ['NotoSansBengali'],
       fontSize: fontSize,
       fontWeight: fontWeight,
       color: color,
@@ -73,7 +77,8 @@ abstract final class AppTypography {
     FontWeight fontWeight = FontWeight.w600,
     Color color = AppColors.white,
   }) {
-    return GoogleFonts.notoSansBengali(
+    return TextStyle(
+      fontFamily: 'NotoSansBengali',
       fontSize: fontSize,
       fontWeight: fontWeight,
       color: color,
@@ -88,7 +93,8 @@ abstract final class AppTypography {
     Color color = AppColors.oxfordMuted,
     double height = 1.45,
   }) {
-    return GoogleFonts.inter(
+    return TextStyle(
+      fontFamilyFallback: const ['NotoSansBengali'],
       fontSize: fontSize,
       fontWeight: fontWeight,
       color: color,
@@ -104,7 +110,8 @@ abstract final class AppTypography {
     Color color = AppColors.oxford,
     double height = 1.2,
   }) {
-    return GoogleFonts.inter(
+    return TextStyle(
+      fontFamilyFallback: const ['NotoSansBengali'],
       fontSize: fontSize,
       fontWeight: fontWeight,
       color: color,

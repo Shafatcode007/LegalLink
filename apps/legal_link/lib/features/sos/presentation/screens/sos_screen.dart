@@ -421,20 +421,29 @@ class _CaptureState extends ConsumerState<SosCaptureSheet> {
 
   Widget _errorMessage(AppLocalizations l10n) => Semantics(
     liveRegion: true,
-    child: Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const Icon(Icons.error_outline, color: AppColors.oxford),
-        const SizedBox(width: 8),
-        Expanded(
-          child: Text(
-            _error == ClientSosFailure.rateLimited
-                ? l10n.sosRateLimited
-                : _live
-                ? l10n.sosLiveError
-                : l10n.sosSendError,
-          ),
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Icon(Icons.error_outline, color: AppColors.oxford),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                _error == ClientSosFailure.rateLimited
+                    ? l10n.sosRateLimited
+                    : _live
+                    ? l10n.sosLiveError
+                    : l10n.sosSendError,
+              ),
+            ),
+          ],
         ),
+        if (_error == ClientSosFailure.unavailable) ...[
+          const SizedBox(height: 12),
+          const SosPhoneAction(),
+        ],
       ],
     ),
   );

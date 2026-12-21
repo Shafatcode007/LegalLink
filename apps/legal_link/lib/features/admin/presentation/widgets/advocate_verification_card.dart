@@ -250,7 +250,7 @@ class AdvocateVerificationCard extends StatelessWidget {
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
         if (item.status.isApproved)
-          const VerifiedBadge(compact: true)
+          const Flexible(child: VerifiedBadge(compact: true))
         else
           Flexible(
             child: Text(
