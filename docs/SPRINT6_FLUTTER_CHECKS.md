@@ -30,10 +30,12 @@ The automated tests use local fixtures. Live two-device tests, backend authoriza
 Configure an ignored `android/key.properties` with `storeFile` relative to the Android project, `keyAlias`, `storePassword` and `keyPassword`. Keep the pilot keystore and its backup private. Without that configuration the release variant is unsigned.
 
 ```sh
-flutter build apk --release
+flutter build apk --release --dart-define=USE_SUPABASE_AUTH=true
 apksigner verify --print-certs build/app/outputs/flutter-apk/app-release.apk
 adb install -r build/app/outputs/flutter-apk/app-release.apk
 adb shell am start -W -n com.legallink.legal_link/.MainActivity
 ```
 
-For Windows installations with a separate JDK 21 and a pub cache on another drive, the Gradle equivalent from `android` is `gradlew.bat :app:assembleRelease -Pkotlin.incremental=false -Pkotlin.compiler.execution.strategy=in-process --max-workers=2`. Confirm the configured environment and signing certificate before distribution.
+Release builds must run in live-auth mode (W6 freeze §3.1): omitting `--dart-define=USE_SUPABASE_AUTH=true` ships a demo-mode app with no backend wiring — the same applies to the Gradle equivalent below. Confirm the configured environment and signing certificate before distribution.
+
+For Windows installations with a separate JDK 21 and a pub cache on another drive, the Gradle equivalent from `android` is `gradlew.bat :app:assembleRelease -Pkotlin.incremental=false -Pkotlin.compiler.execution.strategy=in-process --max-workers=2` (the same live-auth define must be forwarded to the Gradle invocation as well).

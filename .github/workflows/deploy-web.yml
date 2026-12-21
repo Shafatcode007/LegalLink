@@ -44,7 +44,9 @@ jobs:
         working-directory: apps/legal_link
         run: |
           flutter pub get
-          flutter build web --release
+          # W6 freeze §3.1: release builds must run in live-auth mode; without
+          # this define the app ships in demo mode with no backend wiring.
+          flutter build web --release --dart-define=USE_SUPABASE_AUTH=true
 
       # Fail with a clear message on a mis-pasted secret instead of Cloudflare's
       # opaque 6111/9109 errors. Never prints the token itself.

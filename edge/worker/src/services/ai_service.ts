@@ -90,7 +90,18 @@ export class AiService {
     if (!provider) return this.triageFallback(input.case_type, 'no_provider', 'none');
 
     const { answers, restore } = redactAnswers(input.answers, input.names ?? []);
-    const user = JSON.stringify({ case_type: input.case_type, answers });
+    // TRD §7.2: the model receives the approved template set alongside the
+    // intake answers so it can customize within membership; the Worker's
+    // template-membership filter stays the enforcement backstop.
+    const user = JSON.stringify({
+      case_type: input.case_type,
+      answers,
+      checklist_template: TEMPLATES[input.case_type].map((t) => ({
+        item_name_bn: t.item_name_bn,
+        importance: t.importance,
+        reason_bn: t.reason_bn,
+      })),
+    });
     const stricterPrompt = `${TRIAGE_SYSTEM_PROMPT}
 - Return STRICT JSON only — no prose, no markdown fences.
 - "urgency" must be exactly one of: "high", "medium", "low" (lowercase English words).
