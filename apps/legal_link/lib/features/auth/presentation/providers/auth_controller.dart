@@ -158,6 +158,7 @@ class AuthController extends Notifier<AuthState> {
       state = state.copyWith(
         phone: email.trim(),
         otpVerified: true,
+        hasAuthSession: true,
         roleConfirmed: false,
         loading: false,
         clearRole: true,
@@ -208,6 +209,7 @@ class AuthController extends Notifier<AuthState> {
         ? state.copyWith(
             phone: verified,
             otpVerified: true,
+            hasAuthSession: true,
             roleConfirmed: false,
             loading: false,
             clearRole: true,
@@ -282,7 +284,9 @@ class AuthController extends Notifier<AuthState> {
     state = state.copyWith(loading: true, clearError: true);
 
     try {
-      await _createAuthSession(email, password);
+      if (!state.hasAuthSession) {
+        await _createAuthSession(email, password);
+      }
       await _createProfileRpc(role, fullName, language, phone);
 
       final user = await _repository.getCurrentUser();
@@ -343,7 +347,12 @@ class AuthController extends Notifier<AuthState> {
       if (user != null) {
         _signedIn(user);
       } else {
-        state = state.copyWith(loading: false, hasAuthSession: true);
+        state = state.copyWith(
+          phone: email.trim(),
+          otpVerified: true,
+          loading: false,
+          hasAuthSession: true,
+        );
       }
       return true;
     } catch (error) {
@@ -361,7 +370,12 @@ class AuthController extends Notifier<AuthState> {
       if (user != null) {
         _signedIn(user);
       } else {
-        state = state.copyWith(loading: false, hasAuthSession: true);
+        state = state.copyWith(
+          phone: email.trim(),
+          otpVerified: true,
+          loading: false,
+          hasAuthSession: true,
+        );
       }
       return true;
     } catch (error) {

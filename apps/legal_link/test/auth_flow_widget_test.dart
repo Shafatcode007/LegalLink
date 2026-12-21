@@ -12,6 +12,7 @@ import 'package:legal_link/features/auth/presentation/screens/email_sign_in_scre
 import 'package:legal_link/features/auth/presentation/screens/role_selection_screen.dart';
 import 'package:legal_link/features/home/presentation/screens/home_screen.dart';
 import 'package:legal_link/features/onboarding/presentation/screens/minimal_profile_screen.dart';
+import 'package:legal_link/l10n/app_localizations.dart';
 import 'package:legal_link/shared/shared.dart';
 
 class WidgetFakeAuthRepository
@@ -226,7 +227,12 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    final googleBtn = find.text('Continue with Google · গুগল দিয়ে প্রবেশ');
+    final l10n = AppLocalizations.of(
+      tester.element(find.byType(EmailSignInScreen)),
+    );
+    final googleBtn = find.text(
+      '${l10n.signInWithGoogle} · ${l10n.signInWithGoogleBn}',
+    );
     await tapVisible(tester, googleBtn);
 
     expect(find.byType(RoleSelectionScreen), findsOneWidget);
