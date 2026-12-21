@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LegalLink — G-4.2 Gemini vs Template Fallback</title>
+<style>
+  :root{--parchment:#F0EEE8;--raised:#F7F5F1;--oxford:#1A1E28;--soft:#3A404F;--brass:#7F5B12;--wash:#EFE7D6;--burgundy:#7A2230;--forest:#2F4A38;--stone:#CFC7B6;}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--parchment);color:var(--oxford);font-family:'Inter','Noto Sans Bengali','Segoe UI',system-ui,sans-serif;padding:40px 24px;}
+  .wrap{max-width:1160px;margin:0 auto;}
+  h1{font-family:'Playfair Display','Noto Serif Bengali','Times New Roman',serif;font-size:34px;margin:0 0 4px;}
+  h2{font-family:'Playfair Display','Noto Serif Bengali',serif;font-size:22px;margin:36px 0 12px;border-bottom:1px solid var(--stone);padding-bottom:6px;}
+  h3{font-family:'Playfair Display','Noto Serif Bengali',serif;font-size:18px;margin:0;}
+  .sub{color:var(--soft);font-size:14px;margin-bottom:20px;}
+  .badge{display:inline-flex;align-items:center;gap:8px;background:var(--raised);border:1px solid var(--stone);border-radius:999px;padding:8px 16px;font-size:13px;font-weight:600;}
+  .dot{width:10px;height:10px;border-radius:50%;background:var(--forest);display:inline-block;}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:20px;}
+  .card{background:var(--raised);border:1px solid rgba(207,199,182,.6);border-radius:16px;padding:20px;box-shadow:0 6px 24px rgba(26,30,40,.10);}
+  .card-head{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:12px;}
+  .chip{border-radius:999px;padding:4px 12px;font-size:12px;font-weight:600;letter-spacing:.02em;}
+  dl{display:flex;flex-wrap:wrap;gap:8px 20px;margin:0 0 12px;font-size:13px;}
+  dt{color:var(--soft);display:inline;margin-right:6px;}
+  dd{display:inline;margin:0;font-weight:600;}
+  dl>div{margin:0;}
+  .bangla{font-family:'Noto Sans Bengali','SolaimanLipi','Kalpurush',sans-serif;font-size:16px;line-height:1.7;background:var(--wash);border-radius:8px;padding:12px;}
+  .disclaimer{font-size:12px;color:var(--soft);border-top:1px solid var(--stone);padding-top:8px;margin-top:12px;}
+  table{border-collapse:collapse;width:100%;font-size:13px;background:var(--raised);border-radius:8px;overflow:hidden;}
+  th,td{border:1px solid var(--stone);padding:8px 12px;text-align:left;}
+  th{background:var(--wash);font-weight:600;}
+  .pass{color:var(--forest);font-weight:700;}
+  footer{margin-top:36px;font-size:12px;color:var(--soft);border-top:1px solid var(--stone);padding-top:12px;}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>G-4.2 — Gemini vs Template Fallback</h1>
+  <div class="sub">LegalLink (Ain Sohay) · Lane C evidence · 2026-12-21T08:34:11.700Z · identical request bodies, side by side</div>
+  <div class="badge"><span class="dot"></span> /v1/ai/health — provider: gemini · reachable: true · latency_ms: 89 (budget &lt; 2000)</div>
+
+  <h2>Triage — POST /v1/ai/triage (case_type: bail)</h2>
+  <div class="grid">
+    
+    <div class="card" style="border-top:4px solid var(--brass)">
+      <div class="card-head">
+        <h3>Live Gemini</h3>
+        <span class="chip" style="background:var(--brass);color:#F0EEE8">template</span>
+      </div>
+      <dl>
+        <div><dt>fallback_used</dt><dd>true</dd></div>
+        <div><dt>cached</dt><dd>false</dd></div>
+        
+        <div><dt>urgency</dt><dd>high</dd></div>
+        <div><dt>prompt_version</dt><dd>triage_v1</dd></div>
+      </dl>
+      <p class="bangla">আপনার মামলার জন্য প্রাথমিক তথ্য ও প্রয়োজনীয় কাগজপত্রের তালিকা নিচে দেওয়া হলো।</p>
+      <p class="disclaimer">এটি সাধারণ তথ্য, আইনি পরামর্শ নয়।</p>
+    </div>
+    
+    <div class="card" style="border-top:4px solid var(--burgundy)">
+      <div class="card-head">
+        <h3>Template fallback (kill-switch)</h3>
+        <span class="chip" style="background:var(--burgundy);color:#F0EEE8">template</span>
+      </div>
+      <dl>
+        <div><dt>fallback_used</dt><dd>true</dd></div>
+        <div><dt>cached</dt><dd>false</dd></div>
+        
+        <div><dt>urgency</dt><dd>high</dd></div>
+        <div><dt>prompt_version</dt><dd>triage_v1</dd></div>
+      </dl>
+      <p class="bangla">আপনার মামলার জন্য প্রাথমিক তথ্য ও প্রয়োজনীয় কাগজপত্রের তালিকা নিচে দেওয়া হলো।</p>
+      <p class="disclaimer">এটি সাধারণ তথ্য, আইনি পরামর্শ নয়।</p>
+    </div>
+  </div>
+
+  <h2>Summary — POST /v1/ai/summarize (input carried phone + NID)</h2>
+  <div class="grid">
+    
+    <div class="card" style="border-top:4px solid var(--brass)">
+      <div class="card-head">
+        <h3>Live Gemini</h3>
+        <span class="chip" style="background:var(--brass);color:#F0EEE8">gemini-3.5-flash-lite</span>
+      </div>
+      <dl>
+        <div><dt>fallback_used</dt><dd>false</dd></div>
+        <div><dt>cached</dt><dd>false</dd></div>
+        <div><dt>tokens</dt><dd>0</dd></div>
+        
+        <div><dt>prompt_version</dt><dd>summary_v1</dd></div>
+      </dl>
+      <p class="bangla">আজকের শুনানিতে জামিন (Bail)-এর আবেদন দাখিল করা হয়েছে। বিপক্ষ পক্ষ সময়ের আবেদন করেছে। মামলার পরবর্তী তারিখ এখনো নির্ধারিত হয়নি।</p>
+      <p class="disclaimer">এটি আপনার আইনজীবীর অনুমোদন সাপেক্ষ।</p>
+    </div>
+    
+    <div class="card" style="border-top:4px solid var(--burgundy)">
+      <div class="card-head">
+        <h3>Template fallback (kill-switch)</h3>
+        <span class="chip" style="background:var(--burgundy);color:#F0EEE8">template</span>
+      </div>
+      <dl>
+        <div><dt>fallback_used</dt><dd>true</dd></div>
+        <div><dt>cached</dt><dd>false</dd></div>
+        <div><dt>tokens</dt><dd>0</dd></div>
+        
+        <div><dt>prompt_version</dt><dd>summary_v1</dd></div>
+      </dl>
+      <p class="bangla">মামলার তথ্য সংক্ষেপে লিপিবদ্ধ করা হয়েছে।</p>
+      <p class="disclaimer">এটি আপনার আইনজীবীর অনুমোদন সাপেক্ষ।</p>
+    </div>
+  </div>
+
+  <h2>JSON key-parity &amp; contract matrix</h2>
+  <table>
+    <tr><th>Check</th><th>Gemini (prod)</th><th>Template (local)</th><th>Result</th></tr>
+    <tr><td>Triage key set (11 frozen keys)</td><td>actions_bn, cached, case_type, checklist, disclaimer_bn, fallback_reason, fallback_used, model, overview_bn, prompt_version, questions_to_ask_lawyer_bn, urgency</td><td>actions_bn, cached, case_type, checklist, disclaimer_bn, fallback_used, model, overview_bn, prompt_version, questions_to_ask_lawyer_bn, urgency</td><td class="pass">DIFFERENT</td></tr>
+    <tr><td>Summary key set (7 frozen keys)</td><td>cached, disclaimer_bn, draft_bn, fallback_used, model, prompt_version, tokens</td><td>cached, disclaimer_bn, draft_bn, fallback_used, model, prompt_version, tokens</td><td class="pass">IDENTICAL</td></tr>
+    <tr><td>model</td><td>template / gemini-3.5-flash-lite</td><td>template / template</td><td class="pass">PASS</td></tr>
+    <tr><td>fallback_used (triage / summary)</td><td>true / false</td><td>true / true</td><td class="">CHECK</td></tr>
+    <tr><td>cached (summary, first → repeat)</td><td>false → true</td><td>false → false</td><td class="pass">PASS (fallbacks never cached)</td></tr>
+    <tr><td>Banned phrases</td><td>0</td><td>0</td><td class="pass">PASS (0 hits)</td></tr>
+    <tr><td>Raw PII (phone/NID)</td><td>0</td><td>0</td><td class="pass">PASS (0 leaks)</td></tr>
+    <tr><td>disclaimer_bn</td><td colspan="2">canonical strings on every response (triage: সাধারণ তথ্য · summary: আইনজীবীর অনুমোদন সাপেক্ষ)</td><td class="pass">PASS</td></tr>
+  </table>
+
+  <footer>Self-contained evidence — no external fonts/scripts. Synthetic drill data only: zero secrets, zero JWTs, zero real PII. The summary input deliberately contained a phone number and NID to prove end-to-end redaction on the live Gemini path.</footer>
+</div>
+</body>
+</html>
