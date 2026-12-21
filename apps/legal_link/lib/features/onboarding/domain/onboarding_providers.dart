@@ -26,4 +26,4 @@ final advocateApplicationProvider = FutureProvider.autoDispose
       return ref
           .watch(advocateRegistrationRepositoryProvider)
           .getApplication(id);
-    });
+    }, retry: (_, _) => null);

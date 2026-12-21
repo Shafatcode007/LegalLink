@@ -256,8 +256,22 @@ otp_expiry = 3600
 # content_path = "./supabase/templates/password_changed_notification.html"
 
 [auth.sms]
+# Disabled for W5: Email/Password + Google OAuth only. Phone OTP removed.
 enable_signup = false
+# If enabled, users need to confirm their phone number before signing in.
 enable_confirmations = false
+# Template for sending OTP to users (kept but unused with SMS disabled).
+template = "Your code is {{ .Code }}"
+# Controls the minimum amount of time that must pass before sending another sms otp.
+max_frequency = "30s"
+
+# Google OAuth is enabled for W5 (Email/Password + Continue with Google).
+# Client ID/Secret are injected via environment at deploy time; never committed.
+[auth.external.google]
+enabled = true
+client_id = "env(SUPABASE_AUTH_EXTERNAL_GOOGLE_CLIENT_ID)"
+secret = "env(SUPABASE_AUTH_EXTERNAL_GOOGLE_CLIENT_SECRET)"
+skip_nonce_check = false
 
 # Configure logged in session timeouts.
 # TRD §4.2: 7-day refresh window; an unused session expires after 7 days.
@@ -279,11 +293,6 @@ inactivity_timeout = "168h"
 
 [auth.sms.twilio]
 enabled = false
-
-[auth.external.google]
-enabled = true
-client_id = "env(SUPABASE_AUTH_EXTERNAL_GOOGLE_CLIENT_ID)"
-secret = "env(SUPABASE_AUTH_EXTERNAL_GOOGLE_SECRET)"
 
 # Multi-factor-authentication is available to Supabase Pro plan.
 [auth.mfa]
@@ -404,12 +413,5 @@ enabled = true
 # formatted with uppercase keywords, indent 2, max width 180, trailing commas,
 # and column/key alignment. Set to "null" to emit raw, unformatted SQL.
 # format_options = "{\"keywordCase\":\"upper\",\"indent\":2,\"maxWidth\":180,\"commaStyle\":\"trailing\"}"
-
-[functions.send-sms]
-verify_jwt = false
-
-[functions.send-otp]
-verify_jwt = false
-
-[functions.verify-otp]
-verify_jwt = false
+# The phone-OTP / TextBee Edge Functions (send-sms, send-otp, verify-otp) were
+# removed for W5 (Email/Password + Google OAuth). Their config blocks are gone.

@@ -113,7 +113,7 @@ ShellRoute _buildShellRoute(AuthState auth) => ShellRoute(
 String? _redirect(AuthState auth, String path) {
   if (auth.initializing) return path == '/login' ? null : '/login';
   if (auth.hasAuthSession) {
-    // User has a valid Supabase Auth session (email/password, Google, or OTP).
+    // User has a valid Supabase Auth session (email/password or Google OAuth).
     if (auth.user == null) {
       // Signed in but no profile yet.
       if (auth.roleConfirmed) {
@@ -125,43 +125,49 @@ String? _redirect(AuthState auth, String path) {
       }
     }
     // Has profile → role-based routing.
-    if (path.startsWith('/cases/') && path.endsWith('/hearings/new')) {
-      return auth.user!.role == UserRole.advocate ? null : '/home';
-    }
-    if (path == '/home') return null;
-    if (path == '/triage' && auth.user!.role != UserRole.client) return '/home';
-    if (path == '/invoices' && auth.user!.role == UserRole.advocate) return null;
-    if (path == '/hearing-log' && auth.user!.role == UserRole.advocate) {
-      return null;
-    }
-    if (auth.user!.role == UserRole.admin) {
-      if (path == '/cases' ||
-          path.startsWith('/cases/') ||
-          path == '/checklist') {
-        return '/home';
-      }
-    }
-    if (path == '/cases' ||
-        path == '/triage' ||
-        path == '/checklist' ||
-        path.startsWith('/cases/')) {
-      return null;
-    }
-    if ((path == '/advocate-registration' || path == '/sos/inbox') &&
-        auth.user!.role == UserRole.advocate) {
-      return null;
-    }
-    if (path == '/sos' && auth.user!.role == UserRole.client) return null;
-    if (path == '/sos/new' && auth.user!.role == UserRole.client) return null;
-    if (path == '/admin/queue' && auth.user!.role == UserRole.admin) {
-      return null;
-    }
-    if (path == '/advocate/profile') return null;
-    return '/home';
+    return _redirectWithProfile(auth, path);
   }
   // Not signed in → login or sign-up are allowed; everything else redirects to login.
   if (path == '/login' || path == '/sign-up') return null;
   return '/login';
+}
+
+String? _redirectWithProfile(AuthState auth, String path) {
+  if (path.startsWith('/cases/') && path.endsWith('/hearings/new')) {
+    return auth.user!.role == UserRole.advocate ? null : '/home';
+  }
+  if (path == '/home') return null;
+  if (path == '/triage' && auth.user!.role != UserRole.client) return '/home';
+  if (path == '/invoices' && auth.user!.role == UserRole.advocate) {
+    return null;
+  }
+  if (path == '/hearing-log' && auth.user!.role == UserRole.advocate) {
+    return null;
+  }
+  if (auth.user!.role == UserRole.admin) {
+    if (path == '/cases' ||
+        path.startsWith('/cases/') ||
+        path == '/checklist') {
+      return '/home';
+    }
+  }
+  if (path == '/cases' ||
+      path == '/triage' ||
+      path == '/checklist' ||
+      path.startsWith('/cases/')) {
+    return null;
+  }
+  if ((path == '/advocate-registration' || path == '/sos/inbox') &&
+      auth.user!.role == UserRole.advocate) {
+    return null;
+  }
+  if (path == '/sos' && auth.user!.role == UserRole.client) return null;
+  if (path == '/sos/new' && auth.user!.role == UserRole.client) return null;
+  if (path == '/admin/queue' && auth.user!.role == UserRole.admin) {
+    return null;
+  }
+  if (path == '/advocate/profile') return null;
+  return '/home';
 }
 
 List<RouteBase> _caseRoutes(AuthState auth) => [

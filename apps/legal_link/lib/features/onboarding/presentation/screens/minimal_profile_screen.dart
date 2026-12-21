@@ -23,6 +23,20 @@ class _MinimalProfileScreenState extends ConsumerState<MinimalProfileScreen> {
   String _language = 'bn';
 
   @override
+  void initState() {
+    super.initState();
+    _prefillEmail(ref.read(authControllerProvider).phone);
+  }
+
+  void _prefillEmail(String? identity) {
+    if (_emailController.text.isEmpty &&
+        identity != null &&
+        identity.contains('@')) {
+      _emailController.text = identity;
+    }
+  }
+
+  @override
   void dispose() {
     _nameController.dispose();
     _emailController.dispose();
@@ -54,6 +68,7 @@ class _MinimalProfileScreenState extends ConsumerState<MinimalProfileScreen> {
     final l10n = AppLocalizations.of(context);
     final auth = ref.watch(authControllerProvider);
     final phone = auth.phone ?? '';
+    _prefillEmail(auth.phone);
 
     return _buildScaffold(l10n, auth, phone);
   }
@@ -78,12 +93,7 @@ class _MinimalProfileScreenState extends ConsumerState<MinimalProfileScreen> {
                       _buildSubtitle(l10n),
                       const SizedBox(height: 28),
                       _buildNameField(l10n, auth),
-                      if (!auth.hasAuthSession) ...[
-                        const SizedBox(height: 24),
-                        _buildEmailField(l10n, auth),
-                        const SizedBox(height: 24),
-                        _buildPasswordField(l10n, auth),
-                      ],
+                      ..._buildCredentialFields(l10n, auth),
                       if (RegExp(r'^\+[0-9]{7,15}$').hasMatch(phone)) ...[
                         const SizedBox(height: 24),
                         _buildPhoneField(l10n, phone),
@@ -106,6 +116,16 @@ class _MinimalProfileScreenState extends ConsumerState<MinimalProfileScreen> {
           ),
         ),
       );
+
+  List<Widget> _buildCredentialFields(AppLocalizations l10n, AuthState auth) =>
+      [
+        const SizedBox(height: 24),
+        _buildEmailField(l10n, auth),
+        if (!auth.hasAuthSession) ...[
+          const SizedBox(height: 24),
+          _buildPasswordField(l10n, auth),
+        ],
+      ];
 
   Widget _buildHeader() => Center(
     child: Container(
@@ -173,6 +193,10 @@ class _MinimalProfileScreenState extends ConsumerState<MinimalProfileScreen> {
             prefixIcon: const Icon(Icons.email_outlined),
           ),
           validator: (value) {
+            if (auth.hasAuthSession &&
+                (value == null || value.trim().isEmpty)) {
+              return null;
+            }
             if (value == null || value.trim().isEmpty || !value.contains('@')) {
               return l10n.emailRequired;
             }

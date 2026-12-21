@@ -118,15 +118,9 @@ class _FakeEmailAuthRepo
       phone: 'google@test.com',
       fullName: 'Albir Test',
       language: 'bn',
-      role: UserRole.advocate,
+      role: UserRole.client,
     );
   }
-
-  @override
-  Future<void> sendOtp(String phone) async {}
-
-  @override
-  Future<void> verifyOtp({required String phone, required String otp}) async {}
 
   @override
   Future<String?> getVerifiedPhone() async => user?.phone;
@@ -136,11 +130,11 @@ class _FakeEmailAuthRepo
     required UserRole role,
     required String fullName,
     required String language,
-    required String phone,
+    String? phone,
   }) async {
     user = AppUser(
       id: 'email-user-1',
-      phone: phone,
+      phone: phone ?? '',
       fullName: fullName,
       language: language,
       role: role,
@@ -442,15 +436,18 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      final googleBtn = find.textContaining(
-        RegExp('Continue with Google|গুগল দিয়ে প্রবেশ করুন'),
+      final l10n = AppLocalizations.of(
+        tester.element(find.byType(EmailSignInScreen)),
+      );
+      final googleBtn = find.text(
+        '${l10n.signInWithGoogle} · ${l10n.signInWithGoogleBn}',
       );
       await tester.ensureVisible(googleBtn);
       await tester.tap(googleBtn);
       await tester.pumpAndSettle();
 
       expect(repo.googleCalled, isTrue);
-      expect(repo.user?.role, UserRole.advocate);
+      expect(repo.user?.role, UserRole.client);
     });
 
     testWidgets('/invoices and /hearing-log routes resolve for advocate', (

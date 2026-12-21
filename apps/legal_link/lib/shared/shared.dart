@@ -8,3 +8,4 @@ export 'widgets/ai_disclaimer_banner.dart';
 export 'widgets/checklist_status_badge.dart';
 export 'widgets/loading_metaphor.dart';
 export 'widgets/sync_badge.dart';
+export 'widgets/conflict_sheet.dart';

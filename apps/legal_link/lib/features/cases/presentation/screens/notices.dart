@@ -1,3 +1,5 @@
+import 'package:legal_link/shared/widgets/conflict_sheet.dart';
+
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -307,26 +309,14 @@ class _EditorState extends ConsumerState<NoticeEditor> {
     }
     final keep = await showModalBottomSheet<bool>(
       context: context,
-      isScrollControlled: true,
       useSafeArea: true,
-      builder: (context) => SingleChildScrollView(
-        padding: const EdgeInsets.all(24),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text('আমার লেখা\n${editor.text}'),
-            const Divider(),
-            Text('সার্ভারের লেখা\n${latest["draft_bn"]}'),
-            FilledButton(
-              onPressed: () => Navigator.pop(context, true),
-              child: const Text('আমারটি রাখুন · Keep mine'),
-            ),
-            OutlinedButton(
-              onPressed: () => Navigator.pop(context, false),
-              child: const Text('সার্ভারেরটি নিন · Use theirs'),
-            ),
-          ],
-        ),
+      isScrollControlled: true,
+      builder: (_) => ConflictSheet(
+        details: [
+          Text('আমার লেখা\n${editor.text}'),
+          const Divider(),
+          Text('সার্ভারের লেখা\n${latest["draft_bn"]}'),
+        ],
       ),
     );
     if (keep != null && mounted) {

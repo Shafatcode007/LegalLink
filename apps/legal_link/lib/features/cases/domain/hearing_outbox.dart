@@ -34,6 +34,7 @@ class HearingOutbox {
   bool _active = true;
   bool _busy = false;
   bool _blocked = false;
+  bool consentRevoked = false;
   bool paused = false;
   CaseRow? conflict;
   DateTime? retryAt;
@@ -90,6 +91,7 @@ class HearingOutbox {
       list[0] = head;
     });
     conflict = null;
+    consentRevoked = false;
     _blocked = false;
     retryAt = null;
     _notify();
@@ -170,6 +172,7 @@ class HearingOutbox {
       if (e is SyncConflict) {
         conflict = e.remote;
       }
+      consentRevoked = _isConsentRevoked(e);
       _blocked = e is! Offline && e is! TimeoutException;
       if (!_blocked && rows.isNotEmpty) {
         final count = (rows.first['attempts'] as int? ?? 0) + 1;
@@ -187,6 +190,13 @@ class HearingOutbox {
       _busy = false;
       _notify();
     }
+  }
+
+  bool _isConsentRevoked(Object error) {
+    final msg = error.toString().toLowerCase();
+    return msg.contains('consent_revoked') ||
+        msg.contains('rls_denied') ||
+        msg.contains('42501');
   }
 }
 

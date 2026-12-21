@@ -8,6 +8,15 @@ AI_PROVIDER = "gemini"
 HF_BASE_URL = "https://generativelanguage.googleapis.com/v1beta"
 HF_MODEL = "gemini-3.5-flash-lite"
 
+# KV namespaces for rate limiting and AI response caching (TRD §6.8, S5-6).
+[[kv_namespaces]]
+binding = "RATE_LIMIT"
+id = "preview_rate_limit"
+
+[[kv_namespaces]]
+binding = "SUMMARIZE_CACHE"
+id = "preview_summarize_cache"
+
 # Production: deployed by .github/workflows/deploy-worker.yml on merge to main.
 # Environments do not inherit bindings, so KV is repeated here.
 # Secrets: `wrangler secret put GOOGLE_API_KEY --env prod`; add SUPABASE_URL once
@@ -18,3 +27,11 @@ HF_BASE_URL = "https://generativelanguage.googleapis.com/v1beta"
 HF_MODEL = "gemini-3.5-flash-lite"
 SUPABASE_URL = "https://pxfbrapkosgwvplztfxk.supabase.co"
 SUPABASE_JWKS = "https://pxfbrapkosgwvplztfxk.supabase.co/auth/v1/.well-known/jwks.json"
+
+[[env.prod.kv_namespaces]]
+binding = "RATE_LIMIT"
+id = "0b6cf81e09e54fb4811edc4e3c3e10b9"
+
+[[env.prod.kv_namespaces]]
+binding = "SUMMARIZE_CACHE"
+id = "5c606351f70e4a6d8b76e0cd370de585"

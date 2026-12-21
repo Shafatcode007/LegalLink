@@ -1,3 +1,6 @@
+import 'package:legal_link/shared/widgets/loading_metaphor.dart';
+import 'package:legal_link/shared/widgets/conflict_sheet.dart';
+
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
@@ -67,7 +70,7 @@ class _BillsState extends ConsumerState<Bills> {
           );
         }
         if (!snapshot.hasData) {
-          return const Center(child: CircularProgressIndicator());
+          return const Center(child: GavelBreathingRingLoader());
         }
         if (snapshot.requireData.isEmpty) {
           return const Center(child: Text('কোনো বিল নেই।'));
@@ -129,28 +132,17 @@ class _InvoiceState extends ConsumerState<InvoiceScreen> {
       final keep = await showModalBottomSheet<bool>(
         context: context,
         useSafeArea: true,
-        builder: (context) => SingleChildScrollView(
-          padding: const EdgeInsets.all(20),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text(
-                'আগের বকেয়া ৳${money(balance(current))} · আপনার এন্ট্রি ৳${amount.text}',
-              ),
-              Text(
-                'বর্তমান বকেয়া ৳${money(balance(fresh))} · ${fresh["state"]}',
-              ),
-              if (balance(fresh) > 0 && fresh['state'] != 'void')
-                FilledButton(
-                  onPressed: () => Navigator.pop(context, true),
-                  child: const Text('আমারটি রাখুন · Keep mine'),
-                ),
-              OutlinedButton(
-                onPressed: () => Navigator.pop(context, false),
-                child: const Text('সার্ভারেরটি নিন · Use theirs'),
-              ),
-            ],
-          ),
+        isScrollControlled: true,
+        builder: (_) => ConflictSheet(
+          canKeep: balance(fresh) > 0 && fresh['state'] != 'void',
+          details: [
+            Text(
+              'আগের বকেয়া ৳${money(balance(current))} · আপনার এন্ট্রি ৳${amount.text}',
+            ),
+            Text(
+              'বর্তমান বকেয়া ৳${money(balance(fresh))} · ${fresh["state"]}',
+            ),
+          ],
         ),
       );
       if (!mounted || keep == null) {

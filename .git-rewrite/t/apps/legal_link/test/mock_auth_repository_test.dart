@@ -56,6 +56,7 @@ void main() {
       role: UserRole.client,
       fullName: 'Akib Hassan',
       language: 'bn',
+      phone: phone,
     );
 
     final user = await repository.getCurrentUser();

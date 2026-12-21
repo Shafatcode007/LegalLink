@@ -12,6 +12,7 @@ import 'package:legal_link/features/auth/presentation/screens/email_sign_in_scre
 import 'package:legal_link/features/auth/presentation/screens/role_selection_screen.dart';
 import 'package:legal_link/features/home/presentation/screens/home_screen.dart';
 import 'package:legal_link/features/onboarding/presentation/screens/minimal_profile_screen.dart';
+import 'package:legal_link/l10n/app_localizations.dart';
 import 'package:legal_link/shared/shared.dart';
 
 class WidgetFakeAuthRepository
@@ -37,25 +38,6 @@ class WidgetFakeAuthRepository
   }
 
   @override
-  Future<void> sendOtp(String phone) async {}
-
-  @override
-  Future<void> verifyOtp({required String phone, required String otp}) async {
-    if (otp != '123456') {
-      throw Exception('Invalid OTP');
-    }
-
-    // Mirror SupabaseAuthRepository.toE164 normalization so the widget test
-    // validates end-to-end E.164 formatting (1712345678 → +8801712345678).
-    final digits = phone.replaceAll(RegExp(r'\D'), '');
-    verifiedPhone = digits.startsWith('880')
-        ? '+$digits'
-        : digits.startsWith('0')
-        ? '+88$digits'
-        : '+880$digits';
-  }
-
-  @override
   Future<void> signUp({required String email, required String password}) async {
     verifiedPhone = email;
   }
@@ -75,9 +57,11 @@ class WidgetFakeAuthRepository
     required UserRole role,
     required String fullName,
     required String language,
-    required String phone,
+    String? phone,
   }) async {
-    final phoneToUse = phone.isNotEmpty ? phone : verifiedPhone;
+    final phoneToUse = phone != null && phone.isNotEmpty
+        ? phone
+        : verifiedPhone;
 
     if (phoneToUse == null || phoneToUse.isEmpty) {
       throw Exception('Phone not verified');
@@ -202,8 +186,6 @@ void main() {
 
     expect(find.byType(MinimalProfileScreen), findsOneWidget);
 
-    // A signed-in account only needs a name and language.
-    expect(find.byType(TextFormField), findsOneWidget);
     final nameField = find.byType(TextFormField).first;
     await tester.enterText(nameField, 'Akib Hassan');
     await tester.pump();
@@ -249,8 +231,11 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    final googleBtn = find.textContaining(
-      RegExp('Continue with Google|গুগল দিয়ে প্রবেশ করুন'),
+    final l10n = AppLocalizations.of(
+      tester.element(find.byType(EmailSignInScreen)),
+    );
+    final googleBtn = find.text(
+      '${l10n.signInWithGoogle} · ${l10n.signInWithGoogleBn}',
     );
     await tapVisible(tester, googleBtn);
 
