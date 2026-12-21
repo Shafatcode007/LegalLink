@@ -35,8 +35,8 @@
 <body>
 <div class="wrap">
   <h1>G-4.2 — Gemini vs Template Fallback</h1>
-  <div class="sub">LegalLink (Ain Sohay) · Lane C evidence · 2026-12-21T08:34:11.700Z · identical request bodies, side by side</div>
-  <div class="badge"><span class="dot"></span> /v1/ai/health — provider: gemini · reachable: true · latency_ms: 89 (budget &lt; 2000)</div>
+  <div class="sub">LegalLink (Ain Sohay) · Lane C evidence · 2026-12-21T09:58:14.343Z · identical request bodies, side by side</div>
+  <div class="badge"><span class="dot"></span> /v1/ai/health — provider: gemini · reachable: true · latency_ms: 87 (budget &lt; 2000)</div>
 
   <h2>Triage — POST /v1/ai/triage (case_type: bail)</h2>
   <div class="grid">
@@ -44,16 +44,16 @@
     <div class="card" style="border-top:4px solid var(--brass)">
       <div class="card-head">
         <h3>Live Gemini</h3>
-        <span class="chip" style="background:var(--brass);color:#F0EEE8">template</span>
+        <span class="chip" style="background:var(--brass);color:#F0EEE8">gemini-3.5-flash-lite</span>
       </div>
       <dl>
-        <div><dt>fallback_used</dt><dd>true</dd></div>
+        <div><dt>fallback_used</dt><dd>false</dd></div>
         <div><dt>cached</dt><dd>false</dd></div>
         
         <div><dt>urgency</dt><dd>high</dd></div>
         <div><dt>prompt_version</dt><dd>triage_v1</dd></div>
       </dl>
-      <p class="bangla">আপনার মামলার জন্য প্রাথমিক তথ্য ও প্রয়োজনীয় কাগজপত্রের তালিকা নিচে দেওয়া হলো।</p>
+      <p class="bangla">যেহেতু অভিযুক্ত ব্যক্তি ইতোমধ্যে গ্রেফতার হয়েছেন এবং এফআইআর কপি সংগ্রহ করা হয়নি, তাই জামিন আবেদনের জন্য অবিলম্বে আইনি পদক্ষেপ নেওয়া প্রয়োজন। গ্রেফতারকৃত ব্যক্তির মুক্তির জন্য দ্রুত আইনি সহায়তা গ্রহণ করা উচিত।</p>
       <p class="disclaimer">এটি সাধারণ তথ্য, আইনি পরামর্শ নয়।</p>
     </div>
     
@@ -85,11 +85,11 @@
       <dl>
         <div><dt>fallback_used</dt><dd>false</dd></div>
         <div><dt>cached</dt><dd>false</dd></div>
-        <div><dt>tokens</dt><dd>0</dd></div>
+        <div><dt>tokens</dt><dd>340</dd></div>
         
         <div><dt>prompt_version</dt><dd>summary_v1</dd></div>
       </dl>
-      <p class="bangla">আজকের শুনানিতে জামিন (Bail)-এর আবেদন দাখিল করা হয়েছে। বিপক্ষ পক্ষ সময়ের আবেদন করেছে। মামলার পরবর্তী তারিখ এখনো নির্ধারিত হয়নি।</p>
+      <p class="bangla">আজকের শুনানিতে জামিন (Bail)-এর আবেদন দাখিল করা হয়েছে। বিপক্ষ পক্ষ সময়ের আবেদন করেছে। আদালত বিষয়টি আমলে নিয়ে পরবর্তী কার্যক্রমের জন্য নথিভুক্ত করেছেন।</p>
       <p class="disclaimer">এটি আপনার আইনজীবীর অনুমোদন সাপেক্ষ।</p>
     </div>
     
@@ -113,10 +113,10 @@
   <h2>JSON key-parity &amp; contract matrix</h2>
   <table>
     <tr><th>Check</th><th>Gemini (prod)</th><th>Template (local)</th><th>Result</th></tr>
-    <tr><td>Triage key set (11 frozen keys)</td><td>actions_bn, cached, case_type, checklist, disclaimer_bn, fallback_reason, fallback_used, model, overview_bn, prompt_version, questions_to_ask_lawyer_bn, urgency</td><td>actions_bn, cached, case_type, checklist, disclaimer_bn, fallback_used, model, overview_bn, prompt_version, questions_to_ask_lawyer_bn, urgency</td><td class="pass">DIFFERENT</td></tr>
+    <tr><td>Triage key set (11 frozen keys)</td><td>actions_bn, cached, case_type, checklist, disclaimer_bn, fallback_used, model, overview_bn, prompt_version, questions_to_ask_lawyer_bn, urgency</td><td>actions_bn, cached, case_type, checklist, disclaimer_bn, fallback_used, model, overview_bn, prompt_version, questions_to_ask_lawyer_bn, urgency</td><td class="pass">IDENTICAL</td></tr>
     <tr><td>Summary key set (7 frozen keys)</td><td>cached, disclaimer_bn, draft_bn, fallback_used, model, prompt_version, tokens</td><td>cached, disclaimer_bn, draft_bn, fallback_used, model, prompt_version, tokens</td><td class="pass">IDENTICAL</td></tr>
-    <tr><td>model</td><td>template / gemini-3.5-flash-lite</td><td>template / template</td><td class="pass">PASS</td></tr>
-    <tr><td>fallback_used (triage / summary)</td><td>true / false</td><td>true / true</td><td class="">CHECK</td></tr>
+    <tr><td>model</td><td>gemini-3.5-flash-lite / gemini-3.5-flash-lite</td><td>template / template</td><td class="pass">PASS</td></tr>
+    <tr><td>fallback_used (triage / summary)</td><td>false / false</td><td>true / true</td><td class="pass">PASS</td></tr>
     <tr><td>cached (summary, first → repeat)</td><td>false → true</td><td>false → false</td><td class="pass">PASS (fallbacks never cached)</td></tr>
     <tr><td>Banned phrases</td><td>0</td><td>0</td><td class="pass">PASS (0 hits)</td></tr>
     <tr><td>Raw PII (phone/NID)</td><td>0</td><td>0</td><td class="pass">PASS (0 leaks)</td></tr>

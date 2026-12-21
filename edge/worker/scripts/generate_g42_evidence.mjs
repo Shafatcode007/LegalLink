@@ -87,6 +87,22 @@ async function postJson(base, route, body, jwt, timeoutMs = 45000) {
   }
 }
 
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+/** Prod-side call retried while the Worker returns a template fallback:
+ *  transient Gemini free-tier 429s must not fail the evidence run, but a
+ *  persistent fallback still fails every parity check. */
+async function postProdLive(route, body, jwt, maxAttempts = 3, spacingMs = 10000) {
+  let attempts = 0;
+  let last;
+  for (; attempts < maxAttempts; attempts++) {
+    last = await postJson(PROD_WORKER, route, body, jwt);
+    if (last.status === 200 && last.body.fallback_used !== true) break;
+    if (attempts < maxAttempts - 1) await sleep(spacingMs);
+  }
+  return { result: last, attempts: attempts + 1 };
+}
+
 async function getJson(base, route) {
   const res = await fetch(`${base}${route}`);
   return { status: res.status, body: await res.json() };
@@ -125,17 +141,26 @@ async function main() {
   }
 
   let prodHealth, localHealth, triageLocal, triageProd, sumLocal, sumLocalRepeat, sumProd, sumProdRepeat;
+  let triageAttempts = 0;
+  let sumAttempts = 0;
   try {
     prodHealth = await getJson(PROD_WORKER, '/v1/ai/health');
     localHealth = await getJson(worker.base, '/v1/ai/health');
 
     triageLocal = await postJson(worker.base, '/v1/ai/triage', TRIAGE_BODY, localJwt);
-    triageProd = await postJson(PROD_WORKER, '/v1/ai/triage', TRIAGE_BODY, prodJwt);
+    const triageRun = await postProdLive('/v1/ai/triage', TRIAGE_BODY, prodJwt, 5, 20000);
+    triageProd = triageRun.result;
+    triageAttempts = triageRun.attempts;
+
+    // Let the upstream rate-limit window breathe between Gemini-heavy phases.
+    await sleep(15000);
 
     sumLocal = await postJson(worker.base, '/v1/ai/summarize', SUMMARY_BODY, localJwt);
     sumLocalRepeat = await postJson(worker.base, '/v1/ai/summarize', SUMMARY_BODY, localJwt);
 
-    sumProd = await postJson(PROD_WORKER, '/v1/ai/summarize', SUMMARY_BODY, prodJwt);
+    const sumRun = await postProdLive('/v1/ai/summarize', SUMMARY_BODY, prodJwt, 3, 15000);
+    sumProd = sumRun.result;
+    sumAttempts = sumRun.attempts;
     sumProdRepeat = await postJson(PROD_WORKER, '/v1/ai/summarize', SUMMARY_BODY, prodJwt);
   } finally {
     await worker.stop();
@@ -305,6 +330,8 @@ async function main() {
 | Local (kill-switch) | GET /v1/ai/health | ${localHealth.status} | — | reachable=${esc(localHealth.body.reachable)} | — | — |
 | Local (kill-switch) | POST /v1/ai/triage | ${triageLocal.status} | ${triageLocal.ms} | ${esc(triageLocal.body.model)} | ${esc(triageLocal.body.fallback_used)} | ${esc(triageLocal.body.cached)} |
 | Local (kill-switch) | POST /v1/ai/summarize (×2) | ${sumLocal.status}/${sumLocalRepeat.status} | ${sumLocal.ms}/${sumLocalRepeat.ms} | template | ${esc(sumLocal.body.fallback_used)} | ${esc(sumLocal.body.cached)} (both) |
+
+Prod-side bounded retry (while a template fallback is reported — transient upstream 429s are retried; a persistent fallback still fails every parity check): triage **${triageAttempts}** attempt(s) (≤5, 20 s spacing), summary **${sumAttempts}** attempt(s) (≤3, 15 s spacing).
 
 ## Parity & safety assertions
 
