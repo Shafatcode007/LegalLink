@@ -1958,7 +1958,7 @@ Rehearse the full flow at least twice before the real demo. Each item is pass/fa
 | # | Attempt | Required outcome |
 |---|---|---|
 | 1 | Read client A's case row | 0 rows / access denied |
-| 2 | Re-open a document signed URL after its 15-minute expiry | 403 expired |
+| 2 | Re-open a document signed URL after its 15-minute expiry | 400 expired (Supabase hosted behavior, verified 2026-12-21; the original "403" was a design assumption — the invariant is denial of expired URLs) |
 | 3 | Read an `ai_summaries` row in `draft` state | 0 rows |
 | 4 | Insert a row into `audit_logs` via the API | rejected (no insert policy) |
 
