@@ -281,6 +281,8 @@ Frozen contract (verified against current code; W6 finalizes product-wide):
 
 ### 4.1 Seed fixtures (verified from `db/seed.sql` — exact counts)
 
+> **Update 2026-12-21 (Lane D, after PR #61 merged as `ed87efe`):** the counts in the table below are the pre-#61 baseline. `main` now also holds the Sprint 5 Lane D block: +3 auth users (1 email advocate `…e5…201`, 1 email client `…e5…101`, 1 Google client `…e5…102`), 3 `auth.identities`, +1 verified advocate (PIN `1234`), +2 cases, +2 consents, +1 hearing, +2 ai_summaries (1 draft, 1 published), **3 invoices (partially_paid, paid, draft) + 4 items + 3 payments + 1 `invoice_counters` row** on the W5 advocate only. Totals on `main`: 10 users / 10 profiles / 4 advocates / 5 cases / 4 consents / 2 hearings / 4 summaries / 3 invoices / 3 payments. Checked twice in CI by `db/tests/w5_demo_seed_check.sql`. Moving R12 to Closed needs triage (§8).
+
 | Fixture | Count | Notes |
 |---|---|---|
 | auth.users / profiles | 7 / 7 | 3 clients, 3 advocates, 1 admin (fixed UUIDs `1111…01/02/03`, `…201/202/203`, `…301`) |
@@ -359,7 +361,7 @@ CI superset (on every PR): `rls_test.sql` ×2 + `w4_w6_denial_matrix.sql` ×2 + 
 - Admin verification queue screen + advocate profile view screen exist (`features/admin/presentation/screens/`); 48 h SLA clock per PRD F2.
 - AI-safety: `ai_summaries.flagged` column + banned-phrase `flagged: true` path; admin force-publish audit via `admin_audit_events`.
 - Complaint moderation: post-MVP backlog per PRD §7 (not an MVP gate).
-- **`docs/updates/W5-tue.md` is missing** (W3/W4 Tuesday updates exist) — due for the Tuesday faculty sync; `W6-tue.md` due Tuesday Dec 22, 6:00 PM +06.
+- `docs/updates/W5-tue.md` was missing at freeze time, but has been on `main` since PR #61 (`ed87efe`). Covered by R12 / the Lane D rows in §8; `W6-tue.md` due Tuesday Dec 22, 6:00 PM +06.
 
 ---
 
@@ -426,12 +428,19 @@ Alert thresholds: Worker error rate > 5% / 5 min · Worker p95 > 1 s / 15 min ·
 | 2026-12-21 | `G-4.1` step 18 (R7) | PDF render + signed URL (TRD F7) | HTML invoice (`HtmlWidget`); `/v1/invoice/pdf` not implemented; PDF deferred | Proposed — Pending Mon Dec 21 Triage |
 | 2026-12-21 | `G-4.1` step 1 | phone OTP (TRD F1) | email/password + Google OAuth (W5 auth model) | Proposed — Pending Mon Dec 21 Triage |
 | 2026-12-21 | Responsive breakpoint (R8) | web sidebar ≥ 1024 (`ui_ux.md`) | 600 px split implemented in code; 1024 sidebar post-W6 | Proposed — Pending Mon Dec 21 Triage |
-| 2026-12-21 | Seed invoice fixtures (R12) | invoice demo fixtures expected | `db/seed.sql` has 0 invoices/payments — add fixtures or create during rehearsal | Proposed — Pending Mon Dec 21 Triage (Lane D) |
+| 2026-12-21 | Seed invoice fixtures (R12) | invoice demo fixtures expected | `db/seed.sql` has 0 invoices/payments — add fixtures or create during rehearsal. **Lane D update:** fixed on `main` by PR #61 (`ed87efe`): 3 invoices (INV-{Dhaka year}-0001…0003, 15% VAT within the 007 checks), 4 items, 3 payments, 1 counter on the W5 advocate; advocates …201/…202 have no counter (keeps the denial matrix green). Proposed to close. | Proposed — Pending Mon Dec 21 Triage (Lane D) |
 | 2026-12-21 | Bangla font bundling (R14) | bundled Noto Sans Bengali subset (TRD §8.8) | `google_fonts` runtime fetch; `assets/fonts/noto_sans_bengali/` declared but unregistered | Proposed — Pending Mon Dec 21 Triage (Lane B W6) |
 | 2026-12-21 | `sqlfluff` CI gate (R15) | sql-lint job (TRD §11.3) | `.sqlfluff` config exists; no CI job runs it | Proposed — Pending Mon Dec 21 Triage (Lane A W6) |
 | 2026-12-21 | `labor` checklist template (R13) | templates per case type | Worker `TEMPLATES.labor = []` + no labor seed row → labor fallback checklist empty | Proposed — Pending Mon Dec 21 Triage (Lane A/C QA) |
 | 2026-12-21 | `release-android.yml` (R16) | workflow referenced by TRD §11.4 | Not provisioned; manual Gradle + `key.properties` path documented | Proposed — Pending Mon Dec 21 Triage (Lane C W6) |
 | 2026-12-21 | Outbox 50-row warn banner (R11) | warn at 50 queued ops | engine blocks at 100 only; 50-warn banner not wired | Proposed — Pending Mon Dec 21 Triage (Lane B W6) |
+| 2026-12-21 | §2.2 `record_payment` row + R9 (Lane D correction) | "Not implemented — no migration defines it" | Implemented: `db/migrations/20261214100201_w5_publish_billing.sql:230` `create function record_payment(...)` (signature per W5 freeze §2: `p_invoice_id, p_amount_bdt, p_method, p_txn_id, p_expected_version`); called by `db/tests/w4_w6_denial_matrix.sql:157,160,164` (CI green). Rifat to confirm, then correct §2.2 and the R9 row | Proposed — Pending Mon Dec 21 Triage (Lane A confirms) |
+| 2026-12-21 | §4.5 drift-guard wording (W5 conformance C-8) | `supabase stop --no-backup && supabase start` → `psql -f db/seed.sql` | `supabase start` loads `supabase/seed.sql` itself (`supabase/config.toml` `[db.seed] enabled = true`), and the seed is not idempotent, so a second load fails on duplicate `auth.users`. Insert `supabase db reset --local --no-seed` before the seed step, the same way `ci.yml` does | Proposed — Pending Mon Dec 21 Triage (Lane D + A) |
+| 2026-12-21 | Worker template fallback Bangla text (W5 conformance C-6) | Bangla-only template strings | `edge/worker/src/services/templateFallback.ts:13` `ভরণপোಷণ` (Kannada `ಷ`), `:25` `সহায়তা Kendrosের` (Latin), `:72` `ব kündigti নোটিস` (German). These are shown during the G-4.1 step 10 / S6-3 Gemini-down drill. Lane C to fix before the drill | Proposed — Pending Mon Dec 21 Triage (Lane C) |
+| 2026-12-21 | Web build runs live auth (W5 conformance C-9; §3.1 "release builds must run in live-auth mode") | Pages build talks to hosted Supabase | `.github/workflows/deploy-web.yml:47` `flutter build web --release` passes no `--dart-define`. With `USE_SUPABASE` unset, `AppConfig` runs demo mode, so the S6-4 Web (Pages) demo would not touch the live system. Lane B/C to add the defines (public URL + publishable key only) | Proposed — Pending Mon Dec 21 Triage (Lane B/C) |
+| 2026-12-21 | Hosted phone auth (W5 conformance C-10; §0.2 "Phone OTP permanently removed") | phone provider off on hosted | Hosted `pxfbrapkosgwvplztfxk` `/auth/v1/settings` still reports `phone: true`, `sms_provider: twilio` (rechecked 2026-12-21). Local `config.toml` has SMS sign-up disabled. Blocks ticking S6-7 "OTP not used" and S5-8 "OTP removed". Owner turns it off in the dashboard, or triage records the exception | Proposed — Pending Mon Dec 21 Triage (Lane A/C) |
+| 2026-12-21 | `w5_hitl_summary_test.sql` as W6 local gate (§4.5; W5 conformance C-7) | test proves PIN publish | Advocate fixture PIN is `'correctpin'`, which can never pass `^[0-9]{4}$`, so the file proves lockout only, never a correct-PIN publish. It reuses seed IDs (`…201` advocate, `…301` admin as case client) with `on conflict do nothing`, so it depends on the seed. `ci.yml` has no step for it. Proposed: after sign-off Lane D sets a 4-digit fixture PIN, gives it its own UUIDs, and adds a ×2 CI step (author Rifat to agree) | Proposed — Pending Mon Dec 21 Triage (Lane D + A) |
+| 2026-12-21 | §4.4 / G-4.3 suite reference | `rls_test.sql` D-1 … D-24 | `main` now has D-1 … D-28 (PR #61: D-25 draft invisibility on the base table + view, D-26 PIN lockout 5 → 30 min → unlock, D-27 email/Google `complete_signup`, D-28 email/Google RLS isolation). Reference only, no interface change | Proposed — Pending Mon Dec 21 Triage (Lane D) |
 
 ---
 *Baseline verified 2026-12-21 from the live repo (`chore/w5-closeout` @ `074a5c8`, content == `main` @ `044084a`) + hosted Supabase CLI probe + prod Worker health probe. No secrets, keys, tokens, or PII are recorded in this document.*
