@@ -21,6 +21,13 @@ id = "preview_summarize_cache"
 # Environments do not inherit bindings, so KV is repeated here.
 # Secrets: `wrangler secret put GOOGLE_API_KEY --env prod`; add SUPABASE_URL once
 # the Supabase project exists (without it /v1/rate/check answers 503).
+[env.prod]
+# The Worker the app actually calls (apps/legal_link/lib/app/config.dart) and
+# where the GOOGLE_API_KEY secret + prod KV bindings live. The top-level name
+# (legallink-llm-gateway) is NOT the prod Worker — without this override CI
+# would deploy --env prod to a different (nonexistent) Worker name.
+name = "legallink-llm-gateway-prod"
+
 [env.prod.vars]
 AI_PROVIDER = "gemini"
 HF_BASE_URL = "https://generativelanguage.googleapis.com/v1beta"
