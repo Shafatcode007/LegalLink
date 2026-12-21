@@ -852,7 +852,7 @@ Every PR touching `db/**` must add assertions to `db/tests/rls_test.sql` and run
 | D-13 | Client A | Update `checklist_items` status to `approved` | Denied (advocate-only transition) |
 | D-14 | Any authenticated | Delete from `audit_logs` | Rejected (no delete policy) |
 
-**Signed URL denial:** Document signed URL returns `403 expired` after 15 minutes.
+**Signed URL denial:** Document signed URLs are denied after 15 minutes — Supabase hosted returns `400` for expired signed URLs (verified on hosted 2026-12-21; the original design note said 403).
 
 **PIN lockout denial:** After 5 failed `publish_ai_summary` attempts within 30 min → `pin_locked_until` set; subsequent attempts rejected until lockout expires.
 
