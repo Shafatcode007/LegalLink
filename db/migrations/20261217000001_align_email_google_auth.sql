@@ -13,4 +13,4 @@
 
 -- Make profiles.phone nullable (default null).
 alter table profiles
-  alter column phone drop not null;
+alter column phone drop not null;

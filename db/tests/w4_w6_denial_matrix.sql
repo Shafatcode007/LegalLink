@@ -38,9 +38,12 @@ begin
   assert (select count(*) from notifications where dedupe_key='draft_expired:44444444-4444-4444-4444-444444444403')=1;
 end $$;
 
+-- This suite changes actors and rolls back. Fire deferred checks under each writer.
+set constraints check_sync_consent immediate;
 set local role authenticated;
 do $$
 declare
+  viewer uuid;
   client_a uuid := '11111111-1111-1111-1111-111111111101';
   client_b uuid := '11111111-1111-1111-1111-111111111102';
   advocate_a uuid := '11111111-1111-1111-1111-111111111201';
@@ -155,14 +158,14 @@ begin
   assert inv.invoice_no='INV-' || extract(year from now() at time zone 'Asia/Dhaka') || '-0001';
   assert next_invoice_no(advocate_a) = replace(inv.invoice_no,'-0001','-0002');
   perform record_payment(inv.id,50,'cash');
-  assert exists(select 1 from invoices where id=inv.id and state='partially_paid');
+  assert exists(select 1 from invoices where id=inv.id and version=inv.version+1 and state='partially_paid');
   begin
     perform record_payment(inv.id,65,'cash',null,inv.version);
     assert false;
   exception when raise_exception then assert sqlerrm='sync_conflict';
   end;
   perform record_payment(inv.id,65,'cash');
-  assert exists(select 1 from invoices where id=inv.id and state='paid');
+  assert exists(select 1 from invoices where id=inv.id and version=inv.version+2 and state='paid');
   insert into ai_summaries(case_id,raw_input,draft_bn) values(cid,'','publish') returning * into summary;
   assert (publish_ai_summary(summary.id,'1234','final')).state='published';
   assert publish_ai_summary(draft,null,'final') is null;
@@ -244,6 +247,12 @@ begin
     where action='triage.run' and actor_id=client_a)=10;
   assert exists(select 1 from admin_audit_events where entity_id=session_row.id
     and action='triage.run' and metadata->>'replay'='true');
+  assert (select version from ai_summaries where id=draft)>1;
+  foreach viewer in array array[client_a,advocate_a] loop
+    perform set_config('request.jwt.claims',json_build_object('sub',viewer,'role','authenticated')::text,true);
+    assert not exists(select 1 from admin_audit_events);
+    assert not exists(select 1 from audit_logs);
+  end loop;
   raise notice 'W4-W6 SQL denial matrix and positive controls passed';
 end $$;
 rollback;

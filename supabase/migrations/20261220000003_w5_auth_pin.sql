@@ -61,7 +61,8 @@ begin
   return v_profile;
 end $$;
 
-revoke execute on function complete_signup(user_role, text, text) from public, anon;
+revoke execute on function complete_signup(user_role, text, text) from public,
+anon;
 grant execute on function complete_signup(
     user_role, text, text
 ) to authenticated;
@@ -101,7 +102,8 @@ revoke execute on function verify_advocate_pin(advocates, text)
 from public, anon, authenticated;
 
 create function change_advocate_pin(p_current_pin text, p_new_pin text)
-returns boolean language plpgsql security definer set search_path = public, extensions as $$
+returns boolean language plpgsql security definer set search_path = public,
+extensions as $$
 declare
   a advocates;
 begin

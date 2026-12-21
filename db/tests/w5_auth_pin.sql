@@ -29,6 +29,11 @@ begin
   result := complete_signup('advocate','Google');
   assert result.phone is null and result.role='advocate';
   assert not exists(select 1 from profiles where id=client_id);
+  assert exists(select 1 from profiles where id=lawyer_id and role='advocate');
+  perform set_config('request.jwt.claims',json_build_object('sub',client_id,'role','authenticated')::text,true);
+  assert exists(select 1 from profiles where id=client_id and role='client');
+  assert not exists(select 1 from profiles where id=lawyer_id);
+  perform set_config('request.jwt.claims',json_build_object('sub',lawyer_id,'role','authenticated')::text,true);
   begin
     perform submit_verification(lawyer_id,'W5-TEST');
     assert false;
@@ -50,7 +55,9 @@ end $$;
 reset role;
 do $$
 begin
-  assert (select raw_app_meta_data->>'role' from auth.users
-    where id='55555555-0000-4000-8000-000000000001')='client';
+  assert (select raw_app_meta_data @> '{"provider":"google","role":"advocate"}' from auth.users
+    where id='55555555-0000-4000-8000-000000000002');
+  assert (select raw_app_meta_data @> '{"provider":"email","role":"client"}' from auth.users
+    where id='55555555-0000-4000-8000-000000000001');
 end $$;
 rollback;
