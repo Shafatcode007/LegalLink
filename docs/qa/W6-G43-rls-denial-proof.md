@@ -8,7 +8,7 @@
 
 | # | Attempt (as client B) | Required outcome | Backing test | CI on `main` |
 |---|---|---|---|---|
-| 1 | Read client A's case row | 0 rows / access denied | `rls_test.sql` D-1 (cases), D-2 (hearings), D-3 (documents), D-4 (invoices), plus D-28 (email/Google clients) | Green ×2 on `aedc9d9` ([run](https://github.com/Shafatcode007/LegalLink/actions/runs/50738037687/job/156566626366)); `ed87efe` is pending |
+| 1 | Read client A's case row | 0 rows / access denied | `rls_test.sql` D-1 (cases), D-2 (hearings), D-3 (documents), D-4 (invoices), plus D-28 (email/Google clients) | Green ×2 on `main` @ `5016110` ([run](https://github.com/Shafatcode007/LegalLink/actions/runs/50760223204/job/156637517763)) |
 | 2 | Reopen a document signed URL after 15 min | 403 expired | `db/tests/g43_signed_url.py` (needs `G43_SIGNED_URL`; checks 200 before expiry and 403 after, never prints the token), plus D-19/D-20 party isolation | D-19/D-20 green in CI. `g43_signed_url.py` **is not in CI** and must be run by hand |
 | 3 | Read a `draft` `ai_summaries` row | 0 rows | `rls_test.sql` D-5, plus D-25 (base table and `client_ai_summaries` view) | Green ×2 |
 | 4 | API `INSERT` into `audit_logs` | rejected | `rls_test.sql` D-6, plus D-13 (DELETE denied) | Green ×2 |

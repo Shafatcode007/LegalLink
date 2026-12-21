@@ -27,9 +27,12 @@ If Run 2 fails while Run 1 passes, there is state leakage. Fix it in the test or
 | Commit on `main` | RLS ×2 | Denial matrix ×2 | W5 seed check ×2 | SOS lifecycle | accept_sos race | Source |
 |---|---|---|---|---|---|---|
 | `aedc9d9` (#60) | PASS | PASS | n/a (added by #61) | PASS | PASS | [CI job](https://github.com/Shafatcode007/LegalLink/actions/runs/50738037687/job/156566626366) |
-| `ed87efe` (#61) | in progress at time of writing | | | | | [CI job](https://github.com/Shafatcode007/LegalLink/actions/runs/50760154231/job/156637278633) |
+| `ed87efe` (#61) | PASS | PASS | PASS | PASS | PASS | [CI job](https://github.com/Shafatcode007/LegalLink/actions/runs/50760154231/job/156637278633) |
+| `5016110` (#62) | PASS | PASS | PASS | PASS | PASS | [CI job](https://github.com/Shafatcode007/LegalLink/actions/runs/50760223204/job/156637517763) |
 
 PR #61 head `a5f75e5` (same SQL as `ed87efe`) passed every step: [`docs/qa/W5-drift-guard.md`](W5-drift-guard.md).
+
+The `5016110` log also shows `verify_migration_sync.sh` PASS. #62 changed no SQL, so this is still the pre-W6 database baseline.
 
 ## W6 runs on `main` (fill in after each W6 merge from any lane)
 
