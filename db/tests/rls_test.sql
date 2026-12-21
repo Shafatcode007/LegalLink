@@ -889,5 +889,356 @@ begin;
   end $$;
 rollback;
 
+-- ---------------------------------------------------------------------
+-- D-25: Client cannot read a draft summary, even on its own case, from
+-- ai_summaries or client_ai_summaries; the published row is the positive
+-- control (W5 S5-1, contract §4)
+-- ---------------------------------------------------------------------
+begin;
+  reset role;
+  insert into auth.users (id, aud, role, email, encrypted_password, raw_app_meta_data)
+  values ('d2500000-0000-0000-0000-000000000001', 'authenticated', 'authenticated', 'client-d25@test.local', 'x',
+          '{"provider":"email","providers":["email"],"role":"client"}'),
+         ('d2500000-0000-0000-0000-000000000002', 'authenticated', 'authenticated', 'adv-d25@test.local', 'x',
+          '{"provider":"email","providers":["email"],"role":"advocate"}')
+  on conflict (id) do nothing;
+  insert into profiles (id, role, phone, language)
+  values ('d2500000-0000-0000-0000-000000000001', 'client', '', 'bn'),
+         ('d2500000-0000-0000-0000-000000000002', 'advocate', '', 'bn')
+  on conflict (id) do nothing;
+  insert into cases (id, client_id, advocate_id, case_type, court, district, state)
+  values ('d2511111-1111-1111-1111-111111111101', 'd2500000-0000-0000-0000-000000000001',
+          'd2500000-0000-0000-0000-000000000002', 'bail', 'Dhaka Court', 'Dhaka', 'active')
+  on conflict (id) do nothing;
+  insert into ai_summaries (id, case_id, raw_input, draft_bn, state)
+  values ('d2555555-5555-5555-5555-555555555501', 'd2511111-1111-1111-1111-111111111101', 'notes [PHONE]', 'unreviewed draft', 'draft'),
+         ('d2555555-5555-5555-5555-555555555502', 'd2511111-1111-1111-1111-111111111101', 'notes', 'reviewed draft', 'draft')
+  on conflict (id) do nothing;
+  -- Publish ...502 through the 017 guard's trusted path, as the RPCs do.
+  select set_config('app.internal_write', '1', true);
+  update ai_summaries
+     set state = 'published', final_bn = 'published text',
+         approved_by = 'd2500000-0000-0000-0000-000000000002', published_by = 'advocate'
+   where id = 'd2555555-5555-5555-5555-555555555502';
+  select set_config('app.internal_write', '0', true);
+
+  set role authenticated;
+  select set_config('request.jwt.claims', json_build_object('sub', 'd2500000-0000-0000-0000-000000000001', 'role', 'authenticated')::text, true);
+
+  do $$
+  declare v_rows int;
+  begin
+    select count(*) into v_rows from ai_summaries where case_id = 'd2511111-1111-1111-1111-111111111101';
+    if v_rows <> 0 then
+      raise exception 'D-25 FAILED: client can SELECT ai_summaries rows on its own case (% rows)', v_rows;
+    end if;
+    select count(*) into v_rows from client_ai_summaries where id = 'd2555555-5555-5555-5555-555555555501';
+    if v_rows <> 0 then
+      raise exception 'D-25 FAILED: client can SELECT its own draft through client_ai_summaries (% rows)', v_rows;
+    end if;
+    select count(*) into v_rows from client_ai_summaries
+     where case_id = 'd2511111-1111-1111-1111-111111111101' and state <> 'published';
+    if v_rows <> 0 then
+      raise exception 'D-25 FAILED: client_ai_summaries returns non-published rows (% rows)', v_rows;
+    end if;
+    select count(*) into v_rows from client_ai_summaries where id = 'd2555555-5555-5555-5555-555555555502';
+    if v_rows <> 1 then
+      raise exception 'D-25 FAILED: client cannot SELECT its published summary (% rows)', v_rows;
+    end if;
+    select count(*) into v_rows from information_schema.columns
+     where table_schema = 'public' and table_name = 'client_ai_summaries'
+       and column_name in ('raw_input', 'draft_bn');
+    if v_rows <> 0 then
+      raise exception 'D-25 FAILED: client_ai_summaries exposes raw_input/draft_bn (% columns)', v_rows;
+    end if;
+  end $$;
+
+  -- The draft exists and its advocate can read it, so the zeros above are RLS.
+  reset role;
+  select set_config('request.jwt.claims', json_build_object('sub', 'd2500000-0000-0000-0000-000000000002', 'role', 'authenticated')::text, true);
+  set role authenticated;
+  do $$
+  declare v_rows int;
+  begin
+    select count(*) into v_rows from ai_summaries
+     where id = 'd2555555-5555-5555-5555-555555555501' and state = 'draft';
+    if v_rows <> 1 then
+      raise exception 'D-25 FAILED: case advocate cannot SELECT the draft (% rows)', v_rows;
+    end if;
+  end $$;
+rollback;
+
+-- ---------------------------------------------------------------------
+-- D-26: 5 wrong 4-digit PINs lock publishing for 30 minutes; the 6th
+-- attempt is rejected even with the correct PIN; after the lock expires
+-- the correct PIN publishes and resets the counters (W5 S5-2, contract §2)
+-- ---------------------------------------------------------------------
+begin;
+  reset role;
+  set local search_path = public, extensions;
+  insert into auth.users (id, aud, role, email, encrypted_password, raw_app_meta_data)
+  values ('d2600000-0000-0000-0000-000000000001', 'authenticated', 'authenticated', 'adv-d26@test.local', 'x',
+          '{"provider":"email","providers":["email"],"role":"advocate"}'),
+         ('d2600000-0000-0000-0000-000000000002', 'authenticated', 'authenticated', 'client-d26@test.local', 'x',
+          '{"provider":"email","providers":["email"],"role":"client"}')
+  on conflict (id) do nothing;
+  insert into profiles (id, role, phone, language)
+  values ('d2600000-0000-0000-0000-000000000001', 'advocate', '', 'bn'),
+         ('d2600000-0000-0000-0000-000000000002', 'client', '', 'bn')
+  on conflict (id) do nothing;
+  insert into advocates (profile_id, bar_council_no, verification, verified_at, pin_hash)
+  values ('d2600000-0000-0000-0000-000000000001', 'BC-D26', 'verified', now(), crypt('2580', gen_salt('bf', 4)))
+  on conflict (profile_id) do nothing;
+  insert into cases (id, client_id, advocate_id, case_type, court, district, state)
+  values ('d2611111-1111-1111-1111-111111111101', 'd2600000-0000-0000-0000-000000000002',
+          'd2600000-0000-0000-0000-000000000001', 'criminal', 'Dhaka Court', 'Dhaka', 'active')
+  on conflict (id) do nothing;
+  insert into ai_summaries (id, case_id, raw_input, draft_bn, state)
+  values ('d2655555-5555-5555-5555-555555555501', 'd2611111-1111-1111-1111-111111111101', 'notes', 'draft', 'draft')
+  on conflict (id) do nothing;
+
+  select set_config('request.jwt.claims', json_build_object('sub', 'd2600000-0000-0000-0000-000000000001', 'role', 'authenticated')::text, true);
+  set role authenticated;
+
+  do $$
+  declare
+    v_row ai_summaries;
+    v_adv advocates;
+    v_wrong text[] := array['0000', '1111', '9999', '4321', '0258'];
+  begin
+    for i in 1..5 loop
+      select * into v_row from publish_ai_summary('d2655555-5555-5555-5555-555555555501', v_wrong[i], 'final');
+      if v_row.id is not null then
+        raise exception 'D-26 FAILED: wrong PIN attempt % did not return NULL', i;
+      end if;
+      select * into v_adv from advocates where profile_id = 'd2600000-0000-0000-0000-000000000001';
+      if v_adv.pin_fail_count <> i then
+        raise exception 'D-26 FAILED: pin_fail_count should be % after % wrong PINs, got %', i, i, v_adv.pin_fail_count;
+      end if;
+      if i < 5 and v_adv.pin_locked_until is not null then
+        raise exception 'D-26 FAILED: locked after only % wrong PINs', i;
+      end if;
+    end loop;
+    if v_adv.pin_locked_until is null
+       or v_adv.pin_locked_until not between now() + interval '29 minutes' and now() + interval '31 minutes' then
+      raise exception 'D-26 FAILED: 5th wrong PIN should lock for 30 minutes, pin_locked_until = %', v_adv.pin_locked_until;
+    end if;
+
+    begin
+      perform publish_ai_summary('d2655555-5555-5555-5555-555555555501', '2580', 'final');
+      raise exception 'D-26 FAILED: correct PIN published while locked';
+    exception when raise_exception then
+      if sqlerrm <> 'pin_locked' then
+        raise exception 'D-26 FAILED: 6th attempt should raise pin_locked, got: %', sqlerrm;
+      end if;
+    end;
+
+    select * into v_row from ai_summaries where id = 'd2655555-5555-5555-5555-555555555501';
+    if v_row.state <> 'draft' then
+      raise exception 'D-26 FAILED: summary left draft state during lockout (state = %)', v_row.state;
+    end if;
+  end $$;
+
+  -- Expire the lock through the guard's trusted path (pin fields are RPC-only).
+  reset role;
+  select set_config('app.internal_write', '1', true);
+  update advocates set pin_locked_until = now() - interval '1 second'
+   where profile_id = 'd2600000-0000-0000-0000-000000000001';
+  select set_config('app.internal_write', '0', true);
+  set role authenticated;
+
+  do $$
+  declare
+    v_row ai_summaries;
+    v_adv advocates;
+  begin
+    select * into v_row from publish_ai_summary('d2655555-5555-5555-5555-555555555501', '2580', 'final');
+    if v_row.state is distinct from 'published' or v_row.published_by is distinct from 'advocate'
+       or v_row.approved_by is distinct from 'd2600000-0000-0000-0000-000000000001' then
+      raise exception 'D-26 FAILED: correct PIN after lock expiry did not publish (state = %)', v_row.state;
+    end if;
+    select * into v_adv from advocates where profile_id = 'd2600000-0000-0000-0000-000000000001';
+    if v_adv.pin_fail_count <> 0 or v_adv.pin_locked_until is not null then
+      raise exception 'D-26 FAILED: publish did not reset counters (count = %, locked_until = %)',
+        v_adv.pin_fail_count, v_adv.pin_locked_until;
+    end if;
+  end $$;
+rollback;
+
+-- ---------------------------------------------------------------------
+-- D-27: Email/password and Google users get a profile and an
+-- app_metadata.role claim from complete_signup; admin stays
+-- non-self-assignable (W5 S5-8, contract §2 auth)
+-- ---------------------------------------------------------------------
+begin;
+  reset role;
+  insert into auth.users (id, aud, role, email, encrypted_password, email_confirmed_at,
+                          raw_app_meta_data, raw_user_meta_data)
+  values ('d2700000-0000-0000-0000-000000000001', 'authenticated', 'authenticated', 'email-d27@test.local', 'x', now(),
+          '{"provider":"email","providers":["email"]}', '{}'),
+         ('d2700000-0000-0000-0000-000000000002', 'authenticated', 'authenticated', 'google-d27@test.local', '', now(),
+          '{"provider":"google","providers":["google"]}',
+          '{"full_name":"Google D27","iss":"https://accounts.google.com","email_verified":true}')
+  on conflict (id) do nothing;
+  insert into auth.identities (id, user_id, provider_id, provider, identity_data, last_sign_in_at, created_at, updated_at)
+  values ('d27000aa-0000-0000-0000-000000000002', 'd2700000-0000-0000-0000-000000000002',
+          '110000000000000000027', 'google',
+          '{"sub":"110000000000000000027","email":"google-d27@test.local","email_verified":true,"iss":"https://accounts.google.com"}',
+          now(), now(), now())
+  on conflict do nothing;
+
+  -- Email user signs up as a client.
+  select set_config('request.jwt.claims', json_build_object('sub', 'd2700000-0000-0000-0000-000000000001', 'role', 'authenticated')::text, true);
+  set role authenticated;
+  do $$
+  declare
+    v_profile profiles;
+    v_rows int;
+  begin
+    select * into v_profile from complete_signup('client', 'ইমেইল ক্লায়েন্ট', 'bn');
+    if v_profile.id is distinct from 'd2700000-0000-0000-0000-000000000001' or v_profile.role <> 'client' then
+      raise exception 'D-27 FAILED: email sign-up did not create a client profile (role = %)', v_profile.role;
+    end if;
+    if coalesce(v_profile.phone, '') <> '' then
+      raise exception 'D-27 FAILED: email sign-up invented a phone number (%)', v_profile.phone;
+    end if;
+    select count(*) into v_rows from profiles where id = 'd2700000-0000-0000-0000-000000000001';
+    if v_rows <> 1 then
+      raise exception 'D-27 FAILED: email user cannot SELECT its own profile (% rows)', v_rows;
+    end if;
+    begin
+      perform complete_signup('admin', 'x', 'bn');
+      raise exception 'D-27 FAILED: email user could self-assign admin';
+    exception when raise_exception then
+      if sqlerrm not like 'forbidden_role_assignment%' then
+        raise exception 'D-27 FAILED: admin self-assignment should raise forbidden_role_assignment, got: %', sqlerrm;
+      end if;
+    end;
+  end $$;
+
+  -- Google user signs up as an advocate.
+  reset role;
+  select set_config('request.jwt.claims', json_build_object('sub', 'd2700000-0000-0000-0000-000000000002', 'role', 'authenticated')::text, true);
+  set role authenticated;
+  do $$
+  declare v_profile profiles;
+  begin
+    select * into v_profile from complete_signup('advocate', 'Google D27', 'en');
+    if v_profile.id is distinct from 'd2700000-0000-0000-0000-000000000002' or v_profile.role <> 'advocate'
+       or v_profile.language <> 'en' then
+      raise exception 'D-27 FAILED: Google sign-up did not create an advocate profile (role = %)', v_profile.role;
+    end if;
+  end $$;
+
+  -- The role claim the next JWT refresh carries, with the sign-in provider intact.
+  reset role;
+  do $$
+  declare v_rows int;
+  begin
+    select count(*) into v_rows from auth.users
+     where (id = 'd2700000-0000-0000-0000-000000000001'
+            and raw_app_meta_data ->> 'role' = 'client' and raw_app_meta_data ->> 'provider' = 'email')
+        or (id = 'd2700000-0000-0000-0000-000000000002'
+            and raw_app_meta_data ->> 'role' = 'advocate' and raw_app_meta_data ->> 'provider' = 'google');
+    if v_rows <> 2 then
+      raise exception 'D-27 FAILED: app_metadata.role claim missing or provider overwritten (% of 2 users)', v_rows;
+    end if;
+  end $$;
+rollback;
+
+-- ---------------------------------------------------------------------
+-- D-28: Email and Google clients are under the same RLS as phone users:
+-- each reads only its own case and published summaries (W5 S5-1/S5-8)
+-- ---------------------------------------------------------------------
+begin;
+  reset role;
+  insert into auth.users (id, aud, role, email, encrypted_password, raw_app_meta_data)
+  values ('d2800000-0000-0000-0000-000000000001', 'authenticated', 'authenticated', 'email-d28@test.local', 'x',
+          '{"provider":"email","providers":["email"],"role":"client"}'),
+         ('d2800000-0000-0000-0000-000000000002', 'authenticated', 'authenticated', 'google-d28@test.local', '',
+          '{"provider":"google","providers":["google"],"role":"client"}'),
+         ('d2800000-0000-0000-0000-000000000003', 'authenticated', 'authenticated', 'adv-d28@test.local', 'x',
+          '{"provider":"email","providers":["email"],"role":"advocate"}')
+  on conflict (id) do nothing;
+  insert into profiles (id, role, phone, language)
+  values ('d2800000-0000-0000-0000-000000000001', 'client', '', 'bn'),
+         ('d2800000-0000-0000-0000-000000000002', 'client', '', 'bn'),
+         ('d2800000-0000-0000-0000-000000000003', 'advocate', '', 'bn')
+  on conflict (id) do nothing;
+  insert into cases (id, client_id, advocate_id, case_type, court, district, state)
+  values ('d2811111-1111-1111-1111-111111111101', 'd2800000-0000-0000-0000-000000000001',
+          'd2800000-0000-0000-0000-000000000003', 'property', 'Dhaka Court', 'Dhaka', 'active'),
+         ('d2811111-1111-1111-1111-111111111102', 'd2800000-0000-0000-0000-000000000002',
+          'd2800000-0000-0000-0000-000000000003', 'labor', 'Dhaka Court', 'Dhaka', 'active')
+  on conflict (id) do nothing;
+  insert into ai_summaries (id, case_id, raw_input, draft_bn, state)
+  values ('d2855555-5555-5555-5555-555555555501', 'd2811111-1111-1111-1111-111111111101', 'notes', 'email draft', 'draft'),
+         ('d2855555-5555-5555-5555-555555555502', 'd2811111-1111-1111-1111-111111111101', 'notes', 'email published', 'draft'),
+         ('d2855555-5555-5555-5555-555555555503', 'd2811111-1111-1111-1111-111111111102', 'notes', 'google draft', 'draft'),
+         ('d2855555-5555-5555-5555-555555555504', 'd2811111-1111-1111-1111-111111111102', 'notes', 'google published', 'draft')
+  on conflict (id) do nothing;
+  select set_config('app.internal_write', '1', true);
+  update ai_summaries
+     set state = 'published', final_bn = draft_bn,
+         approved_by = 'd2800000-0000-0000-0000-000000000003', published_by = 'advocate'
+   where id in ('d2855555-5555-5555-5555-555555555502', 'd2855555-5555-5555-5555-555555555504');
+  select set_config('app.internal_write', '0', true);
+
+  -- Google client
+  select set_config('request.jwt.claims', json_build_object('sub', 'd2800000-0000-0000-0000-000000000002', 'role', 'authenticated')::text, true);
+  set role authenticated;
+  do $$
+  declare v_rows int;
+  begin
+    select count(*) into v_rows from cases where id = 'd2811111-1111-1111-1111-111111111102';
+    if v_rows <> 1 then
+      raise exception 'D-28 FAILED: Google client cannot SELECT its own case (% rows)', v_rows;
+    end if;
+    select count(*) into v_rows from client_ai_summaries;
+    if v_rows <> 1 then
+      raise exception 'D-28 FAILED: Google client should see exactly its 1 published summary, got % rows', v_rows;
+    end if;
+    select count(*) into v_rows from client_ai_summaries where id = 'd2855555-5555-5555-5555-555555555504';
+    if v_rows <> 1 then
+      raise exception 'D-28 FAILED: Google client cannot SELECT its published summary (% rows)', v_rows;
+    end if;
+    select count(*) into v_rows from ai_summaries;
+    if v_rows <> 0 then
+      raise exception 'D-28 FAILED: Google client can SELECT ai_summaries base rows (% rows)', v_rows;
+    end if;
+    select count(*) into v_rows from cases where id = 'd2811111-1111-1111-1111-111111111101';
+    if v_rows <> 0 then
+      raise exception 'D-28 FAILED: Google client can SELECT the email client case (% rows)', v_rows;
+    end if;
+    if has_case_access('d2811111-1111-1111-1111-111111111101') then
+      raise exception 'D-28 FAILED: has_case_access returned true for the Google client on another case';
+    end if;
+  end $$;
+
+  -- Email client
+  reset role;
+  select set_config('request.jwt.claims', json_build_object('sub', 'd2800000-0000-0000-0000-000000000001', 'role', 'authenticated')::text, true);
+  set role authenticated;
+  do $$
+  declare v_rows int;
+  begin
+    select count(*) into v_rows from client_ai_summaries;
+    if v_rows <> 1 then
+      raise exception 'D-28 FAILED: email client should see exactly its 1 published summary, got % rows', v_rows;
+    end if;
+    select count(*) into v_rows from client_ai_summaries where id = 'd2855555-5555-5555-5555-555555555502';
+    if v_rows <> 1 then
+      raise exception 'D-28 FAILED: email client cannot SELECT its published summary (% rows)', v_rows;
+    end if;
+    select count(*) into v_rows from cases where id = 'd2811111-1111-1111-1111-111111111102';
+    if v_rows <> 0 then
+      raise exception 'D-28 FAILED: email client can SELECT the Google client case (% rows)', v_rows;
+    end if;
+    if has_case_access('d2811111-1111-1111-1111-111111111102') then
+      raise exception 'D-28 FAILED: has_case_access returned true for the email client on another case';
+    end if;
+  end $$;
+rollback;
+
 reset role;
 select '*** ALL HITL RLS TESTS PASSED ***' as result;
