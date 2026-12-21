@@ -42,6 +42,20 @@ The clean full Supabase restart, seed, double drift guard, SQLFluff and both con
 
 ## Hosted check on December 21
 
-Dashboard history matched the 39 baseline version IDs through 20261220000003. This verifies IDs only. The W6 migration remains local. The documents bucket accepted a temporary test PDF and confirmed its deletion. The dashboard only offered days or longer for custom expiry. Flutter uses 15 minutes with the caller's Storage session. Hosted G-4.3 still requires a signed link from a test account with access to a dummy case document.
+Dashboard history matched the 39 baseline version IDs through 20261220000003. This verifies IDs only. The W6 migration remains local. The documents bucket accepted a temporary test PDF and confirmed its deletion. The dashboard only offered days or longer for custom expiry. Flutter uses 15 minutes with the caller's Storage session.
 
-The branch was fast-forwarded from 021cf6c to 309c26e. The incoming commits did not change the database files, Supabase configuration or database CI workflow. The hosted test still needs an authorized case-party session and a private synthetic document. Browser access was unavailable and no authenticated CLI session was found. No hosted fixtures were created during this attempt.
+### G-4.3 item 2 — December 21 hosted evidence (UTC)
+
+**Blocked pending triage.** Hosted Storage denied the expired link with HTTP 400. Section 4.4 requires 403. The probe and acceptance criteria remain unchanged.
+
+Each run used a temporary client, a synthetic case, and a dummy PDF in the private documents bucket. The client signed the URL for 900 seconds. Reads used the signed URL alone with Cache-Control set to no-cache.
+
+| Run | Evidence |
+| --- | --- |
+| 1 | Stock probe started 11:45:15, returned 200 on the second read at 11:59:58 and exited 1. Elapsed time was only 883 seconds. |
+| 2 | Token expiry 12:15:46. Stock probe exited 1 with 200. The immediate diagnostic read showed HTTP 200 at server time exp − 17 s. At exp + 43 s the server returned 400. |
+| 3 | Token expiry 12:31:51. Independent diagnostic rechecked the clock at intervals up to five seconds. Server Date confirmed HTTP 200 at exp − 899 s, 400 at exp + 2 s and 400 at exp + 10 s. |
+
+The stock probe's single long sleep ended early in this environment. These runs provide no evidence of successful access after the verified expiry time. Recheck the clock before interpreting the local 200 as well. Request triage for the 400 versus 403 discrepancy and for a timer correction before changing the gate. All three cleanup checks returned zero remaining fixture users, profiles, cases, document records and Storage objects.
+
+The hosted migration ledger confirmed 39 versions through 20261220000003. Main advanced to 309c26e before the Week 6 changes were committed locally.
