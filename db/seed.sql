@@ -147,7 +147,10 @@ values
   ('property','দলিল/খতিয়ান',               'Deed / khatiyan',          'high',   'মালিকানার প্রমাণ', 1),
   ('property','মৌজা ম্যাপ',                 'Mouza map',                'medium', 'সীমানা নির্ধারণ', 2),
   ('women_child','মেডিকেল রিপোর্ট',          'Medical report',           'high',   'প্রমাণ সংরক্ষণ', 1),
-  ('women_child','নিরাপত্তা আবেদন খসড়া',     'Protection application draft','high','জরুরি সুরক্ষা', 2);
+  ('women_child','নিরাপত্তা আবেদন খসড়া',     'Protection application draft','high','জরুরি সুরক্ষা', 2),
+  ('labor',   'নিয়োগপত্র / চাকরির প্রমাণপত্র',  'Appointment letter / employment proof', 'high',   'চাকরির সম্পর্কের প্রমাণ', 1),
+  ('labor',   'বকেয়া বেতন ও নোটিশের কাগজ/পে-স্লিপ', 'Unpaid wages notice / pay slips', 'high',   'অর্থদাবির পরিমাণ নির্ধারণ', 2),
+  ('labor',   'এনআইডি বা কর্মস্থলের আইডি কার্ড কপি', 'NID or workplace ID copy',        'medium', 'পরিচয় যাচাই', 3);
 
 -- Per-case instances for the bail case: first item approved, rest pending.
 insert into checklist_items (case_id, template_id, item_name_bn, importance, status, approved_by, approved_at)

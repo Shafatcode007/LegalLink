@@ -64,13 +64,15 @@ describe('TRD §7.2 — the approved template set is delivered to the model', ()
     expect(payload.checklist_template).toHaveLength(TEMPLATES.criminal.length);
   });
 
-  it('labor (empty template, R13) delivers an empty set without breaking the schema', async () => {
+  it('labor (populated template, DEF-002 fix) delivers the full approved set within schema', async () => {
+    expect(TEMPLATES.labor.length).toBeGreaterThanOrEqual(2);
     const { provider, calls } = scripted([validOutput('labor')]);
     const service = new AiService({}, { triageProvider: provider });
     const result = await service.triage({ case_type: 'labor', answers: {} });
     expect(() => TriageResponseSchema.parse(result)).not.toThrow();
     const payload = JSON.parse(calls[0]) as Record<string, any>;
-    expect(payload.checklist_template).toEqual([]);
+    expect(payload.checklist_template).toHaveLength(TEMPLATES.labor.length);
+    expect(result.checklist.length).toBeGreaterThan(0);
   });
 
   it('mock provider path is unaffected', async () => {
