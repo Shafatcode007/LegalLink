@@ -157,7 +157,7 @@ describe('S6-3 kill-switch — triage degrades to template under every provider-
     expect(fetchSpy).not.toHaveBeenCalled();
   });
 
-  it('labor case_type: empty template checklist (R13) stays schema-valid', async () => {
+  it('labor case_type: populated template checklist (DEF-002 fix) stays schema-valid under provider-down', async () => {
     vi.stubGlobal('fetch', throwingFault(new TypeError('provider down')));
     const { status, body } = await post(
       '/v1/ai/triage',
@@ -167,7 +167,7 @@ describe('S6-3 kill-switch — triage degrades to template under every provider-
     expect(status).toBe(200);
     expect(() => TriageResponseSchema.parse(body)).not.toThrow();
     expect(body.case_type).toBe('labor');
-    expect(body.checklist).toEqual([]);
+    expect(body.checklist.length).toBeGreaterThan(0);
     expect(body.model).toBe('template');
     expect(body.fallback_used).toBe(true);
     expect(body.disclaimer_bn).toBe(DISCLAIMER_TRIAGE);

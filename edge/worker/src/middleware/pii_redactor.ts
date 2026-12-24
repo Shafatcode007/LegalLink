@@ -3,8 +3,10 @@ export interface RedactionResult {
   restore: (text: string) => string;
 }
 
+const UUID_RE = /[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}/g;
 const PHONE_RE = /(?:\+?8801\d{9}|01[3-9]\d{8})/g;
-const NID_RE = /\b\d{10,17}\b/g;
+const NID_RE = /\b\d{10,}\b/g;
+const UUID_SLOT_RE = /\u0001(\d+)\u0001/g;
 
 function escapeRegExp(value: string): string {
   return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -13,6 +15,8 @@ function escapeRegExp(value: string): string {
 /**
  * Redacts Bangladeshi phone numbers, NIDs, and caller-supplied names before any
  * external model call, keeping an ordered placeholder map for re-hydration.
+ * Full UUIDs are slot-protected first so their digit groups never look like
+ * NIDs, while hyphen-labelled runs such as NID-1234567890123 still redact.
  */
 export function redactPii(text: string, names: string[] = []): RedactionResult {
   const buckets = new Map<string, string[]>();
@@ -23,9 +27,15 @@ export function redactPii(text: string, names: string[] = []): RedactionResult {
     else buckets.set(token, [original]);
   };
 
+  const uuids: string[] = [];
   let redacted = text.replace(PHONE_RE, (match) => {
     remember('[PHONE]', match);
     return '[PHONE]';
+  });
+
+  redacted = redacted.replace(UUID_RE, (match) => {
+    uuids.push(match);
+    return `\u0001${uuids.length - 1}\u0001`;
   });
 
   redacted = redacted.replace(NID_RE, (match) => {
@@ -42,6 +52,8 @@ export function redactPii(text: string, names: string[] = []): RedactionResult {
       return token;
     });
   });
+
+  redacted = redacted.replace(UUID_SLOT_RE, (_slot, index: string) => uuids[Number(index)] ?? '');
 
   const restore = (value: string): string => {
     let output = value;

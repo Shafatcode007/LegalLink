@@ -365,4 +365,40 @@ describe('S6-4 R3 usageMetadata telemetry (tokens) without breaking the word-cou
     expect(body.model).toBe('template');
     expect(body.fallback_used).toBe(true);
   });
+
+  it('prefers totalTokenCount over candidatesTokenCount when both present', async () => {
+    vi.stubGlobal(
+      'fetch',
+      async () => ({ ok: true, json: async () => geminiPayload(validText, { usageMetadata: { totalTokenCount: 999, candidatesTokenCount: 77 } }) }) as any,
+    );
+    const { body } = await summarize(
+      { raw_notes: 'টোকেন অগ্রাধিকার পরীক্ষা', case_type: 'bail', language: 'bn' },
+      await geminiEnv(),
+    );
+    expect(body.tokens).toBe(999);
+  });
+
+  it('malformed usageMetadata never throws and falls through to the model-JSON tokens chain', async () => {
+    vi.stubGlobal(
+      'fetch',
+      async () => ({ ok: true, json: async () => geminiPayload(validText, { usageMetadata: { totalTokenCount: 'oops', candidatesTokenCount: -5 } }) }) as any,
+    );
+    const first = await summarize(
+      { raw_notes: 'টোকেন ভুল এক', case_type: 'bail', language: 'bn' },
+      await geminiEnv(),
+    );
+    expect(first.status).toBe(200);
+    expect(first.body.tokens).toBe(42);
+
+    resetMetricsForTests();
+    vi.stubGlobal(
+      'fetch',
+      async () => ({ ok: true, json: async () => geminiPayload(validText, { usageMetadata: 'junk' }) }) as any,
+    );
+    const second = await summarize(
+      { raw_notes: 'টোকেন ভুল দুই', case_type: 'bail', language: 'bn' },
+      await geminiEnv(),
+    );
+    expect(second.body.tokens).toBe(42);
+  });
 });

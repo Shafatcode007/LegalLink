@@ -37,7 +37,11 @@ export const TEMPLATES: Record<CaseType, readonly TemplateItem[]> = {
     { item_name_bn: 'দলিল/খতিয়ান', importance: 'high', reason_bn: 'মালিকানার প্রমাণ' },
     { item_name_bn: 'মৌজা ম্যাপ', importance: 'medium', reason_bn: 'সীমানা নির্ধারণ' },
   ],
-  labor: [],
+  labor: [
+    { item_name_bn: 'নিয়োগপত্র / চাকরির প্রমাণপত্র', importance: 'high', reason_bn: 'চাকরির সম্পর্কের প্রমাণ' },
+    { item_name_bn: 'বকেয়া বেতন ও নোটিশের কাগজ/পে-স্লিপ', importance: 'high', reason_bn: 'অর্থদাবির পরিমাণ নির্ধারণ' },
+    { item_name_bn: 'এনআইডি বা কর্মস্থলের আইডি কার্ড কপি', importance: 'medium', reason_bn: 'পরিচয় যাচাই' },
+  ],
   women_child: [
     { item_name_bn: 'মেডিকেল রিপোর্ট', importance: 'high', reason_bn: 'প্রমাণ সংরক্ষণ' },
     { item_name_bn: 'নিরাপত্তা আবেদন খসড়া', importance: 'high', reason_bn: 'জরুরি সুরক্ষা' },
