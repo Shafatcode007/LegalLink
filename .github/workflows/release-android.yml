@@ -1,0 +1,309 @@
+name: Android release
+
+# TRD §11.4: tag v*.*.* -> signed APK -> GitHub Release with changelog.
+# The pull_request trigger only fires when this file changes, so the workflow
+# is exercised in its own PR. Without signing secrets the release APK is
+# unsigned and a throwaway-key "qa-testsigned" copy is produced for testers.
+
+on:
+  push:
+    tags: ['v*.*.*']
+  pull_request:
+    branches: [main]
+    paths: ['.github/workflows/release-android.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-android-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  build:
+    name: Build release APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      # Job-level so steps can test presence; `if:` cannot read `secrets`.
+      ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+      ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+      ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+      ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+      GRADLE_OPTS: -Dorg.gradle.jvmargs=-Xmx2g -Dorg.gradle.workers.max=2
+      APP_DIR: apps/legal_link
+      KEYSTORE_FILE: release-keystore.jks
+      SIZE_LIMIT_BYTES: '52428800' # 50 MiB
+    outputs:
+      mode: ${{ steps.mode.outputs.mode }}
+      signed_artifact: ${{ steps.names.outputs.signed }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: 3.47.7
+          channel: stable
+          cache: true
+
+      - name: Determine signing mode
+        id: mode
+        run: |
+          set -euo pipefail
+          missing=()
+          for name in ANDROID_KEYSTORE_BASE64 ANDROID_KEYSTORE_PASSWORD ANDROID_KEY_ALIAS ANDROID_KEY_PASSWORD; do
+            [ -n "${!name:-}" ] || missing+=("$name")
+          done
+          case ${#missing[@]} in
+            0) mode=signed ;;
+            4)
+              mode=unsigned
+              echo "::warning title=Unsigned release::No Android signing secrets are set. The release APK is UNSIGNED and Android will not install it. A qa-testsigned copy is produced for testers only."
+              ;;
+            *)
+              echo "::error title=Incomplete signing secrets::Set all four signing secrets or none. Missing: ${missing[*]}"
+              exit 1
+              ;;
+          esac
+          echo "mode=$mode" >> "$GITHUB_OUTPUT"
+          echo "Signing mode: $mode"
+
+      - name: Resolve version label
+        id: names
+        env:
+          REF_TYPE: ${{ github.ref_type }}
+          REF_NAME: ${{ github.ref_name }}
+          SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          pub_version=$(sed -n 's/^version:[[:space:]]*//p' "$APP_DIR/pubspec.yaml" | head -n1 | tr -d '[:space:]')
+          [ -n "$pub_version" ] || { echo "::error::No version: line in $APP_DIR/pubspec.yaml"; exit 1; }
+          if [ "$REF_TYPE" = tag ]; then
+            label=$REF_NAME
+            if [ "${REF_NAME#v}" != "${pub_version%%+*}" ]; then
+              echo "::warning title=Version mismatch::Tag $REF_NAME does not match pubspec version $pub_version"
+            fi
+          else
+            label="${pub_version/+/-b}-${SHA:0:7}"
+          fi
+          {
+            echo "label=$label"
+            echo "signed=legallink-$label-signed"
+            echo "unsigned=legallink-$label-unsigned"
+            echo "qa=legallink-$label-qa-testsigned"
+          } >> "$GITHUB_OUTPUT"
+          echo "Version label: $label (pubspec $pub_version)"
+
+      - name: Write signing config
+        if: steps.mode.outputs.mode == 'signed'
+        run: |
+          set -euo pipefail
+          umask 077
+          android_dir="$APP_DIR/android"
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$android_dir/$KEYSTORE_FILE"
+          [ -s "$android_dir/$KEYSTORE_FILE" ] || { echo "::error::ANDROID_KEYSTORE_BASE64 decoded to an empty file"; exit 1; }
+          if ! keytool -list -keystore "$android_dir/$KEYSTORE_FILE" -storepass:env ANDROID_KEYSTORE_PASSWORD \
+               -alias "$ANDROID_KEY_ALIAS" > /dev/null 2>&1; then
+            echo "::error::Keystore could not be opened with ANDROID_KEYSTORE_PASSWORD, or alias ANDROID_KEY_ALIAS is not in it"
+            exit 1
+          fi
+          esc() { printf '%s' "${1//\\/\\\\}"; } # java.util.Properties treats \ as an escape
+          {
+            printf 'storeFile=%s\n' "$KEYSTORE_FILE"
+            printf 'storePassword=%s\n' "$(esc "$ANDROID_KEYSTORE_PASSWORD")"
+            printf 'keyAlias=%s\n' "$(esc "$ANDROID_KEY_ALIAS")"
+            printf 'keyPassword=%s\n' "$(esc "$ANDROID_KEY_PASSWORD")"
+          } > "$android_dir/key.properties"
+          echo "Wrote android/key.properties and android/$KEYSTORE_FILE"
+
+      - name: Build release APK (live-auth)
+        working-directory: ${{ env.APP_DIR }}
+        run: |
+          set -euo pipefail
+          flutter pub get
+          flutter build apk --release --dart-define=USE_SUPABASE_AUTH=true
+
+      - name: Locate APK
+        id: apk
+        env:
+          MODE: ${{ steps.mode.outputs.mode }}
+          SIGNED_NAME: ${{ steps.names.outputs.signed }}
+          UNSIGNED_NAME: ${{ steps.names.outputs.unsigned }}
+        run: |
+          set -euo pipefail
+          src="$APP_DIR/build/app/outputs/flutter-apk/app-release.apk"
+          if [ ! -f "$src" ]; then
+            src=$(find "$APP_DIR/build/app/outputs" -type f -name '*release*.apk' 2>/dev/null | sort | head -n1 || true)
+          fi
+          if [ -z "$src" ] || [ ! -f "$src" ]; then
+            echo "::error::No release APK found under $APP_DIR/build/app/outputs"
+            find "$APP_DIR/build/app/outputs" -type f 2>/dev/null || true
+            exit 1
+          fi
+          out_dir="$RUNNER_TEMP/apk"
+          mkdir -p "$out_dir"
+          if [ "$MODE" = signed ]; then name=$SIGNED_NAME; else name=$UNSIGNED_NAME; fi
+          cp "$src" "$out_dir/$name.apk"
+          echo "path=$out_dir/$name.apk" >> "$GITHUB_OUTPUT"
+          echo "Built $src -> $out_dir/$name.apk"
+
+      - name: Find Android build-tools
+        id: bt
+        run: |
+          set -euo pipefail
+          sdk="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
+          [ -n "$sdk" ] || { echo "::error::ANDROID_HOME is not set"; exit 1; }
+          bt=$(find "$sdk/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -n1)
+          [ -x "$bt/apksigner" ] && [ -x "$bt/zipalign" ] || { echo "::error::apksigner/zipalign not found in $bt"; exit 1; }
+          echo "dir=$bt" >> "$GITHUB_OUTPUT"
+          echo "Using build-tools $(basename "$bt")"
+
+      - name: Create QA test-signed copy
+        id: qa
+        if: steps.mode.outputs.mode == 'unsigned'
+        env:
+          BT: ${{ steps.bt.outputs.dir }}
+          SRC: ${{ steps.apk.outputs.path }}
+          QA_NAME: ${{ steps.names.outputs.qa }}
+        run: |
+          set -euo pipefail
+          if "$BT/apksigner" verify "$SRC" > /dev/null 2>&1; then
+            echo "::warning title=Unexpected signature::The 'unsigned' release APK already verifies; check the Gradle signing config"
+          fi
+          QA_PW=$(openssl rand -hex 24)
+          echo "::add-mask::$QA_PW"
+          export QA_PW
+          ks="$RUNNER_TEMP/qa-testsign.jks"
+          keytool -genkeypair -keystore "$ks" -alias qa -keyalg RSA -keysize 2048 -validity 30 \
+            -storepass:env QA_PW -keypass:env QA_PW \
+            -dname "CN=LegalLink QA test signing - NOT FOR RELEASE" > /dev/null 2>&1
+          usage=$("$BT/zipalign" 2>&1 || true)
+          if [[ $usage == *"-P "* ]]; then align=(-P 16); else align=(-p); fi
+          aligned="$RUNNER_TEMP/qa-aligned.apk"
+          out="$(dirname "$SRC")/$QA_NAME.apk"
+          "$BT/zipalign" "${align[@]}" -f 4 "$SRC" "$aligned"
+          "$BT/apksigner" sign --ks "$ks" --ks-key-alias qa --ks-pass env:QA_PW --key-pass env:QA_PW \
+            --out "$out" "$aligned"
+          rm -f "$aligned" "$out.idsig"
+          echo "path=$out" >> "$GITHUB_OUTPUT"
+          echo "QA test-signed copy: $out"
+
+      - name: Verify signatures
+        env:
+          BT: ${{ steps.bt.outputs.dir }}
+          MODE: ${{ steps.mode.outputs.mode }}
+          RELEASE_APK: ${{ steps.apk.outputs.path }}
+          QA_APK: ${{ steps.qa.outputs.path }}
+        run: |
+          set -euo pipefail
+          if [ "$MODE" = signed ]; then targets=("$RELEASE_APK"); else targets=("$QA_APK"); fi
+          for apk in "${targets[@]}"; do
+            echo "::group::apksigner verify $(basename "$apk")"
+            if ! "$BT/apksigner" verify --verbose --print-certs "$apk"; then
+              echo "::endgroup::"
+              echo "::error::Signature verification failed for $(basename "$apk")"
+              exit 1
+            fi
+            echo "::endgroup::"
+          done
+
+      - name: Report APK size
+        env:
+          MODE: ${{ steps.mode.outputs.mode }}
+          RELEASE_APK: ${{ steps.apk.outputs.path }}
+          QA_APK: ${{ steps.qa.outputs.path }}
+          REF_TYPE: ${{ github.ref_type }}
+        run: |
+          set -euo pipefail
+          {
+            echo "## Android release APK"
+            echo ""
+            echo "Signing mode: **$MODE** · build: \`--release --dart-define=USE_SUPABASE_AUTH=true\`"
+            echo ""
+            echo "| APK | Bytes | MiB |"
+            echo "|---|---:|---:|"
+          } >> "$GITHUB_STEP_SUMMARY"
+          for apk in "$RELEASE_APK" ${QA_APK:+"$QA_APK"}; do
+            bytes=$(stat -c %s "$apk")
+            mib=$(awk -v b="$bytes" 'BEGIN { printf "%.2f", b / 1048576 }')
+            echo "$(basename "$apk"): $bytes bytes ($mib MiB)"
+            echo "| \`$(basename "$apk")\` | $bytes | $mib |" >> "$GITHUB_STEP_SUMMARY"
+            if [ "$bytes" -ge "$SIZE_LIMIT_BYTES" ]; then
+              echo "::warning title=APK over 50 MiB::$(basename "$apk") is $bytes bytes ($mib MiB); budget is below $SIZE_LIMIT_BYTES bytes"
+            fi
+          done
+          if [ "$MODE" = unsigned ]; then
+            echo "" >> "$GITHUB_STEP_SUMMARY"
+            echo "> The release APK is **unsigned** (no signing secrets). The \`qa-testsigned\` copy uses a throwaway key: testers must uninstall any earlier build first. Never distribute it as a release." >> "$GITHUB_STEP_SUMMARY"
+            if [ "$REF_TYPE" = tag ]; then
+              echo "::warning title=No GitHub Release::Tag build without signing secrets; no Release will be published"
+            fi
+          fi
+
+      - name: Upload signed APK
+        if: steps.mode.outputs.mode == 'signed'
+        uses: actions/upload-artifact@v7
+        with:
+          name: ${{ steps.names.outputs.signed }}
+          path: ${{ steps.apk.outputs.path }}
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Upload unsigned APK
+        if: steps.mode.outputs.mode == 'unsigned'
+        uses: actions/upload-artifact@v7
+        with:
+          name: ${{ steps.names.outputs.unsigned }}
+          path: ${{ steps.apk.outputs.path }}
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Upload QA test-signed APK
+        if: steps.mode.outputs.mode == 'unsigned'
+        uses: actions/upload-artifact@v7
+        with:
+          name: ${{ steps.names.outputs.qa }}
+          path: ${{ steps.qa.outputs.path }}
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Remove signing material
+        if: always()
+        run: |
+          rm -f "$APP_DIR/android/key.properties" "$APP_DIR/android/$KEYSTORE_FILE" "$RUNNER_TEMP/qa-testsign.jks"
+
+  release:
+    name: Publish GitHub Release
+    needs: build
+    # Real signing on a pushed tag only; unsigned or test-signed APKs are never released.
+    if: github.event_name == 'push' && github.ref_type == 'tag' && needs.build.outputs.mode == 'signed'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: ${{ needs.build.outputs.signed_artifact }}
+          path: dist
+
+      - name: Create release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          apks=(dist/*.apk)
+          [ ${#apks[@]} -eq 1 ] || { echo "::error::Expected exactly one signed APK, found ${#apks[@]}"; exit 1; }
+          gh release create "$TAG" "${apks[0]}" --repo "$REPO" --verify-tag --generate-notes --title "LegalLink $TAG"
