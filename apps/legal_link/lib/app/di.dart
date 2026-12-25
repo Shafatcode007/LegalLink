@@ -79,11 +79,7 @@ List<Override> createDiOverrides({
     adminVerificationRepository: adminVerificationRepository,
   );
   return [
-    advocateWorkProvider.overrideWith(
-      (ref) => AppConfig.useSupabaseAuth
-          ? SupabaseAdvocateWork(Supabase.instance.client)
-          : DemoAdvocateWork(),
-    ),
+    advocateWorkProvider.overrideWith((ref) => _workRepository()),
     adminRepositoryProvider.overrideWith((ref) => concreteAdminRepo),
     adminVerificationRepositoryProvider.overrideWith(
       (ref) => concreteVerificationRepo,
@@ -361,3 +357,7 @@ Future<void> _saveTriage(Map<String, dynamic> input) async {
     rethrow;
   }
 }
+
+AdvocateWork _workRepository() => AppConfig.useSupabaseAuth
+    ? SupabaseAdvocateWork(Supabase.instance.client)
+    : DemoAdvocateWork();

@@ -30,6 +30,26 @@ class _WorkCasesState extends State<WorkCases> {
     _View.reviews => row.reviews,
     _View.bills => row.outstanding,
   };
+  Widget _empty(AppLocalizations l) => Card(
+    child: Padding(
+      padding: const EdgeInsets.all(24),
+      child: Column(
+        children: [
+          const Icon(
+            Icons.folder_open_rounded,
+            size: 40,
+            color: AppColors.brass,
+          ),
+          const SizedBox(height: 12),
+          Text(l.workNoCases, style: Theme.of(context).textTheme.titleMedium),
+          if (widget.canAccept) ...[
+            const SizedBox(height: 8),
+            Text(l.workNoCasesHint, textAlign: TextAlign.center),
+          ],
+        ],
+      ),
+    ),
+  );
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
@@ -47,29 +67,7 @@ class _WorkCasesState extends State<WorkCases> {
         Text(l.workCases, style: Theme.of(context).textTheme.headlineSmall),
         const SizedBox(height: 12),
         if (widget.rows.isEmpty)
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(24),
-              child: Column(
-                children: [
-                  const Icon(
-                    Icons.folder_open_rounded,
-                    size: 40,
-                    color: AppColors.brass,
-                  ),
-                  const SizedBox(height: 12),
-                  Text(
-                    l.workNoCases,
-                    style: Theme.of(context).textTheme.titleMedium,
-                  ),
-                  if (widget.canAccept) ...[
-                    const SizedBox(height: 8),
-                    Text(l.workNoCasesHint, textAlign: TextAlign.center),
-                  ],
-                ],
-              ),
-            ),
-          )
+          _empty(l)
         else ...[
           Wrap(
             spacing: 8,
@@ -119,12 +117,6 @@ class _CaseCard extends StatelessWidget {
     final id = Uri.encodeComponent(row.id);
     final date = DateTime.tryParse(row.nextDate ?? '');
     final title = row.number.isEmpty ? _type(l) : row.number;
-    Widget action(IconData icon, String label, String path) => TextButton.icon(
-      style: TextButton.styleFrom(minimumSize: const Size(48, 48)),
-      onPressed: () => open(path),
-      icon: Icon(icon),
-      label: Text(label),
-    );
     return Card(
       margin: const EdgeInsets.only(bottom: 16),
       child: Padding(
@@ -155,35 +147,41 @@ class _CaseCard extends StatelessWidget {
                 ),
               ),
             const Divider(height: 24),
-            Wrap(
-              spacing: 6,
-              children: [
-                if (!row.closed)
-                  action(
-                    Icons.edit_note,
-                    l.workNote,
-                    '/cases/$id/hearings/new',
-                  ),
-                action(Icons.timeline, l.workTimeline, '/cases/$id'),
-                action(
-                  Icons.fact_check_outlined,
-                  row.reviews == 0
-                      ? l.workDocuments
-                      : '${l.workDocuments} (${row.reviews})',
-                  '/cases/$id/checklist',
-                ),
-                action(
-                  Icons.receipt_long_outlined,
-                  row.outstanding == 0
-                      ? l.workInvoices
-                      : '${l.workInvoices} (${row.outstanding})',
-                  '/invoices?caseId=$id',
-                ),
-              ],
-            ),
+            _actions(l, id),
           ],
         ),
       ),
+    );
+  }
+
+  Widget _actions(AppLocalizations l, String id) {
+    Widget action(IconData icon, String label, String path) => TextButton.icon(
+      style: TextButton.styleFrom(minimumSize: const Size(48, 48)),
+      onPressed: () => open(path),
+      icon: Icon(icon),
+      label: Text(label),
+    );
+    return Wrap(
+      spacing: 6,
+      children: [
+        if (!row.closed)
+          action(Icons.edit_note, l.workNote, '/cases/$id/hearings/new'),
+        action(Icons.timeline, l.workTimeline, '/cases/$id'),
+        action(
+          Icons.fact_check_outlined,
+          row.reviews == 0
+              ? l.workDocuments
+              : '${l.workDocuments} (${row.reviews})',
+          '/cases/$id/checklist',
+        ),
+        action(
+          Icons.receipt_long_outlined,
+          row.outstanding == 0
+              ? l.workInvoices
+              : '${l.workInvoices} (${row.outstanding})',
+          '/invoices?caseId=$id',
+        ),
+      ],
     );
   }
 }
