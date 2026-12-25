@@ -22,6 +22,9 @@ export interface Bindings {
   SUMMARIZE_CACHE?: KVNamespace;
   /** Supabase service role key for logging triage/summary sessions (server-side only). */
   SUPABASE_SERVICE_ROLE_KEY?: string;
+  /** Server-side sending-only API key for the verified LegalLink sender. */
+  RESEND_API_KEY?: string;
+  LOGIN_EMAIL_FROM?: string;
   /** S6-4 quota alert tuning (optional). Defaults: 80 / 1500 / 1000. */
   QUOTA_WARN_PCT?: string;
   GEMINI_DAILY_QUOTA?: string;
