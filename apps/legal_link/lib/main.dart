@@ -4,6 +4,7 @@ import 'package:hive_flutter/hive_flutter.dart';
 import 'app/app.dart';
 import 'app/di.dart';
 import 'features/admin/admin.dart';
+import 'l10n/app_localizations.dart';
 import 'shared/shared.dart';
 
 Future<void> main() async {
@@ -42,6 +43,8 @@ class LegalLinkApp extends StatelessWidget {
         ),
         useMaterial3: true,
       ),
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: AppLocalizations.supportedLocales,
       home: const AdminVerificationQueueScreen(),
     );
   }

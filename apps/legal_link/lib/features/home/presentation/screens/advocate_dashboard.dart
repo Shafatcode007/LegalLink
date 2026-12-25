@@ -84,6 +84,11 @@ class _DashboardState extends ConsumerState<AdvocateDashboard>
         title: Text(l.practiceTitle),
         actions: [
           IconButton(
+            tooltip: l.adminInbox,
+            onPressed: () => _open('/platform-notices'),
+            icon: const Icon(Icons.notifications_outlined),
+          ),
+          IconButton(
             tooltip: l.refreshAction,
             onPressed: () {
               _refresh();

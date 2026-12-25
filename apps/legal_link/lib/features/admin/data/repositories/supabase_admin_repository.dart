@@ -1,3 +1,4 @@
+import '../../domain/entities/admin_failure.dart';
 import '../../domain/entities/advocate_verification_item.dart';
 import '../../domain/repositories/admin_repository.dart';
 import '../../domain/repositories/admin_verification_repository.dart';
@@ -36,7 +37,12 @@ class SupabaseAdminRepository
     if (signedUrl != null) {
       return signedUrl;
     }
-    // Fallback safe URL
+    if (_dataSource.activeClient != null) {
+      throw const AdminNetworkFailure(
+        message: 'Unable to sign the document URL',
+      );
+    }
+    // Mock URLs are used in the local demo.
     final cleanPath = storagePath.startsWith('http')
         ? storagePath.split('?').first
         : 'https://storage.legallink.bd/$storagePath';

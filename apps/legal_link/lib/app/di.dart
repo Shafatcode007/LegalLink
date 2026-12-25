@@ -6,6 +6,8 @@ library;
 
 import '../features/home/data/advocate_work_repository.dart';
 import '../features/home/domain/advocate_work.dart';
+import '../features/admin/data/repositories/supabase_admin_workspace.dart';
+import '../features/admin/domain/admin_workspace.dart';
 import 'notice_alerts.dart';
 import '../features/cases/domain/notice_alerts.dart';
 
@@ -87,6 +89,7 @@ List<Override> createDiOverrides({
     adminVerificationRepository: adminVerificationRepository,
   );
   return [
+    ..._adminWorkspaceOverrides(),
     advocateWorkProvider.overrideWith((ref) => _workRepository()),
     adminRepositoryProvider.overrideWith((ref) => concreteAdminRepo),
     adminVerificationRepositoryProvider.overrideWith(
@@ -396,3 +399,10 @@ Future<void> _saveTriage(Map<String, dynamic> input) async {
 AdvocateWork _workRepository() => AppConfig.useSupabaseAuth
     ? SupabaseAdvocateWork(Supabase.instance.client)
     : DemoAdvocateWork();
+
+List<Override> _adminWorkspaceOverrides() => [
+  if (AppConfig.useSupabaseAuth)
+    adminWorkspaceProvider.overrideWith(
+      (ref) => SupabaseAdminWorkspace(Supabase.instance.client),
+    ),
+];

@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../shared/shared.dart';
+import '../../../../l10n/app_localizations.dart';
+import '../../domain/admin_workspace.dart';
 import '../providers/admin_verification_provider.dart';
 import '../widgets/advocate_verification_card.dart';
 import '../widgets/document_preview_dialog.dart';
@@ -26,18 +28,36 @@ class _AdminVerificationQueueScreenState
     extends ConsumerState<AdminVerificationQueueScreen> {
   final Set<String> _resolvingSignedUrlIds = {};
 
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && ref.read(adminWorkspaceProvider) != null) {
+        ref.read(adminVerificationProvider.notifier).load();
+      }
+    });
+  }
+
   Future<void> _handleViewDocumentPreview(
     BuildContext context,
-    AdvocateVerificationItem item,
-  ) async {
+    AdvocateVerificationItem item, {
+    bool isNid = false,
+  }) async {
     setState(() => _resolvingSignedUrlIds.add(item.id));
     try {
       // Ensure signed URL is fresh (15-min window per ADR-011)
-      if (!item.isSignedUrlValid) {
+      if (ref.read(adminWorkspaceProvider) != null || !item.isSignedUrlValid) {
         await ref
             .read(adminVerificationProvider.notifier)
-            .getSignedUrlFor(item.id);
+            .getSignedUrlFor(item.id, isNid: isNid);
       }
+    } catch (_) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(AppLocalizations.of(context).adminLoadError)),
+        );
+      }
+      return;
     } finally {
       if (mounted) {
         setState(() => _resolvingSignedUrlIds.remove(item.id));
@@ -52,17 +72,21 @@ class _AdminVerificationQueueScreenState
     DocumentPreviewDialog.show(
       context,
       advocate: freshItem,
+      isNid: isNid,
       onApprove: () => _handleApprove(context, item.id),
       onReject: () => _handleReject(context, item.id),
-      onRefreshSignedUrl: () =>
-          ref.read(adminVerificationProvider.notifier).getSignedUrlFor(item.id),
+      onRefreshSignedUrl: () => ref
+          .read(adminVerificationProvider.notifier)
+          .getSignedUrlFor(item.id, isNid: isNid),
     );
   }
 
   Future<void> _handleApprove(BuildContext context, String advocateId) async {
     final notifier = ref.read(adminVerificationProvider.notifier);
     await notifier.approve(advocateId);
-    if (!context.mounted) return;
+    if (!context.mounted || ref.read(adminVerificationProvider).hasError) {
+      return;
+    }
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(
         backgroundColor: AppColors.verifiedForest,
@@ -82,7 +106,9 @@ class _AdminVerificationQueueScreenState
         advocateId,
         reason: reason.isNotEmpty ? reason : null,
       );
-      if (!context.mounted) return;
+      if (!context.mounted || ref.read(adminVerificationProvider).hasError) {
+        return;
+      }
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           backgroundColor: AppColors.oxford,
@@ -238,6 +264,9 @@ class _AdminVerificationQueueScreenState
           item: item,
           isResolvingUrl: _resolvingSignedUrlIds.contains(item.id),
           onPreview: () => _handleViewDocumentPreview(context, item),
+          onPreviewNid: item.nidUrl == null || item.nidUrl!.isEmpty
+              ? null
+              : () => _handleViewDocumentPreview(context, item, isNid: true),
           onApprove: () => _handleApprove(context, item.id),
           onReject: () => _handleReject(context, item.id),
           onOpenProfile: () => _openProfile(context, item.id),

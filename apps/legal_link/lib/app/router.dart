@@ -1,6 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../features/admin/presentation/screens/admin_directory.dart';
+import '../features/admin/presentation/screens/workspace_notices.dart';
 import '../features/admin/presentation/screens/admin_verification_queue_screen.dart';
 import '../features/admin/presentation/screens/advocate_profile_view_screen.dart';
 import '../features/advocate_discovery/presentation/screens/advocate_profile_screen.dart';
@@ -27,6 +29,7 @@ import '../features/triage/presentation/screens/triage_form_screen.dart';
 import 'client_shell.dart';
 import 'case_picker.dart';
 import 'config.dart';
+import 'workspace_navigation.dart';
 
 final routerProvider = Provider<GoRouter>((ref) {
   final auth = ref.watch(authControllerProvider);
@@ -67,29 +70,30 @@ List<RouteBase> _buildRoutes(AuthState auth) => [
     path: '/profile',
     builder: (context, state) => const MinimalProfileScreen(),
   ),
-  GoRoute(
+  WorkspaceRoute(
     path: '/advocate-registration',
     builder: (context, state) =>
         AdvocateRegistrationScreen(userId: auth.user!.id),
   ),
   _buildShellRoute(auth),
-  GoRoute(
+  ..._adminWorkspaceRoutes(),
+  WorkspaceRoute(
     path: '/sos/inbox',
     builder: (context, state) => const AdvocateSosInboxScreen(),
   ),
-  GoRoute(
+  WorkspaceRoute(
     path: '/advocate/requests',
     builder: (context, state) => const IncomingRequestsScreen(),
   ),
-  GoRoute(
+  WorkspaceRoute(
     path: '/sos/new',
     builder: (context, state) => const SosBroadcastFormScreen(),
   ),
-  GoRoute(
+  WorkspaceRoute(
     path: '/admin/queue',
     builder: (context, state) => const AdminVerificationQueueScreen(),
   ),
-  GoRoute(
+  WorkspaceRoute(
     path: '/advocate/profile',
     builder: (context, state) =>
         AdvocateProfileViewScreen(advocateId: auth.user!.id),
@@ -105,17 +109,20 @@ ShellRoute _buildShellRoute(AuthState auth) => ShellRoute(
         )
       : child,
   routes: [
-    GoRoute(path: '/home', builder: (context, state) => const HomeScreen()),
-    GoRoute(
+    WorkspaceRoute(
+      path: '/home',
+      builder: (context, state) => const HomeScreen(),
+    ),
+    WorkspaceRoute(
       path: '/sos',
       builder: (context, state) => SosScreen(contactPhone: auth.user!.phone),
     ),
-    GoRoute(
+    WorkspaceRoute(
       path: '/triage',
       builder: (context, state) =>
           TriageFormScreen(caseId: state.uri.queryParameters['caseId']),
     ),
-    GoRoute(
+    WorkspaceRoute(
       path: '/advocates',
       builder: (context, state) => AdvocatesScreen(
         initialType: state.uri.queryParameters['type'],
@@ -123,7 +130,7 @@ ShellRoute _buildShellRoute(AuthState auth) => ShellRoute(
         initialCourt: state.uri.queryParameters['court'],
       ),
     ),
-    GoRoute(
+    WorkspaceRoute(
       path: '/advocates/:advocateId',
       builder: (context, state) => AdvocateProfileScreen(
         advocateId: state.pathParameters['advocateId']!,
@@ -186,8 +193,11 @@ String? _redirectWithProfile(AuthState auth, String path) {
   }
   if (path == '/sos' && auth.user!.role == UserRole.client) return null;
   if (path == '/sos/new' && auth.user!.role == UserRole.client) return null;
-  if (path == '/admin/queue' && auth.user!.role == UserRole.admin) {
-    return null;
+  if (path == '/platform-notices') {
+    return auth.user!.role == UserRole.admin ? '/home' : null;
+  }
+  if (path.startsWith('/admin/')) {
+    return auth.user!.role == UserRole.admin ? null : '/home';
   }
   if (path == '/advocate/profile') return null;
   if ((path == '/advocates' || path.startsWith('/advocates/')) &&
@@ -201,21 +211,21 @@ String? _redirectWithProfile(AuthState auth, String path) {
 }
 
 List<RouteBase> _caseRoutes(AuthState auth) => [
-  GoRoute(
+  WorkspaceRoute(
     path: '/cases',
     builder: (_, state) => CasePicker(
       checklist: state.uri.queryParameters['checklist'] == 'true',
       target: state.uri.queryParameters['target'],
     ),
   ),
-  GoRoute(
+  WorkspaceRoute(
     path: '/checklist',
     redirect: (_, state) => _caseQueryRedirect(state, 'checklist=true'),
     builder: (context, state) => CaseChecklistScreen(
       caseId: state.uri.queryParameters['caseId'] ?? 'CASE-2026-DHAKA-001',
     ),
   ),
-  GoRoute(
+  WorkspaceRoute(
     path: '/invoices',
     redirect: (_, state) => _caseQueryRedirect(state, 'target=invoices'),
     builder: (context, state) => Bills(
@@ -223,7 +233,7 @@ List<RouteBase> _caseRoutes(AuthState auth) => [
       auth.user?.role == UserRole.advocate,
     ),
   ),
-  GoRoute(
+  WorkspaceRoute(
     path: '/hearing-log',
     redirect: (_, state) => _caseQueryRedirect(state, 'target=hearing-log'),
     builder: (context, state) => HearingLogScreen(
@@ -242,11 +252,11 @@ String? _caseQueryRedirect(GoRouterState state, String query) =>
 List<RouteBase> _caseDetailRoutes() => [
   // STRICTLY before /cases/:caseId so "new" and "lookup" are never
   // swallowed as an invalid :caseId UUID by the redirect guard above.
-  GoRoute(
+  WorkspaceRoute(
     path: '/cases/lookup',
     builder: (context, state) => const CaseLookupScreen(),
   ),
-  GoRoute(
+  WorkspaceRoute(
     path: '/cases/new',
     builder: (context, state) => NewCaseScreen(
       // Pre-fill from the lookup flow. NOTE: deliberately NOT a bare
@@ -258,19 +268,38 @@ List<RouteBase> _caseDetailRoutes() => [
       initialCourt: state.uri.queryParameters['court'],
     ),
   ),
-  GoRoute(
+  WorkspaceRoute(
     path: '/cases/:caseId',
     builder: (context, state) =>
         CaseDetailScreen(caseId: state.pathParameters['caseId']!),
   ),
-  GoRoute(
+  WorkspaceRoute(
     path: '/cases/:caseId/checklist',
     builder: (context, state) =>
         CaseChecklistScreen(caseId: state.pathParameters['caseId']!),
   ),
-  GoRoute(
+  WorkspaceRoute(
     path: '/cases/:caseId/hearings/new',
     builder: (context, state) =>
         HearingLogScreen(caseId: state.pathParameters['caseId']!),
+  ),
+];
+
+List<RouteBase> _adminWorkspaceRoutes() => [
+  WorkspaceRoute(
+    path: '/admin/clients',
+    builder: (_, _) => const AdminDirectory(advocates: false),
+  ),
+  WorkspaceRoute(
+    path: '/admin/advocates',
+    builder: (_, _) => const AdminDirectory(advocates: true),
+  ),
+  WorkspaceRoute(
+    path: '/admin/notices',
+    builder: (_, _) => const WorkspaceNotices(sent: true),
+  ),
+  WorkspaceRoute(
+    path: '/platform-notices',
+    builder: (_, _) => const WorkspaceNotices(sent: false),
   ),
 ];

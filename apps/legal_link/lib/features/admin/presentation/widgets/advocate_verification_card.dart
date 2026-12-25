@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../../../l10n/app_localizations.dart';
+
 import '../../../../shared/shared.dart';
 import '../../domain/entities/advocate_verification_item.dart';
 import 'verification_status_chip.dart';
@@ -11,6 +13,7 @@ class AdvocateVerificationCard extends StatelessWidget {
     required this.item,
     required this.isResolvingUrl,
     required this.onPreview,
+    this.onPreviewNid,
     required this.onApprove,
     required this.onReject,
     required this.onOpenProfile,
@@ -19,6 +22,7 @@ class AdvocateVerificationCard extends StatelessWidget {
   final AdvocateVerificationItem item;
   final bool isResolvingUrl;
   final VoidCallback onPreview;
+  final VoidCallback? onPreviewNid;
   final VoidCallback onApprove;
   final VoidCallback onReject;
   final VoidCallback onOpenProfile;
@@ -48,8 +52,15 @@ class AdvocateVerificationCard extends StatelessWidget {
             _buildCourtDivision(),
             const SizedBox(height: 14),
             _buildDocumentPreviewCard(),
+            if (onPreviewNid != null)
+              TextButton.icon(
+                style: TextButton.styleFrom(minimumSize: const Size(48, 48)),
+                onPressed: isResolvingUrl ? null : onPreviewNid,
+                icon: const Icon(Icons.badge_outlined),
+                label: Text(AppLocalizations.of(context).nidPhoto),
+              ),
             const SizedBox(height: 18),
-            _buildBottomActions(),
+            _buildBottomActions(context),
           ],
         ),
       ),
@@ -223,7 +234,7 @@ class AdvocateVerificationCard extends StatelessWidget {
     );
   }
 
-  Widget _buildBottomActions() {
+  Widget _buildBottomActions(BuildContext context) {
     if (item.status.isPending) {
       return Row(
         children: [
@@ -237,7 +248,7 @@ class AdvocateVerificationCard extends StatelessWidget {
           const SizedBox(width: 12),
           Expanded(
             child: AppButton.primary(
-              label: 'অনুমোদন (Approve)',
+              label: AppLocalizations.of(context).adminVerify,
               isFullWidth: true,
               onPressed: onApprove,
             ),
