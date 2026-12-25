@@ -27,6 +27,8 @@
   "adminSignOut": "সাইন আউট",
   "adminVerify": "আইনজীবী যাচাই করুন",
   "emailConfirmationRequired": "ইমেইলে নিশ্চিতকরণের লিংক দেখুন। তারপর সাইন ইন করে প্রোফাইল সম্পূর্ণ করুন।",
+  "dashboardOpenNotices": "সব বিজ্ঞপ্তি দেখুন",
+  "dashboardNoNotices": "এখনও কোনো প্ল্যাটফর্ম বিজ্ঞপ্তি নেই।",
   "workspaceBack": "ফিরে যান",
   "workspaceHome": "হোম",
   "practiceTitle": "আইনজীবীর ড্যাশবোর্ড",

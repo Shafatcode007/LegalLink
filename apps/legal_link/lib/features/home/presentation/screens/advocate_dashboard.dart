@@ -13,6 +13,7 @@ import '../../domain/advocate_work.dart';
 import '../widgets/advocate_registration_card.dart';
 import '../widgets/work_cases.dart';
 import '../../../../features/advocate_requests/presentation/widgets/incoming_requests_tile.dart';
+import '../widgets/dashboard_notices.dart';
 
 class AdvocateDashboard extends ConsumerStatefulWidget {
   const AdvocateDashboard({
@@ -135,6 +136,8 @@ class _DashboardState extends ConsumerState<AdvocateDashboard>
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         _header(l, enabled, app.hasValue, alerts),
+        const SizedBox(height: 16),
+        DashboardNotices(userId: id),
         const SizedBox(height: 16),
         // Additive inbox entry (PR follow-up): never touches the SOS
         // inbox count, verification card or case filter pills above/below.

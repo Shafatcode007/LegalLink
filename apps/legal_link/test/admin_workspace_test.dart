@@ -1,4 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:legal_link/features/admin/presentation/screens/workspace_notices.dart';
+import 'package:legal_link/features/home/presentation/widgets/dashboard_notices.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:legal_link/shared/shared.dart';
 import 'package:legal_link/features/admin/domain/admin_workspace.dart';
@@ -7,6 +11,7 @@ import 'package:legal_link/l10n/app_localizations.dart';
 
 class _Workspace implements AdminWorkspace {
   final attempts = <NoticeDraft>[];
+  List<WorkspaceNotice> received = [];
   @override
   Future<int> pendingCount() async => 0;
   @override
@@ -29,10 +34,57 @@ class _Workspace implements AdminWorkspace {
   Future<List<WorkspaceNotice>> notices({
     required bool sent,
     required int page,
-  }) async => [];
+  }) async => received;
 }
 
 void main() {
+  testWidgets('dashboard shows recent notices and opens the full inbox', (
+    tester,
+  ) async {
+    final workspace = _Workspace()
+      ..received = [
+        for (final day in [3, 2, 1])
+          WorkspaceNotice(
+            'Notice $day',
+            'Message $day',
+            NoticeAudience.clients,
+            DateTime(2026, 12, day),
+            0,
+          ),
+      ];
+    final router = GoRouter(
+      routes: [
+        GoRoute(
+          path: '/',
+          builder: (_, _) =>
+              const Scaffold(body: DashboardNotices(userId: 'member')),
+        ),
+        GoRoute(
+          path: '/platform-notices',
+          builder: (_, _) => const WorkspaceNotices(sent: false),
+        ),
+      ],
+    );
+    addTearDown(router.dispose);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [adminWorkspaceProvider.overrideWithValue(workspace)],
+        child: MaterialApp.router(
+          routerConfig: router,
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Message 3'), findsOneWidget);
+    expect(find.text('Notice 2'), findsOneWidget);
+    expect(find.text('Notice 1'), findsNothing);
+    await tester.tap(find.text('View all notices'));
+    await tester.pumpAndSettle();
+    expect(find.text('Notice 1'), findsOneWidget);
+  });
+
   testWidgets(
     'group notice shows its audience and retries with the same request ID',
     (tester) async {
