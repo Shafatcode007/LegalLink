@@ -1,0 +1,637 @@
+{
+  "version": 1,
+  "generated_for": "PR #83 feat/legal-statutes-lookup (metadata-only)",
+  "dataset": {
+    "name": "bangladesh-legal-acts-dataset (archive(1))",
+    "fetched_at": "2025-07-19",
+    "index_csv": "filtered_act_list.csv",
+    "acts_dir": "acts/act-print-<id>.json"
+  },
+  "license_note": "Metadata-only seeding: titles, years, languages, source URLs, attribution and curation flags. NO statutory body text (sections[].section_content) may be seeded until the Kaggle page license terms are verified — the archive ships no open-license file, only embedded Ministry of Law (c) 2019 notices.",
+  "rules": [
+    "Keyed strictly by numeric bdlaws print id; NEVER by Bangla title substring (Unicode dead-zone variants like the ya-final glyph break literal matching).",
+    "title_display is authoritative for the seeded title; CSV/JSON titles are validation input only.",
+    "display_year overrides the CSV year when the CSV column disagrees with the canonical act year (audit trail kept in csv_year_note).",
+    "Standalone amending ordinances are NOT primary cards; they appear only as amendment_note references on principal acts.",
+    "Excluded by design: duplicate Constitution entries (367/957), repealed acts (149, 736, 1457, 354, 654), missing-body acts (812, 946, 1300).",
+    "Known dataset gaps (verified absent despite targeted stem searches): Arbitration Act 2001 is a genuine scrape gap — revisit when the dataset refreshes. Trade Unions / Factories Act 1965 / standalone Payment-of-Wages laws are NOT separate files: Bangladesh Labour Act 2006 (952) consolidated and replaced those earlier enactments, so 952 + EPZ Labour Act 2019 (1285) are the labor anchors."
+  ],
+  "acts": {
+    "11": {
+      "title_display": "The Penal Code, 1860",
+      "title_bn_secondary": null,
+      "language_override": "en",
+      "display_year": 1860,
+      "needs_2026_review": false,
+      "amendment_note_en": null,
+      "amendment_note_bn": null,
+      "mappings": {
+        "criminal": {
+          "rank": 1,
+          "note_en": "Defines the substantive criminal offences and penalties.",
+          "note_bn": "মূল ফৌজদারি অপরাধ ও দণ্ড সম্পর্কিত আইন।"
+        },
+        "bail": {
+          "rank": 2,
+          "note_en": "Determines which offences are bailable and their punishment bands.",
+          "note_bn": "কোন অপরাধ জামিনযোগ্য ও তার শাস্তির পরিধি নির্ধারণ করে।"
+        }
+      }
+    },
+    "75": {
+      "title_display": "The Code of Criminal Procedure, 1898",
+      "title_bn_secondary": null,
+      "language_override": "en",
+      "display_year": 1898,
+      "needs_2026_review": true,
+      "amendment_note_en": "Amended by the Code of Criminal Procedure (Amendment) Ordinance, 2025 (act id 1549); verify the consolidated text.",
+      "amendment_note_bn": "কোড অব ক্রিমিন্যাল প্রসিডিওর (অ্যামেন্ডমেন্ট) অধ্যাদেশ, ২০২৫ (act id 1549) দ্বারা সংশোধিত; সমন্বিত পাঠ যাচাই করুন।",
+      "mappings": {
+        "bail": {
+          "rank": 1,
+          "note_en": "Governs bail applications, bonds and remand procedure.",
+          "note_bn": "জামিন আবেদন, জামিননামা ও রিমান্ড প্রক্রিয়া পরিচালনা করে।"
+        },
+        "criminal": {
+          "rank": 2,
+          "note_en": "Procedure for arrest, investigation, trial, bail and appeal.",
+          "note_bn": "গ্রেপ্তার, তদন্ত, বিচার, জামিন ও আপিলের প্রক্রিয়া।"
+        }
+      }
+    },
+    "24": {
+      "title_display": "The Evidence Act, 1872",
+      "title_bn_secondary": null,
+      "language_override": "en",
+      "display_year": 1872,
+      "needs_2026_review": false,
+      "amendment_note_en": null,
+      "amendment_note_bn": null,
+      "mappings": {
+        "criminal": {
+          "rank": 3,
+          "note_en": "Rules of admissibility, burden and standard of proof.",
+          "note_bn": "সাক্ষ্যগ্রহণ, প্রমাণের বোঝা ও মানদণ্ডের নিয়ম।"
+        }
+      }
+    },
+    "46": {
+      "title_display": "The Negotiable Instruments Act, 1881",
+      "title_bn_secondary": null,
+      "language_override": "en",
+      "display_year": 1881,
+      "needs_2026_review": false,
+      "amendment_note_en": null,
+      "amendment_note_bn": null,
+      "mappings": {
+        "criminal": {
+          "rank": 4,
+          "note_en": "Cheque-dishonour complaints (section 138) run on criminal dockets.",
+          "note_bn": "চেক অনাদায়ের অভিযোগ (ধারা ১৩৮) ফৌজদারি বিচারের আওতাভুক্ত।"
+        },
+        "property": {
+          "rank": 12,
+          "note_en": "Cheques, hundi and negotiable documents in commercial recovery matters.",
+          "note_bn": "বাণিজ্যিক ও আদায়-সংক্রান্ত চেক, হুণ্ডি ও নেগোশিয়েবল দস্তাবেজ।"
+        }
+      }
+    },
+    "1276": {
+      "title_display": "মাদকদ্রব্য নিয়ন্ত্রণ আইন, ২০১৮",
+      "title_bn_secondary": "Narcotics Control Act, 2018",
+      "language_override": "bn",
+      "display_year": 2018,
+      "needs_2026_review": false,
+      "amendment_note_en": "Amended by the Narcotics Control (Amendment) Act, 2020 (act id 1355); prefer the consolidated text.",
+      "amendment_note_bn": "মাদকদ্রব্য নিয়ন্ত্রণ (সংশোধন) আইন, ২০২০ (act id 1355) দ্বারা সংশোধিত; সমন্বিত পাঠ অনুসরণ করুন।",
+      "mappings": {
+        "criminal": {
+          "rank": 5,
+          "note_en": "Narcotics offences, seizure and special-court procedure.",
+          "note_bn": "মাদকজনিত অপরাধ, জব্দ ও বিশেষ আদালতের প্রক্রিয়া।"
+        }
+      }
+    },
+    "914": {
+      "title_display": "দুর্নীতি দমন কমিশন আইন, ২০০৪",
+      "title_bn_secondary": "Anti-Corruption Commission Act, 2004",
+      "language_override": "bn",
+      "display_year": 2004,
+      "needs_2026_review": false,
+      "amendment_note_en": null,
+      "amendment_note_bn": null,
+      "mappings": {
+        "criminal": {
+          "rank": 6,
+          "note_en": "Corruption investigation, prosecution and ACC powers.",
+          "note_bn": "দুর্নীতি অনুসন্ধান, তদন্ত ও কমিশনের ক্ষমতা।"
+        }
+      }
+    },
+    "12": {
+      "title_display": "The Police Act, 1861",
+      "title_bn_secondary": null,
+      "language_override": "en",
+      "display_year": 1861,
+      "needs_2026_review": false,
+      "amendment_note_en": null,
+      "amendment_note_bn": null,
+      "mappings": {
+        "criminal": {
+          "rank": 7,
+          "note_en": "Police organisation, powers and duties during investigation.",
+          "note_bn": "তদন্তকালে পুলিশের গঠন, ক্ষমতা ও কর্তব্য।"
+        }
+      }
+    },
+    "1538": {
+      "title_display": "সাইবার সুরক্ষা অধ্যাদেশ, ২০২৫",
+      "title_bn_secondary": "Cyber Security Ordinance, 2025",
+      "language_override": "bn",
+      "display_year": 2025,
+      "needs_2026_review": true,
+      "amendment_note_en": "Post-fetch ordinance replacing the repealed Cyber Security Act, 2023 (act id 1457); verify current status before citing.",
+      "amendment_note_bn": "বাতিলকৃত সাইবার সুরক্ষা আইন, ২০২৩ (act id 1457)-এর পরিবর্তে জারীকৃত অধ্যাদেশ; উদ্ধৃতির আগে বর্তমান অবস্থা যাচাই করুন।",
+      "mappings": {
+        "criminal": {
+          "rank": 8,
+          "note_en": "Cyber offences, digital-security duties and enforcement.",
+          "note_bn": "সাইবার অপরাধ, ডিজিটাল নিরাপত্তা-বাধ্যবাধকতা ও প্রয়োগ।"
+        }
+      }
+    },
+    "950": {
+      "title_display": "তথ্য ও যোগাযোগ প্রযুক্তি আইন, ২০০৬",
+      "title_bn_secondary": "Information and Communication Technology Act, 2006",
+      "language_override": "bn",
+      "display_year": 2006,
+      "needs_2026_review": true,
+      "amendment_note_en": "Check supersession of its penal sections by later cyber legislation (including ordinance 1538).",
+      "amendment_note_bn": "পরবর্তী সাইবার আইন (অধ্যাদেশ ১৫৩৮সহ) দ্বারা দণ্ড-সংক্রান্ত ধারার প্রাধান্য যাচাই করুন।",
+      "mappings": {
+        "criminal": {
+          "rank": 9,
+          "note_en": "Computer and digital offences, e-government and telecom regulation.",
+          "note_bn": "কম্পিউটার ও ডিজিটাল অপরাধ, ই-গভর্নমেন্ট ও টেলিকম নিয়ন্ত্রণ।"
+        }
+      }
+    },
+    "835": {
+      "title_display": "নারী ও শিশু নির্যাতন দমন আইন, ২০০০",
+      "title_bn_secondary": null,
+      "language_override": "bn",
+      "display_year": 2000,
+      "needs_2026_review": true,
+      "amendment_note_en": "Amended in 2020 (act id 1351) and by the 2025 amending ordinance (act id 1524); use the latest consolidated text.",
+      "amendment_note_bn": "২০২০ সনে (act id 1351) ও ২০২৫ সনের অধ্যাদেশে (act id 1524) সংশোধিত; সর্বশেষ সমন্বিত পাठ ব্যবহার করুন।",
+      "mappings": {
+        "women_child": {
+          "rank": 1,
+          "note_en": "Core tribunal law for offences against women and children.",
+          "note_bn": "নারী ও শিশুদের প্রতি অপরাধে ট্রাইব্যুনাল-সংশ্লিষ্ট মূল আইন।"
+        },
+        "criminal": {
+          "rank": 10,
+          "note_en": "Tribunal procedure for women and child offence cases.",
+          "note_bn": "নারী ও শিশু সংক্রান্ত অপরাধ মামলার ট্রাইব্যুনাল প্রক্রিয়া।"
+        }
+      }
+    },
+    "1454": {
+      "title_display": "ভূমি অপরাধ প্রতিরোধ ও প্রতিকার আইন, ২০২৩",
+      "title_bn_secondary": null,
+      "language_override": "bn",
+      "display_year": 2023,
+      "needs_2026_review": true,
+      "amendment_note_en": "Recent 2023 enactment — verify 2026 amendments and commencement status.",
+      "amendment_note_bn": "২০২৩ সনের নতুন আইন — ২০২৬ সংশোধন ও প্রবর্তন-অবস্থা যাচাই করুন।",
+      "mappings": {
+        "criminal": {
+          "rank": 11,
+          "note_en": "Land-crime prosecutions alongside possession remedies.",
+          "note_bn": "ভূমি-অপরাধ অভিযোগ ও দখল-প্রতিকার উভয় দিক।"
+        },
+        "property": {
+          "rank": 8,
+          "note_en": "Prevention and remedy of land crimes such as encroachment.",
+          "note_bn": "জবরদখল ও ভূমি-অপরাধ প্রতিরোধ ও প্রতিকার।"
+        }
+      }
+    },
+    "302": {
+      "title_display": "The Probation of Offenders Ordinance, 1960",
+      "title_bn_secondary": null,
+      "language_override": "en",
+      "display_year": 1960,
+      "needs_2026_review": true,
+      "amendment_note_en": "Ordinance-era instrument — confirm its continued force in 2026.",
+      "amendment_note_bn": "অধ্যাদেশ-যুগের আইন — ২০২৬ সনে বলবৎতা যাচাই করুন।",
+      "mappings": {
+        "bail": {
+          "rank": 3,
+          "note_en": "Relevant to bail and release decisions for eligible offenders.",
+          "note_bn": "যোগ্য অপরাধীদের জামিন ও মুক্তির সিদ্ধান্তে প্রাসঙ্গিক।"
+        },
+        "criminal": {
+          "rank": 12,
+          "note_en": "Probation and reform options for first-time offenders.",
+          "note_bn": "প্রথমবার অপরাধকারীদের বরিষণ ও পুনর্বাসনের সুযোগ।"
+        }
+      }
+    },
+    "1444": {
+      "title_display": "পারিবারিক আদালত আইন, ২০২৩",
+      "title_bn_secondary": "Family Courts Act, 2023",
+      "language_override": "bn",
+      "display_year": 2023,
+      "needs_2026_review": true,
+      "amendment_note_en": "Recent 2023 enactment reorganising family courts — verify 2026 status.",
+      "amendment_note_bn": "২০২৩ সনে পারিবারিক আদালত পুনর্গঠনকারী আইন — ২০২৬ অবস্থা যাচাই করুন।",
+      "mappings": {
+        "family": {
+          "rank": 1,
+          "note_en": "Establishes family courts and their jurisdiction over personal-law matters.",
+          "note_bn": "ব্যক্তি-সংক্রান্ত বিষয়ে পারিবারিক আদালত গঠন ও এখতিয়ার নির্ধারণ করে।"
+        }
+      }
+    },
+    "305": {
+      "title_display": "The Muslim Family Laws Ordinance, 1961",
+      "title_bn_secondary": null,
+      "language_override": "en",
+      "display_year": 1961,
+      "needs_2026_review": false,
+      "amendment_note_en": null,
+      "amendment_note_bn": null,
+      "mappings": {
+        "family": {
+          "rank": 2,
+          "note_en": "Muslim marriage, divorce (talaq), dower and family matters.",
+          "note_bn": "মুসলিম বিবাহ, তালাক, দেনমোহর ও পারিবারিক বিষয়।"
+        }
+      }
+    },
+    "64": {
+      "title_display": "The Guardians and Wards Act, 1890",
+      "title_bn_secondary": null,
+      "language_override": "en",
+      "display_year": 1890,
+      "needs_2026_review": false,
+      "amendment_note_en": null,
+      "amendment_note_bn": null,
+      "mappings": {
+        "family": {
+          "rank": 3,
+          "note_en": "Guardianship of the person and property of minors.",
+          "note_bn": "নাবালকের ব্যক্তি ও সম্পত্তির অভিভাবকত্ব।"
+        }
+      }
+    },
+    "20": {
+      "title_display": "The Divorce Act, 1869",
+      "title_bn_secondary": null,
+      "language_override": "en",
+      "display_year": 1869,
+      "needs_2026_review": false,
+      "amendment_note_en": null,
+      "amendment_note_bn": null,
+      "mappings": {
+        "family": {
+          "rank": 4,
+          "note_en": "Court divorce and matrimonial relief for Christian marriages.",
+          "note_bn": "খ্রিস্টান বিবাহের আদালতীয় বিচ্ছেদ ও পারিবারিক প্রতিকার।"
+        }
+      }
+    },
+    "25": {
+      "title_display": "The Special Marriage Act, 1872",
+      "title_bn_secondary": null,
+      "language_override": "en",
+      "display_year": 1872,
+      "needs_2026_review": false,
+      "amendment_note_en": null,
+      "amendment_note_bn": null,
+      "mappings": {
+        "family": {
+          "rank": 5,
+          "note_en": "Special-form and inter-religion marriage registration and validity.",
+          "note_bn": "বিশেষ বিবাহ ও আন্তঃধর্মী বিবাহ নিবন্ধন ও বৈধতা।"
+        }
+      }
+    },
+    "1105": {
+      "title_display": "হিন্দু বিবাহ নিবন্ধন আইন, ২০১২",
+      "title_bn_secondary": "Hindu Marriage Registration Act, 2012",
+      "language_override": "bn",
+      "display_year": 2012,
+      "needs_2026_review": false,
+      "amendment_note_en": null,
+      "amendment_note_bn": null,
+      "mappings": {
+        "family": {
+          "rank": 6,
+          "note_en": "Registration of Hindu marriages and marriage officers.",
+          "note_bn": "হিন্দু বিবাহ নিবন্ধন ও বিবাহ-কর্মকর্তা।"
+        }
+      }
+    },
+    "138": {
+      "title_display": "The Succession Act, 1925",
+      "title_bn_secondary": null,
+      "language_override": "en",
+      "display_year": 1925,
+      "needs_2026_review": false,
+      "amendment_note_en": null,
+      "amendment_note_bn": null,
+      "mappings": {
+        "family": {
+          "rank": 7,
+          "note_en": "General succession, probate and letters of administration (not Hindu-specific).",
+          "note_bn": "সাধারণ উত্তরাধিকার, প্রোবেট ও প্রশাসনিক সনদ (লেটার্স অব অ্যাডমিনিস্ট্রেশন) — কেবল হিন্দু-সংশ্লিষ্ট নয়।"
+        }
+      }
+    },
+    "1063": {
+      "title_display": "পারিবারিক সহিংসতা (প্রতিরোধ ও সুরক্ষা) আইন, ২০১০",
+      "title_bn_secondary": "Domestic Violence (Prevention and Protection) Act, 2010",
+      "language_override": "bn",
+      "display_year": 2010,
+      "needs_2026_review": false,
+      "amendment_note_en": null,
+      "amendment_note_bn": null,
+      "mappings": {
+        "women_child": {
+          "rank": 2,
+          "note_en": "Protection orders, service providers and relief for survivors.",
+          "note_bn": "সুরক্ষা আদেশ, সেবা-প্রদানকারী প্রতিষ্ঠান ও ভুক্তভোগীদের ত্রাণ।"
+        },
+        "family": {
+          "rank": 8,
+          "note_en": "Civil protections within family and matrimonial disputes.",
+          "note_bn": "পারিবারিক ও বৈবাহিক বিরোধে দেওয়ানী সুরক্ষা।"
+        }
+      }
+    },
+    "1119": {
+      "title_display": "শিশু আইন, ২০১৩",
+      "title_bn_secondary": "Children Act, 2013",
+      "language_override": "bn",
+      "display_year": 2013,
+      "needs_2026_review": false,
+      "amendment_note_en": null,
+      "amendment_note_bn": null,
+      "mappings": {
+        "women_child": {
+          "rank": 3,
+          "note_en": "Juvenile justice: children in contact with law, care and protection.",
+          "note_bn": "শিশু আদালত, শিশু-ন্যায়বিচার ও সুরক্ষা ব্যবস্থা।"
+        },
+        "family": {
+          "rank": 9,
+          "note_en": "Child-related proceedings touching family and guardianship matters.",
+          "note_bn": "পারিবারিক ও অভিভাবকত্ব-সংক্রান্ত শিশু-মামলার ধারা।"
+        }
+      }
+    },
+    "1207": {
+      "title_display": "বাল্যবিবাহ নিরোধ আইন, ২০১৭",
+      "title_bn_secondary": "Child Marriage Restraint Act, 2017",
+      "language_override": "bn",
+      "display_year": 2017,
+      "needs_2026_review": false,
+      "amendment_note_en": "Supersedes the repealed Child Marriage Restraint Act, 1929 (act id 149).",
+      "amendment_note_bn": "বাতিলকৃত বাল্যবিবাহ নিরোধ আইন, ১৯২৯ (act id 149) কে প্রতিস্থাপনকারী আইন।",
+      "mappings": {
+        "women_child": {
+          "rank": 4,
+          "note_en": "Prohibition and punishment of child marriage.",
+          "note_bn": "শিশু বিবাহ নিষেধ ও দণ্ডবিধান।"
+        }
+      }
+    },
+    "30": {
+      "title_display": "The Married Women's Property Act, 1874",
+      "title_bn_secondary": null,
+      "language_override": "en",
+      "display_year": 1874,
+      "needs_2026_review": false,
+      "amendment_note_en": null,
+      "amendment_note_bn": null,
+      "mappings": {
+        "women_child": {
+          "rank": 5,
+          "note_en": "Married women's separate property and earnings rights.",
+          "note_bn": "বিবাহিত নারীর স্বতন্ত্র সম্পত্তি ও আয়ের অধিকার।"
+        },
+        "property": {
+          "rank": 13,
+          "note_en": "Spousal ownership relevant to matrimonial-property disputes.",
+          "note_bn": "বৈবাহিক সম্পত্তি-বিরোধে স্বামী-স্ত্রীর মালিকানা-সংক্রান্ত দিক।"
+        }
+      }
+    },
+    "86": {
+      "title_display": "The Code of Civil Procedure, 1908",
+      "title_bn_secondary": null,
+      "language_override": "en",
+      "display_year": 1908,
+      "needs_2026_review": true,
+      "amendment_note_en": "Amended by the Code of Civil Procedure (Amendment) Ordinance, 2025 (act id 1531); verify the consolidated text.",
+      "amendment_note_bn": "কোড অব সিল প্রসিডিওর (অ্যামেন্ডমেন্ট) অধ্যাদেশ, ২০২৫ (act id 1531) দ্বারা সংশোধিত; সমন্বিত পাठ যাচাই করুন।",
+      "mappings": {
+        "property": {
+          "rank": 1,
+          "note_en": "Civil suit procedure — filing, evidence, execution (Title Suits / T.S.).",
+          "note_bn": "দেওয়ানী মোকদ্দমার প্রক্রিয়া — দাখিল, সাক্ষ্য ও ডিক্রি কার্যকরীকরণ (টাইটেল স্যুট / T.S.)।"
+        }
+      }
+    },
+    "48": {
+      "title_display": "The Transfer of Property Act, 1882",
+      "title_bn_secondary": null,
+      "language_override": "en",
+      "display_year": 1882,
+      "needs_2026_review": false,
+      "amendment_note_en": null,
+      "amendment_note_bn": null,
+      "mappings": {
+        "property": {
+          "rank": 2,
+          "note_en": "Transfers of property: sale, mortgage, lease and gift.",
+          "note_bn": "সম্পত্তি হস্তান্তর: বিক্রয়, বন্ধক, লিজ ও দান।"
+        }
+      }
+    },
+    "36": {
+      "title_display": "The Specific Relief Act, 1877",
+      "title_bn_secondary": null,
+      "language_override": "en",
+      "display_year": 1877,
+      "needs_2026_review": false,
+      "amendment_note_en": null,
+      "amendment_note_bn": null,
+      "mappings": {
+        "property": {
+          "rank": 3,
+          "note_en": "Specific performance of contracts, injunctions, recovering possession.",
+          "note_bn": "চুক্তি বিশেষভাবে পালন, নিষেধাজ্ঞা ও দখল-পুনরুদ্ধার।"
+        }
+      }
+    },
+    "90": {
+      "title_display": "The Registration Act, 1908",
+      "title_bn_secondary": null,
+      "language_override": "en",
+      "display_year": 1908,
+      "needs_2026_review": false,
+      "amendment_note_en": null,
+      "amendment_note_bn": null,
+      "mappings": {
+        "property": {
+          "rank": 4,
+          "note_en": "Registration of documents affecting immovable property.",
+          "note_bn": "স্থাবর সম্পত্তি-সংশ্লিষ্ট দস্তাবেজ নিবন্ধন।"
+        }
+      }
+    },
+    "88": {
+      "title_display": "The Limitation Act, 1908",
+      "title_bn_secondary": null,
+      "language_override": "en",
+      "display_year": 1908,
+      "needs_2026_review": false,
+      "amendment_note_en": null,
+      "amendment_note_bn": null,
+      "mappings": {
+        "property": {
+          "rank": 5,
+          "note_en": "Limitation periods for suits, appeals and applications.",
+          "note_bn": "মোকদ্দমা, আপিল ও আবেদনের নির্দিষ্ট সময়সীমা।"
+        }
+      }
+    },
+    "241": {
+      "title_display": "The State Acquisition and Tenancy Act, 1950",
+      "title_bn_secondary": null,
+      "language_override": "en",
+      "display_year": 1950,
+      "csv_year_note": "CSV year column shows 1951 while the canonical title year is 1950 — display_year 1950 is authoritative (PR #83 review decision).",
+      "needs_2026_review": false,
+      "amendment_note_en": null,
+      "amendment_note_bn": null,
+      "mappings": {
+        "property": {
+          "rank": 6,
+          "note_en": "State acquisition of estates, tenancy rights and land records.",
+          "note_bn": "রায়তের ভূমি, খতিয়ান ও জমি-রেকর্ড সংক্রান্ত মূল ভূমি-আইন।"
+        }
+      }
+    },
+    "1455": {
+      "title_display": "ভূমি সংস্কার আইন, ২০২৩",
+      "title_bn_secondary": null,
+      "language_override": "bn",
+      "display_year": 2023,
+      "needs_2026_review": true,
+      "amendment_note_en": "Recent 2023 enactment — verify 2026 amendments and commencement status.",
+      "amendment_note_bn": "২০২৩ সনের নতুন আইন — ২০২৬ সংশোধন ও প্রবর্তন-অবস্থা যাচাই করুন।",
+      "mappings": {
+        "property": {
+          "rank": 7,
+          "note_en": "Modernises land reforms and land administration.",
+          "note_bn": "ভূমি সংস্কার ও ভূমি প্রশাসনের আধুনিকীকরণ।"
+        }
+      }
+    },
+    "1220": {
+      "title_display": "স্থাবর সম্পত্তি অধিগ্রহণ ও হুকুমদখল আইন, ২০১৭",
+      "title_bn_secondary": null,
+      "language_override": "bn",
+      "display_year": 2017,
+      "needs_2026_review": false,
+      "amendment_note_en": null,
+      "amendment_note_bn": null,
+      "mappings": {
+        "property": {
+          "rank": 9,
+          "note_en": "Acquisition and requisition of immovable property with compensation.",
+          "note_bn": "জনস্বার্থে স্থাবর সম্পত্তি অধিগ্রহণ, হুকুমদখল ও ক্ষতিপূরণ।"
+        }
+      }
+    },
+    "26": {
+      "title_display": "The Contract Act, 1872",
+      "title_bn_secondary": null,
+      "language_override": "en",
+      "display_year": 1872,
+      "needs_2026_review": false,
+      "amendment_note_en": null,
+      "amendment_note_bn": null,
+      "mappings": {
+        "property": {
+          "rank": 10,
+          "note_en": "Formation and enforcement of contracts; breach remedies.",
+          "note_bn": "চুক্তি গঠন, পালন ও ভঙ্গের প্রতিকার।"
+        }
+      }
+    },
+    "150": {
+      "title_display": "The Sale of Goods Act, 1930",
+      "title_bn_secondary": null,
+      "language_override": "en",
+      "display_year": 1930,
+      "needs_2026_review": false,
+      "amendment_note_en": null,
+      "amendment_note_bn": null,
+      "mappings": {
+        "property": {
+          "rank": 11,
+          "note_en": "Sale and hire-purchase of goods; seller and buyer rights.",
+          "note_bn": "পণ্যের বিক্রয় ও হায়ার-পারচেজ; ক্রেতা-বিক্রেতার অধিকার।"
+        }
+      }
+    },
+    "952": {
+      "title_display": "বাংলাদেশ শ্রম আইন, ২০০৬",
+      "title_bn_secondary": "Bangladesh Labour Act, 2006",
+      "language_override": "bn",
+      "display_year": 2006,
+      "needs_2026_review": false,
+      "amendment_note_en": "Consolidating statute: subsumes earlier factory, trade-union and payment-of-wages enactments.",
+      "amendment_note_bn": "সমন্বিত আইন: পূর্বের কারখানা, ট্রেড ইউনিয়ন ও মজুরি-সংক্রান্ত আইনসমূহ এর মধ্যে অন্তর্ভুক্ত।",
+      "mappings": {
+        "labor": {
+          "rank": 1,
+          "note_en": "Wages, working hours, service conditions and industrial relations.",
+          "note_bn": "মজুরি, কর্মঘণ্টা, সেবার শর্তাবলি ও শিল্প-সম্পর্ক।"
+        }
+      }
+    },
+    "1285": {
+      "title_display": "বাংলাদেশ ইপিজেড শ্রম আইন, ২০১৯",
+      "title_bn_secondary": "Bangladesh Export Processing Zone Labour Act, 2019",
+      "language_override": "bn",
+      "display_year": 2019,
+      "needs_2026_review": false,
+      "amendment_note_en": null,
+      "amendment_note_bn": null,
+      "mappings": {
+        "labor": {
+          "rank": 2,
+          "note_en": "Labour conditions specific to export processing zones.",
+          "note_bn": "রপ্তানি প্রক্রিয়াকরণ এলাকার শ্রমিকদের জন্য বিশেষ শ্রম-আইন।"
+        }
+      }
+    },
+    "834": {
+      "title_display": "আইনগত সহায়তা প্রদান আইন, ২০০০",
+      "title_bn_secondary": "Legal Aid Act, 2000",
+      "language_override": "bn",
+      "display_year": 2000,
+      "needs_2026_review": true,
+      "amendment_note_en": "Amended by the Legal Aid (Amendment) Ordinance, 2025 (act id 1548). Unmapped in case_type_statutes until a general legal-aid UI section exists.",
+      "amendment_note_bn": "আইনগত সহায়তা প্রদান (সংশোধন) অধ্যাদেশ, ২০২৫ (act id 1548) দ্বারা সংশোধিত। সাধারণ আইনি-সহায়তা সুবিধা চালু হওয়া পর্যন্ত কেস-টাইপ মানচিত্রে অন্তর্ভুক্ত নয়।",
+      "mappings": {}
+    }
+  }
+}

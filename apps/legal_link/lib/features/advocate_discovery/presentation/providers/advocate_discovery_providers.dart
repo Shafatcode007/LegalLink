@@ -5,11 +5,13 @@ import '../../domain/entities/advocate_request.dart';
 import '../../domain/entities/advocate_search_filter.dart';
 import '../../domain/entities/case_lookup.dart';
 import '../../domain/entities/client_case.dart';
+import '../../domain/entities/legal_statute.dart';
 import '../../domain/entities/public_advocate.dart';
 import '../../domain/repositories/advocate_discovery_repository.dart';
 import '../../domain/use_cases/cancel_advocate_request.dart';
 import '../../domain/use_cases/create_client_case.dart';
 import '../../domain/use_cases/create_client_case_from_record.dart';
+import '../../domain/use_cases/get_statutes_for_case_type.dart';
 import '../../domain/use_cases/lookup_case_by_number.dart';
 import '../../domain/use_cases/search_advocates.dart';
 import '../../domain/use_cases/submit_advocate_request.dart';
@@ -209,4 +211,18 @@ final matchedSpecialistsProvider = FutureProvider.autoDispose
       return ref
           .watch(advocateDiscoveryRepositoryProvider)
           .searchAdvocates(filter.copyWith(limit: 3));
+    });
+
+/// Use-case binding for the PR #83 metadata-only statute catalog.
+final getStatutesForCaseTypeProvider = Provider<GetStatutesForCaseType>(
+  (ref) =>
+      GetStatutesForCaseType(ref.watch(advocateDiscoveryRepositoryProvider)),
+);
+
+/// Applicable-law suggestions keyed by case type. `autoDispose`: the
+/// catalog read is decorative context — never cache it across screens or
+/// sessions; every open re-fetches (same rationale as caseLookupProvider).
+final statutesForCaseTypeProvider = FutureProvider.autoDispose
+    .family<List<LegalStatuteRef>, String>((ref, caseType) async {
+      return ref.watch(getStatutesForCaseTypeProvider)(caseType);
     });

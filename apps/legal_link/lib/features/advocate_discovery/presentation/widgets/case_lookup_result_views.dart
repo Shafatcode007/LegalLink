@@ -9,6 +9,7 @@ import '../../domain/entities/case_lookup.dart';
 import '../../domain/entities/public_advocate.dart';
 import '../providers/advocate_discovery_providers.dart';
 import 'advocate_card.dart' show formatFeeRange;
+import 'applicable_laws_section.dart';
 import 'case_type_labels.dart';
 
 /// Result views for /cases/lookup (three tiers + error state). Every
@@ -105,6 +106,7 @@ class OwnCaseResultView extends StatelessWidget {
                 l10n.statusLabelTitle,
                 caseStateLabel(result.ownCaseState!, l10n),
               ),
+            ApplicableLawsSection(caseType: result.ownCaseType, topSpacing: 16),
             const SizedBox(height: 16),
             AppButton.primary(
               label: l10n.openCaseAction,
@@ -169,6 +171,7 @@ class PublicRecordResultView extends StatelessWidget {
             onAdd: () => onAdd(record),
             isAdding: addingRecordId == record.id,
           ),
+        ApplicableLawsSection(caseType: first.caseType, topSpacing: 16),
         _MatchedSpecialistsSection(
           filter: AdvocateSearchFilter(
             type: first.caseType,
@@ -428,25 +431,12 @@ class _NotFoundResultViewState extends State<NotFoundResultView> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              l10n.notFoundTitle,
-              style: AppTypography.uiBody(
-                fontSize: 16,
-                color: AppColors.oxford,
-              ),
-            ),
-            const SizedBox(height: 8),
-            Text(
-              widget.result.normalizedCaseNumber,
-              style: AppTypography.displayHeading(fontSize: 18),
-            ),
-            const SizedBox(height: 8),
-            Text(
-              l10n.notFoundBody,
-              style: AppTypography.uiBody(
-                fontSize: 14,
-                color: AppColors.oxfordSoft,
-              ),
+            ..._introBlock(l10n),
+            // Tier 3 shows statutes ONLY when the RPC returned a prefix
+            // hint (the section self-hides on a null suggested type).
+            ApplicableLawsSection(
+              caseType: widget.result.suggestedCaseType,
+              topSpacing: 16,
             ),
             const SizedBox(height: 16),
             Text(l10n.suggestedTypeLabel, style: AppTypography.label()),
@@ -464,6 +454,23 @@ class _NotFoundResultViewState extends State<NotFoundResultView> {
       ),
     );
   }
+
+  List<Widget> _introBlock(AppLocalizations l10n) => [
+    Text(
+      l10n.notFoundTitle,
+      style: AppTypography.uiBody(fontSize: 16, color: AppColors.oxford),
+    ),
+    const SizedBox(height: 8),
+    Text(
+      widget.result.normalizedCaseNumber,
+      style: AppTypography.displayHeading(fontSize: 18),
+    ),
+    const SizedBox(height: 8),
+    Text(
+      l10n.notFoundBody,
+      style: AppTypography.uiBody(fontSize: 14, color: AppColors.oxfordSoft),
+    ),
+  ];
 
   /// Editable suggested-type chips (pre-selected from the RPC hint).
   Widget _typeChips(AppLocalizations l10n) => Wrap(

@@ -409,5 +409,9 @@
   "caseStateActive": "Active",
   "caseStateClosed": "Closed",
   "caseStateArchived": "Archived",
-  "optionalTag": "optional"
+  "optionalTag": "optional",
+  "applicableLawsTitle": "Applicable Laws",
+  "lawsVerifyDisclaimer": "Links open the official source — verify the latest consolidated text on bdlaws.minlaw.gov.bd. Not legal advice.",
+  "lawReviewBadge": "2026 review pending",
+  "lawsLinkFailed": "Could not open the link — visit bdlaws.minlaw.gov.bd directly."
 }

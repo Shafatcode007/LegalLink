@@ -6,11 +6,13 @@ import '../../domain/entities/advocate_request.dart';
 import '../../domain/entities/advocate_search_filter.dart';
 import '../../domain/entities/case_lookup.dart';
 import '../../domain/entities/client_case.dart';
+import '../../domain/entities/legal_statute.dart';
 import '../../domain/entities/public_advocate.dart';
 import '../../domain/repositories/advocate_discovery_repository.dart';
 import '../models/advocate_request_dto.dart';
 import '../models/case_lookup_dto.dart';
 import '../models/client_case_dto.dart';
+import '../models/legal_statute_dto.dart';
 import '../models/public_advocate_dto.dart';
 import '../sources/advocate_discovery_cache.dart';
 
@@ -345,6 +347,33 @@ class SupabaseAdvocateDiscoveryRepository
           .timeout(const Duration(seconds: 12));
       return ClientCaseDto.fromJson(Map<String, dynamic>.from(row as Map))
           .toEntity();
+    } on PostgrestException catch (e) {
+      throw StateError(mapPostgrestError(e));
+    } on Exception {
+      throw StateError(offlineMessage);
+    }
+  }
+
+  @override
+  Future<List<LegalStatuteRef>> getStatutesForCaseType(
+    String caseType, {
+    int limit = 4,
+  }) async {
+    // Metadata-only catalog read; live-only like the lookup itself —
+    // never fake an empty list on session/offline failure.
+    if (_uid.isEmpty) throw StateError('session_required');
+    try {
+      final rows = await _client
+          .rpc(
+            'get_statutes_for_case_type',
+            params: {'p_case_type': caseType, 'p_limit': limit},
+          )
+          .timeout(const Duration(seconds: 12));
+      if (rows is! List) return const [];
+      return rows
+          .cast<Map<String, dynamic>>()
+          .map((row) => LegalStatuteDto.fromJson(row).toEntity())
+          .toList();
     } on PostgrestException catch (e) {
       throw StateError(mapPostgrestError(e));
     } on Exception {

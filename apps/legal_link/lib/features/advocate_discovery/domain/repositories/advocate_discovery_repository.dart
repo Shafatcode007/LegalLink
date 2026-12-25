@@ -4,6 +4,7 @@ import '../entities/advocate_request.dart';
 import '../entities/advocate_search_filter.dart';
 import '../entities/case_lookup.dart';
 import '../entities/client_case.dart';
+import '../entities/legal_statute.dart';
 import '../entities/public_advocate.dart';
 
 /// Pure Dart repository interface for the client Find Advocate +
@@ -64,6 +65,14 @@ abstract class AdvocateDiscoveryRepository {
   Future<ClientCaseBrief> createClientCaseFromRecord({
     required String publicRecordId,
     String? description,
+  });
+
+  /// `get_statutes_for_case_type` RPC (PR #83) — metadata-only catalog
+  /// rows for one case type. Live-only: session/offline failures surface
+  /// as errors, never as a silent empty list; unknown types may return [].
+  Future<List<LegalStatuteRef>> getStatutesForCaseType(
+    String caseType, {
+    int limit = 4,
   });
 }
 
