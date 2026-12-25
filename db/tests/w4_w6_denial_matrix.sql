@@ -159,6 +159,20 @@ begin
   assert next_invoice_no(advocate_a) = replace(inv.invoice_no,'-0001','-0002');
   perform record_payment(inv.id,50,'cash');
   assert exists(select 1 from invoices where id=inv.id and version=inv.version+1 and state='partially_paid');
+  -- BB-F7-008: 65 remains. Even an in-bounds direct payment bypasses invoice sync.
+  assert (select count(*) from payments where invoice_id=inv.id)=1;
+  begin
+    insert into payments(invoice_id,amount_bdt,method,recorded_by)
+      values(inv.id,66,'cash',advocate_a);
+    assert false, 'direct overpayment succeeded';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    insert into payments(invoice_id,amount_bdt,method,recorded_by)
+      values(inv.id,65,'cash',advocate_a);
+    assert false, 'direct payment bypassed record_payment';
+  exception when insufficient_privilege then null;
+  end;
   begin
     perform record_payment(inv.id,65,'cash',null,inv.version);
     assert false;

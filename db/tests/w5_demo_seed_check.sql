@@ -15,6 +15,12 @@ declare
   y integer := extract(year from now() at time zone 'Asia/Dhaka')::integer;
   v_rows int;
 begin
+  select count(*) into v_rows from checklist_templates
+   where case_type = 'labor' and active;
+  if v_rows < 2 then
+    raise exception 'W5-SEED FAILED: expected at least 2 active labor templates, got %', v_rows;
+  end if;
+
   -- Users: two email sign-ins and one Google sign-in, confirmed, with identities.
   select count(*) into v_rows from auth.users u
     join auth.identities i on i.user_id = u.id
