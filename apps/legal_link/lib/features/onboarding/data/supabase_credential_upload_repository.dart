@@ -90,8 +90,10 @@ class SupabaseCredentialUploadRepository implements CredentialUploadRepository {
       }
     }
     final extension = file.name.split('.').last.toLowerCase();
+    // On JavaScript targets, shifting 1 left by 32 yields zero.
+    const randomLimit = 0x100000000;
     final suffix =
-        '${DateTime.now().microsecondsSinceEpoch}-${Random.secure().nextInt(1 << 32)}';
+        '${DateTime.now().microsecondsSinceEpoch}-${Random.secure().nextInt(randomLimit)}';
     final path = '$owner/${kind.name}-$suffix.$extension';
     final headers = {
       ..._headers(owner),
