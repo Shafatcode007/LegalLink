@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:legal_link/shared/shared.dart';
 
+import '../../../../core/widgets/nav_app_bar_controls.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../domain/entities/public_advocate.dart';
 import '../providers/advocate_discovery_providers.dart';
@@ -24,29 +25,41 @@ class AdvocateProfileScreen extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final profile = ref.watch(advocateProfileProvider(advocateId));
     final advocate = profile.value;
-    return Scaffold(
-      backgroundColor: AppColors.parchment,
-      appBar: AppBar(
+    return BackToHomePopScope(
+      fallbackRoute: '/advocates',
+      child: Scaffold(
         backgroundColor: AppColors.parchment,
-        title: Text(l10n.advocateProfileTitle),
-      ),
-      body: SafeArea(
-        child: profile.when(
-          loading: () =>
-              const Center(child: LegalSkeletonLoader(width: 320, height: 220)),
-          error: (e, _) => _centeredMessage(
-            l10n,
-            describeFailure(e),
-            onRetry: () => ref.invalidate(advocateProfileProvider(advocateId)),
+        appBar: AppBar(
+          backgroundColor: AppColors.parchment,
+          automaticallyImplyLeading: false,
+          leading: const CaseNavLeadingButton(fallbackRoute: '/advocates'),
+          title: Text(
+            l10n.advocateProfileTitle,
+            overflow: TextOverflow.ellipsis,
+            maxLines: 1,
           ),
-          data: (data) => data == null
-              ? _centeredMessage(l10n, l10n.advocateNotFound)
-              : _profileBody(context, ref, l10n, data),
+          actions: const [GoHomeActionButton(homeRoute: '/home')],
         ),
+        body: SafeArea(
+          child: profile.when(
+            loading: () => const Center(
+              child: LegalSkeletonLoader(width: 320, height: 220),
+            ),
+            error: (e, _) => _centeredMessage(
+              l10n,
+              describeFailure(e),
+              onRetry: () =>
+                  ref.invalidate(advocateProfileProvider(advocateId)),
+            ),
+            data: (data) => data == null
+                ? _centeredMessage(l10n, l10n.advocateNotFound)
+                : _profileBody(context, ref, l10n, data),
+          ),
+        ),
+        bottomNavigationBar: advocate == null
+            ? null
+            : _stickyCta(context, ref, l10n, advocate, _routedCaseId(context)),
       ),
-      bottomNavigationBar: advocate == null
-          ? null
-          : _stickyCta(context, ref, l10n, advocate, _routedCaseId(context)),
     );
   }
 

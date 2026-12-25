@@ -1,6 +1,8 @@
 import 'dart:async';
 
+import '../../domain/entities/case_advocate_management.dart';
 import '../../domain/entities/case_detail.dart';
+import '../../domain/entities/case_export.dart';
 import '../../domain/repositories/case_repository.dart';
 import '../sources/hive_case_cache.dart';
 
@@ -9,7 +11,11 @@ class StubCaseRepository implements CaseRepository {
   StubCaseRepository({
     HiveCaseCache? cache,
     Map<String, CaseDetail>? initialCases,
+    Map<String, CaseAdvocateFeeStatus>? feeStatuses,
+    Map<String, List<CaseAdvocateHistoryEntry>>? histories,
   }) : _cache = cache ?? HiveCaseCache(),
+       _feeStatuses = feeStatuses ?? <String, CaseAdvocateFeeStatus>{},
+       _histories = histories ?? <String, List<CaseAdvocateHistoryEntry>>{},
        _store = {
          for (final entry in (initialCases ?? _defaultCases()).entries)
            entry.key: entry.value,
@@ -17,6 +23,8 @@ class StubCaseRepository implements CaseRepository {
 
   final HiveCaseCache _cache;
   final Map<String, CaseDetail> _store;
+  final Map<String, CaseAdvocateFeeStatus> _feeStatuses;
+  final Map<String, List<CaseAdvocateHistoryEntry>> _histories;
 
   static Map<String, CaseDetail> _defaultCases() {
     final seeded = _buildSeededBailCase('CASE-2026-DHAKA-001');
@@ -154,6 +162,134 @@ class StubCaseRepository implements CaseRepository {
 
   @override
   Future<void> requestUpdate(String caseId) async {}
+
+  @override
+  Future<CaseAdvocateFeeStatus> getCaseAdvocateFeeStatus(String caseId) async {
+    final override = _feeStatuses[caseId];
+    if (override != null) return override;
+    final detail = _store[caseId];
+    if (detail?.advocateId == null) {
+      return CaseAdvocateFeeStatus(caseId: caseId, hasAdvocate: false);
+    }
+    return CaseAdvocateFeeStatus(
+      caseId: caseId,
+      hasAdvocate: true,
+      advocateId: detail!.advocateId,
+      advocateDisplayName: detail.advocateName,
+      paidInvoiceCount: 1,
+      paidTotal: 1150,
+      feeStatus: CaseFeeStatus.allPaid,
+      canRemove: true,
+    );
+  }
+
+  @override
+  Future<CaseAdvocateRemovalResult> removeCaseAdvocate(
+    String caseId, {
+    String? reason,
+    String intent = 'removed',
+  }) async {
+    final fee = await getCaseAdvocateFeeStatus(caseId);
+    if (!fee.hasAdvocate) {
+      throw StateError('no_advocate_assigned');
+    }
+    if (fee.feeStatus == CaseFeeStatus.unpaidFees) {
+      throw StateError('unpaid_advocate_fees');
+    }
+    final prev = fee.advocateId!;
+    final detail = _store[caseId];
+    if (detail != null) {
+      _store[caseId] = detail.copyWith(
+        clearAdvocate: true,
+        state: detail.state == CaseLifecycleState.active
+            ? CaseLifecycleState.created
+            : detail.state,
+        updatedAt: DateTime.now().toUtc(),
+      );
+    }
+    _histories[caseId] = [
+      ...?_histories[caseId],
+      CaseAdvocateHistoryEntry(
+        caseId: caseId,
+        action: CaseAdvocateAction.fromWire(intent),
+        feeStatus: fee.feeStatus,
+        paidInvoiceCount: fee.paidInvoiceCount,
+        paidTotal: fee.paidTotal,
+        createdAt: DateTime.now().toUtc(),
+      ),
+    ];
+    _feeStatuses[caseId] = CaseAdvocateFeeStatus(
+      caseId: caseId,
+      hasAdvocate: false,
+      feeStatus: CaseFeeStatus.noAdvocate,
+    );
+    return CaseAdvocateRemovalResult(
+      caseId: caseId,
+      previousAdvocateId: prev,
+      newState: 'created',
+      feeStatus: fee.feeStatus,
+      paidInvoiceCount: fee.paidInvoiceCount,
+      paidTotal: fee.paidTotal,
+      removedAt: DateTime.now().toUtc(),
+    );
+  }
+
+  @override
+  Future<List<CaseAdvocateHistoryEntry>> listCaseAdvocateHistory(
+    String caseId,
+  ) async => _histories[caseId] ?? const [];
+
+  @override
+  Future<CaseExportBundle> getCaseExportBundle(String caseId) async {
+    final detail = _store[caseId];
+    final fee = await getCaseAdvocateFeeStatus(caseId);
+    return CaseExportBundle(
+      caseId: caseId,
+      caseNumber: detail?.caseNumber,
+      caseNumberNormalized: detail?.caseNumber?.toUpperCase(),
+      caseType: detail?.caseType ?? '',
+      state: detail?.state.wireValue ?? '',
+      district: detail?.district,
+      court: detail?.court,
+      advocateName: detail?.advocateName,
+      hearings: [
+        for (final h in detail?.hearings ?? const <HearingEntry>[])
+          if (h.isPublished)
+            CaseExportHearing(
+              hearingDate: h.hearingDate,
+              court: h.court,
+              outcomeNotes: h.outcomeNotes,
+              nextHearingDate: h.nextHearingDate,
+            ),
+      ],
+      invoicesSummary: CaseExportInvoicesSummary(
+        paidCount: fee.paidInvoiceCount,
+        paidTotal: fee.paidTotal,
+        unpaidCount: fee.unpaidInvoiceCount,
+        unpaidTotal: fee.unpaidTotal,
+        feeClearanceStatus: fee.feeStatus.wireValue,
+      ),
+      advocateHistory: [
+        for (final h
+            in _histories[caseId] ?? const <CaseAdvocateHistoryEntry>[])
+          CaseExportHistoryEntry(
+            createdAt: h.createdAt,
+            action: h.action.wireValue,
+            feeStatus: h.feeStatus.wireValue,
+            paidInvoiceCount: h.paidInvoiceCount,
+            paidTotal: h.paidTotal,
+          ),
+      ],
+      generatedAt: DateTime.now().toUtc(),
+    );
+  }
+
+  @override
+  Future<String> recordCaseExport(
+    String caseId, {
+    required String format,
+    List<String> sections = const [],
+  }) async => 'stub-export-$caseId-$format';
 
   @override
   Stream<CaseDetail> watchCaseDetail(

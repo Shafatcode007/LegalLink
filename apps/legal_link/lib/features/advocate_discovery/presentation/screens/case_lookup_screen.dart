@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:legal_link/shared/shared.dart';
 
+import '../../../../core/widgets/nav_app_bar_controls.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../domain/entities/case_lookup.dart';
 import '../../domain/use_cases/lookup_case_by_number.dart';
@@ -79,19 +80,29 @@ class _CaseLookupScreenState extends ConsumerState<CaseLookupScreen> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    return Scaffold(
-      backgroundColor: AppColors.parchment,
-      appBar: AppBar(
+    return BackToHomePopScope(
+      fallbackRoute: '/cases',
+      child: Scaffold(
         backgroundColor: AppColors.parchment,
-        title: Text(l10n.caseLookupTitle),
-      ),
-      body: SafeArea(
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 600),
-            child: ListView(
-              padding: const EdgeInsets.all(20),
-              children: [..._searchForm(l10n), _resultsSection()],
+        appBar: AppBar(
+          backgroundColor: AppColors.parchment,
+          automaticallyImplyLeading: false,
+          leading: const CaseNavLeadingButton(fallbackRoute: '/cases'),
+          title: Text(
+            l10n.caseLookupTitle,
+            overflow: TextOverflow.ellipsis,
+            maxLines: 1,
+          ),
+          actions: const [GoHomeActionButton(homeRoute: '/home')],
+        ),
+        body: SafeArea(
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 600),
+              child: ListView(
+                padding: const EdgeInsets.all(20),
+                children: [..._searchForm(l10n), _resultsSection()],
+              ),
             ),
           ),
         ),
