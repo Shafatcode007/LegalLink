@@ -5,6 +5,7 @@ import 'package:legal_link/shared/shared.dart';
 
 import '../../../../app/config.dart';
 import '../../../../l10n/app_localizations.dart';
+import '../../../advocate_discovery/presentation/widgets/my_advocate_requests_section.dart';
 import '../../../auth/domain/app_user.dart';
 import '../../../auth/domain/user_role.dart';
 import '../../../auth/presentation/providers/auth_controller.dart';
@@ -189,7 +190,35 @@ class HomeScreen extends ConsumerWidget {
         const SizedBox(height: 24),
       ];
 
+  /// Client-only discovery CTAs (Find an Advocate / Post a Case).
+  /// OutlinedButton.icon keeps the home's single-AppButton contract
+  /// (sign-out) intact for existing widget tests.
+  List<Widget> _discoveryActions(BuildContext context, AppLocalizations l10n) =>
+      [
+        OutlinedButton.icon(
+          onPressed: () => context.push('/advocates'),
+          style: OutlinedButton.styleFrom(
+            minimumSize: const Size(double.infinity, 48),
+          ),
+          icon: const Icon(Icons.person_search_rounded),
+          label: Text(l10n.findAdvocateAction),
+        ),
+        const SizedBox(height: 12),
+        OutlinedButton.icon(
+          onPressed: () => context.push('/cases/new'),
+          style: OutlinedButton.styleFrom(
+            minimumSize: const Size(double.infinity, 48),
+          ),
+          icon: const Icon(Icons.note_add_outlined),
+          label: Text(l10n.postCaseAction),
+        ),
+      ];
+
   List<Widget> _clientActions(BuildContext context, AppLocalizations l10n) => [
+    ..._discoveryActions(context, l10n),
+    const SizedBox(height: 24),
+    const MyAdvocateRequestsSection(),
+    const SizedBox(height: 24),
     OutlinedButton.icon(
       onPressed: () => context.push('/triage'),
       style: OutlinedButton.styleFrom(

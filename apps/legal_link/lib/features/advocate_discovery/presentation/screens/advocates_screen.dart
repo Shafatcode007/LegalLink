@@ -1,0 +1,289 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:legal_link/shared/shared.dart';
+
+import '../../../../l10n/app_localizations.dart';
+import '../../domain/entities/advocate_search_filter.dart';
+import '../providers/advocate_discovery_providers.dart';
+import '../widgets/advocate_card.dart';
+import '../widgets/advocate_filter_sheet.dart';
+import '../widgets/case_type_labels.dart';
+
+/// Find an Advocate directory (`/advocates`). Accepts optional
+/// `?type=&district=&court=` presets (Find Specialist Advocate
+/// navigation from `/cases/:caseId`). Verified results only; neutral
+/// ranking explainer (no win-rate, ADR-014).
+class AdvocatesScreen extends ConsumerStatefulWidget {
+  const AdvocatesScreen({
+    this.initialType,
+    this.initialDistrict,
+    this.initialCourt,
+    super.key,
+  });
+
+  final String? initialType;
+  final String? initialDistrict;
+  final String? initialCourt;
+
+  @override
+  ConsumerState<AdvocatesScreen> createState() => _AdvocatesScreenState();
+}
+
+class _AdvocatesScreenState extends ConsumerState<AdvocatesScreen> {
+  late final TextEditingController _search = TextEditingController();
+  late AdvocateSearchFilter _filter = AdvocateSearchFilter(
+    type: _nullIfBlank(widget.initialType),
+    district: _nullIfBlank(widget.initialDistrict),
+    court: _nullIfBlank(widget.initialCourt),
+  );
+
+  @override
+  void initState() {
+    super.initState();
+    Future.microtask(() {
+      if (mounted) {
+        ref.read(advocateSearchProvider.notifier).search(_filter);
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _search.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final state = ref.watch(advocateSearchProvider);
+    return Scaffold(
+      backgroundColor: AppColors.parchment,
+      appBar: AppBar(
+        backgroundColor: AppColors.parchment,
+        title: Text(l10n.advocateDirectoryTitle),
+      ),
+      body: SafeArea(
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 680),
+            child: Column(
+              children: [
+                _searchBar(l10n),
+                _filterRow(l10n, state),
+                _rankingExplainer(l10n),
+                Expanded(child: _results(l10n, state)),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _searchBar(AppLocalizations l10n) => Padding(
+    padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
+    child: MinTapTarget(
+      child: TextField(
+        controller: _search,
+        textInputAction: TextInputAction.search,
+        onSubmitted: _applyQuery,
+        decoration: InputDecoration(
+          hintText: l10n.searchAdvocateHint,
+          prefixIcon: const Icon(Icons.search_rounded),
+          border: const OutlineInputBorder(),
+          isDense: true,
+          contentPadding: const EdgeInsets.symmetric(
+            horizontal: 12,
+            vertical: 14,
+          ),
+        ),
+      ),
+    ),
+  );
+
+  Widget _filterRow(AppLocalizations l10n, AdvocateSearchState state) =>
+      Padding(
+        padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
+        child: Row(
+          children: [
+            Expanded(child: _activeFilterChips(l10n)),
+            AppButton.secondary(
+              label: l10n.filtersAction,
+              icon: const Icon(Icons.tune_rounded),
+              onPressed: () => _openFilters(l10n),
+            ),
+          ],
+        ),
+      );
+
+  Widget _activeFilterChips(AppLocalizations l10n) {
+    final chips = <Widget>[];
+    if (_filter.type != null) {
+      chips.add(_chip(caseTypeLabel(_filter.type!, l10n)));
+    }
+    if (_filter.district != null) chips.add(_chip(_filter.district!));
+    if (_filter.court != null) chips.add(_chip(_filter.court!));
+    if (_filter.minYears != null) {
+      chips.add(_chip('${_filter.minYears}+ ${l10n.yearsUnit}'));
+    }
+    if (_filter.lang != null) chips.add(_chip(_filter.lang!.toUpperCase()));
+    if (chips.isEmpty) return const SizedBox.shrink();
+    return Wrap(spacing: 8, runSpacing: 8, children: chips);
+  }
+
+  Widget _chip(String label) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+    decoration: BoxDecoration(
+      color: AppColors.brassWash,
+      borderRadius: BorderRadius.circular(999),
+    ),
+    child: Text(
+      label,
+      style: AppTypography.badgeText(fontSize: 12, color: AppColors.brass),
+    ),
+  );
+
+  Widget _rankingExplainer(AppLocalizations l10n) => Padding(
+    padding: const EdgeInsets.fromLTRB(20, 12, 20, 4),
+    child: Text(
+      l10n.rankingExplainer,
+      style: AppTypography.caption(color: AppColors.oxfordMuted),
+    ),
+  );
+
+  Widget _results(AppLocalizations l10n, AdvocateSearchState state) {
+    if (state.isLoading && state.advocates.isEmpty) {
+      return _skeletons();
+    }
+    if (state.errorMessage != null && state.advocates.isEmpty) {
+      return _error(l10n, state.errorMessage!);
+    }
+    if (state.advocates.isEmpty) {
+      return _empty(l10n);
+    }
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
+      children: [
+        if (state.fromCache) _staleness(l10n, state.cachedAt),
+        for (final advocate in state.advocates)
+          AdvocateCard(
+            advocate: advocate,
+            onTap: () => context.push('/advocates/${advocate.id}'),
+          ),
+      ],
+    );
+  }
+
+  Widget _staleness(AppLocalizations l10n, DateTime? cachedAt) {
+    final when = cachedAt == null
+        ? ''
+        : ' — ${l10n.lastUpdated(_formatTime(cachedAt))}';
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Text(
+        '${l10n.showingCachedData}$when',
+        style: AppTypography.caption(color: AppColors.stoneText),
+      ),
+    );
+  }
+
+  String _formatTime(DateTime value) =>
+      '${value.hour.toString().padLeft(2, '0')}:'
+      '${value.minute.toString().padLeft(2, '0')}';
+
+  Widget _skeletons() => ListView(
+    padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
+    children: [
+      for (var i = 0; i < 3; i++)
+        const Padding(
+          padding: EdgeInsets.only(bottom: 16),
+          child: LegalSkeletonLoader(
+            width: double.infinity,
+            height: 148,
+            borderRadius: 16,
+          ),
+        ),
+    ],
+  );
+
+  Widget _empty(AppLocalizations l10n) => Center(
+    child: Padding(
+      padding: const EdgeInsets.all(32),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const Icon(Icons.gavel_rounded, size: 64, color: AppColors.stone),
+          const SizedBox(height: 16),
+          Text(l10n.noAdvocatesFound, style: AppTypography.displayHeading()),
+          const SizedBox(height: 8),
+          Text(
+            l10n.noAdvocatesBody,
+            style: AppTypography.uiBody(color: AppColors.oxfordSoft),
+            textAlign: TextAlign.center,
+          ),
+          const SizedBox(height: 16),
+          AppButton.secondary(
+            label: l10n.clearFiltersAction,
+            icon: const Icon(Icons.filter_alt_off_outlined),
+            onPressed: _clearFilters,
+          ),
+        ],
+      ),
+    ),
+  );
+
+  Widget _error(AppLocalizations l10n, String message) => Center(
+    child: Padding(
+      padding: const EdgeInsets.all(32),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const Icon(Icons.cloud_off_rounded, size: 56, color: AppColors.stone),
+          const SizedBox(height: 16),
+          Text(message, style: AppTypography.uiBody()),
+          const SizedBox(height: 16),
+          AppButton.primary(
+            label: l10n.loadFailedRetry,
+            icon: const Icon(Icons.refresh_rounded),
+            onPressed: () =>
+                ref.read(advocateSearchProvider.notifier).search(_filter),
+          ),
+        ],
+      ),
+    ),
+  );
+
+  void _openFilters(AppLocalizations l10n) {
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: AppColors.parchmentElevated,
+      builder: (_) => AdvocateFilterSheet(
+        initial: _filter,
+        onApply: (filter) {
+          setState(() => _filter = filter);
+          ref.read(advocateSearchProvider.notifier).search(filter);
+        },
+      ),
+    );
+  }
+
+  void _applyQuery(String value) {
+    final query = value.trim().isEmpty ? null : value.trim();
+    setState(() {
+      _filter = _filter.copyWith(query: query, clearQuery: query == null);
+    });
+    ref.read(advocateSearchProvider.notifier).search(_filter);
+  }
+
+  void _clearFilters() {
+    _search.clear();
+    setState(() => _filter = const AdvocateSearchFilter());
+    ref.read(advocateSearchProvider.notifier).search(_filter);
+  }
+
+  static String? _nullIfBlank(String? value) =>
+      (value == null || value.trim().isEmpty) ? null : value.trim();
+}

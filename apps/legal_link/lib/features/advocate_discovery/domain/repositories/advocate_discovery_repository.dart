@@ -1,0 +1,57 @@
+import 'package:riverpod/riverpod.dart';
+
+import '../entities/advocate_request.dart';
+import '../entities/advocate_search_filter.dart';
+import '../entities/client_case.dart';
+import '../entities/public_advocate.dart';
+
+/// Pure Dart repository interface for the client Find Advocate +
+/// direct-request workflow (migration 20261225000002 RPCs).
+///
+/// Implementations: `SupabaseAdvocateDiscoveryRepository` (live) and
+/// `MockAdvocateDiscoveryRepository` (demo/widget tests). Bound only in
+/// `lib/app/di.dart` (TRD ADR-016).
+abstract class AdvocateDiscoveryRepository {
+  /// Verified advocates matching [filter] via `advocate_search_v2`.
+  Future<List<PublicAdvocate>> searchAdvocates(AdvocateSearchFilter filter);
+
+  /// One verified advocate by id, or null when not verified/unknown.
+  Future<PublicAdvocate?> getVerifiedAdvocate(String advocateId);
+
+  /// The caller's cases without an assigned advocate (request targets).
+  Future<List<ClientCaseBrief>> listUnassignedClientCases();
+
+  /// The caller's advocate requests, newest first.
+  Future<List<AdvocateRequest>> listClientRequests();
+
+  /// Live stream of the caller's advocate requests (Realtime, client_id
+  /// filtered). Implementations must unsubscribe when the stream is cancelled.
+  Stream<List<AdvocateRequest>> watchClientRequests();
+
+  /// `create_client_case` RPC.
+  Future<ClientCaseBrief> createClientCase(ClientCaseDraft draft);
+
+  /// `request_advocate` RPC on an existing case.
+  Future<AdvocateRequest> requestAdvocate({
+    required String caseId,
+    required String advocateId,
+    String? message,
+  });
+
+  /// `request_advocate_with_new_case` RPC — atomic case + request.
+  Future<AdvocateRequest> requestAdvocateWithNewCase({
+    required ClientCaseDraft draft,
+    required String advocateId,
+    String? message,
+  });
+
+  /// `cancel_advocate_request` RPC (pending only, owner only).
+  Future<AdvocateRequest> cancelRequest(String requestId);
+}
+
+final advocateDiscoveryRepositoryProvider =
+    Provider<AdvocateDiscoveryRepository>((ref) {
+      throw StateError(
+        'AdvocateDiscoveryRepository must be overridden in lib/app/di.dart',
+      );
+    });

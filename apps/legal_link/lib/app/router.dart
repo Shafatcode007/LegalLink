@@ -1,6 +1,11 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../features/admin/presentation/screens/admin_verification_queue_screen.dart';
+import '../features/admin/presentation/screens/advocate_profile_view_screen.dart';
+import '../features/advocate_discovery/presentation/screens/advocate_profile_screen.dart';
+import '../features/advocate_discovery/presentation/screens/advocates_screen.dart';
+import '../features/advocate_discovery/presentation/screens/new_case_screen.dart';
 import '../features/auth/domain/user_role.dart';
 import '../features/auth/presentation/providers/auth_controller.dart';
 import '../features/auth/presentation/screens/email_sign_in_screen.dart';
@@ -16,8 +21,6 @@ import '../features/onboarding/presentation/screens/advocate_registration_screen
 import '../features/sos/presentation/screens/sos_screen.dart';
 import '../features/sos/presentation/screens/sos_broadcast_form_screen.dart';
 import '../features/sos/presentation/screens/advocate_sos_inbox_screen.dart';
-import '../features/admin/presentation/screens/admin_verification_queue_screen.dart';
-import '../features/admin/presentation/screens/advocate_profile_view_screen.dart';
 import '../features/triage/presentation/screens/triage_form_screen.dart';
 import 'client_shell.dart';
 import 'case_picker.dart';
@@ -106,6 +109,20 @@ ShellRoute _buildShellRoute(AuthState auth) => ShellRoute(
       builder: (context, state) =>
           TriageFormScreen(caseId: state.uri.queryParameters['caseId']),
     ),
+    GoRoute(
+      path: '/advocates',
+      builder: (context, state) => AdvocatesScreen(
+        initialType: state.uri.queryParameters['type'],
+        initialDistrict: state.uri.queryParameters['district'],
+        initialCourt: state.uri.queryParameters['court'],
+      ),
+    ),
+    GoRoute(
+      path: '/advocates/:advocateId',
+      builder: (context, state) => AdvocateProfileScreen(
+        advocateId: state.pathParameters['advocateId']!,
+      ),
+    ),
     ..._caseRoutes(auth),
   ],
 );
@@ -167,6 +184,10 @@ String? _redirectWithProfile(AuthState auth, String path) {
     return null;
   }
   if (path == '/advocate/profile') return null;
+  if ((path == '/advocates' || path.startsWith('/advocates/')) &&
+      auth.user!.role == UserRole.client) {
+    return null;
+  }
   return '/home';
 }
 
@@ -210,6 +231,12 @@ String? _caseQueryRedirect(GoRouterState state, String query) =>
     : null;
 
 List<RouteBase> _caseDetailRoutes() => [
+  // STRICTLY before /cases/:caseId so "new" is never swallowed as an
+  // invalid :caseId UUID by the redirect guard above.
+  GoRoute(
+    path: '/cases/new',
+    builder: (context, state) => const NewCaseScreen(),
+  ),
   GoRoute(
     path: '/cases/:caseId',
     builder: (context, state) =>
