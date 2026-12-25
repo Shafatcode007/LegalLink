@@ -3,9 +3,13 @@ import 'dart:async';
 import 'package:http/http.dart' as http;
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../domain/entities/case_advocate_management.dart';
 import '../../domain/entities/case_detail.dart';
+import '../../domain/entities/case_export.dart';
 import '../../domain/repositories/case_repository.dart';
+import '../models/case_advocate_management_dto.dart';
 import '../models/case_detail_dto.dart';
+import '../models/case_export_dto.dart';
 import '../sources/hive_case_cache.dart';
 import 'stub_case_repository.dart';
 
@@ -116,6 +120,135 @@ class SupabaseCaseRepository implements CaseRepository {
   Future<void> requestUpdate(String caseId) async {
     if (!_isUuid(caseId)) return;
     await _client.rpc('request_update', params: {'p_case_id': caseId});
+  }
+
+  @override
+  Future<CaseAdvocateFeeStatus> getCaseAdvocateFeeStatus(String caseId) async {
+    if (!_isUuid(caseId)) return _stub.getCaseAdvocateFeeStatus(caseId);
+    try {
+      final json = await _client
+          .rpc('get_case_advocate_fee_status', params: {'p_case_id': caseId})
+          .timeout(const Duration(seconds: 12));
+      return CaseAdvocateManagementDto.feeStatusFromJson(
+        Map<String, dynamic>.from(json as Map),
+      );
+    } on PostgrestException catch (e) {
+      throw StateError(mapCaseRpcError(e));
+    } on Exception {
+      throw StateError(offlineMessage);
+    }
+  }
+
+  @override
+  Future<CaseAdvocateRemovalResult> removeCaseAdvocate(
+    String caseId, {
+    String? reason,
+    String intent = 'removed',
+  }) async {
+    if (!_isUuid(caseId)) {
+      return _stub.removeCaseAdvocate(caseId, reason: reason, intent: intent);
+    }
+    try {
+      final json = await _client
+          .rpc(
+            'remove_case_advocate',
+            params: {
+              'p_case_id': caseId,
+              'p_reason': reason,
+              'p_intent': intent,
+            },
+          )
+          .timeout(const Duration(seconds: 12));
+      return CaseAdvocateManagementDto.removalFromJson(
+        Map<String, dynamic>.from(json as Map),
+      );
+    } on PostgrestException catch (e) {
+      throw StateError(mapCaseRpcError(e));
+    } on Exception {
+      throw StateError(offlineMessage);
+    }
+  }
+
+  @override
+  Future<List<CaseAdvocateHistoryEntry>> listCaseAdvocateHistory(
+    String caseId,
+  ) async {
+    if (!_isUuid(caseId)) return _stub.listCaseAdvocateHistory(caseId);
+    try {
+      final rows = await _client
+          .from('case_advocate_history')
+          .select(
+            'case_id, action, fee_status, paid_invoice_count, paid_total, '
+            'currency, created_at',
+          )
+          .eq('case_id', caseId)
+          .order('created_at', ascending: false)
+          .timeout(const Duration(seconds: 12));
+      return rows.map(CaseAdvocateManagementDto.historyFromJson).toList();
+    } on PostgrestException catch (e) {
+      throw StateError(mapCaseRpcError(e));
+    } on Exception {
+      throw StateError(offlineMessage);
+    }
+  }
+
+  @override
+  Future<CaseExportBundle> getCaseExportBundle(String caseId) async {
+    if (!_isUuid(caseId)) return _stub.getCaseExportBundle(caseId);
+    try {
+      final json = await _client
+          .rpc('get_case_export_bundle', params: {'p_case_id': caseId})
+          .timeout(const Duration(seconds: 15));
+      return CaseExportDto.fromJson(Map<String, dynamic>.from(json as Map));
+    } on PostgrestException catch (e) {
+      throw StateError(mapCaseRpcError(e));
+    } on Exception {
+      throw StateError(offlineMessage);
+    }
+  }
+
+  @override
+  Future<String> recordCaseExport(
+    String caseId, {
+    required String format,
+    List<String> sections = const [],
+  }) async {
+    if (!_isUuid(caseId)) {
+      return _stub.recordCaseExport(caseId, format: format, sections: sections);
+    }
+    final id = await _client.rpc(
+      'record_case_export',
+      params: {
+        'p_case_id': caseId,
+        'p_format': format,
+        'p_included_sections': sections,
+      },
+    );
+    return id as String;
+  }
+
+  /// RPC error code → calm Bangla copy (repo convention — same shape as
+  /// SupabaseAdvocateDiscoveryRepository.mapPostgrestError). Codes raised
+  /// by migration 20261226000003_case_advocate_change_and_export.sql.
+  static const List<(String, String)> _errorCopies = [
+    ('unpaid_advocate_fees', 'আইনজীবী সরানোর আগে সকল বকেয়া ফি পরিশোধ করুন।'),
+    ('no_advocate_assigned', 'এই মামলায় কোনো আইনজীবী নির্ধারিত নেই।'),
+    ('invalid_intent', 'অনুরোধের ধরন সঠিক নয়।'),
+    ('reason_too_long', 'কারণ ৫০০ অক্ষরের কম হতে হবে।'),
+    ('invalid_format', 'এক্সপোর্ট ফরম্যাট সঠিক নয়।'),
+    ('invalid_sections', 'এক্সপোর্ট সেকশন তালিকা সঠিক নয়।'),
+    ('case_not_found', 'মামলাটি পাওয়া যায়নি — এটি আপনার মামলা নয়।'),
+    ('forbidden', 'আপনার এই কাজের অনুমতি নেই।'),
+    ('session_required', 'সেশনটি পাওয়া যায়নি — আবার সাইন ইন করুন।'),
+  ];
+
+  static const offlineMessage = 'ইন্টারনেট সংযোগ নেই — আবার চেষ্টা করুন।';
+
+  static String mapCaseRpcError(PostgrestException e) {
+    for (final (code, copy) in _errorCopies) {
+      if (e.message.contains(code)) return copy;
+    }
+    return 'কাজটি সম্পন্ন করা যায়নি। আবার চেষ্টা করুন।';
   }
 
   CaseDetailResult _readCacheOrThrow(

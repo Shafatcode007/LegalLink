@@ -445,5 +445,70 @@
   "applicableLawsTitle": "প্রযোজ্য আইনসমূহ",
   "lawsVerifyDisclaimer": "লিংক অফিসিয়াল উৎসে যায় — bdlaws.minlaw.gov.bd-এ সর্বশেষ সমন্বিত পাঠ যাচাই করুন। এটি আইনি পরামর্শ নয়।",
   "lawReviewBadge": "2026 যাচাই বাকি",
-  "lawsLinkFailed": "লিংক খোলা যায়নি — bdlaws.minlaw.gov.bd-এ সরাসরি যান।"
+  "lawsLinkFailed": "লিংক খোলা যায়নি — bdlaws.minlaw.gov.bd-এ সরাসরি যান।",
+  "advocateManagementTitle": "আইনজীবী ব্যবস্থাপনা",
+  "currentAdvocateLabel": "বর্তমান আইনজীবী",
+  "feeBadgeAllPaid": "ফি পরিশোধিত",
+  "feeBadgeNoInvoices": "কোনো ফি বিল ইস্যু হয়নি",
+  "feeBadgeUnpaid": "অপরিশোধিত ফি: ৳{amount}",
+  "@feeBadgeUnpaid": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "changeLawyerAction": "আইনজীবী পরিবর্তন",
+  "removeLawyerAction": "আইনজীবী সরান",
+  "findAssignLawyerAction": "আইনজীবী খুঁজুন / নিয়োগ করুন",
+  "unpaidBlockTitle": "আগে ফি পরিশোধ করুন",
+  "unpaidBlockBody": "আপনার {count}টি অপরিশোধিত বিল আছে, মোট ৳{total}। আইনজীবী সরানোর বা পরিবর্তন করার আগে সেগুলো পরিশোধ করুন।",
+  "@unpaidBlockBody": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "viewInvoicesAction": "বিল দেখুন / পরিশোধ করুন",
+  "changeLawyerConfirmTitle": "এই মামলার আইনজীবী পরিবর্তন করবেন?",
+  "removeConfirmTitle": "এই মামলা থেকে আইনজীবী সরাবেন?",
+  "removeConfirmAllPaid": "সমস্ত বিল পরিশোধিত (৳{total})।",
+  "@removeConfirmAllPaid": {
+    "placeholders": {
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "removeConfirmNoInvoices": "কোনো ফি বিল ইস্যু করা হয়নি।",
+  "removeAckLabel": "আমি বুঝতে পেরেছি যে বর্তমান আইনজীবীকে এই মামলা থেকে সরানো হবে; বিলিং ইতিহাস সংরক্ষিত থাকবে।",
+  "removeReasonLabel": "কারণ (ঐচ্ছিক)",
+  "removeConfirmAction": "নিশ্চিত করুন",
+  "removeSuccess": "এই মামলা থেকে আইনজীবী সরানো হয়েছে।",
+  "changeSuccess": "আইনজীবী সরানো হয়েছে। এখন নতুন আইনজীবী খুঁজুন।",
+  "handoverHistoryTitle": "আইনজীবী হ্যান্ডওভার ইতিহাস",
+  "historyActionRemoved": "সরানো হয়েছে",
+  "historyActionChange": "পরিবর্তন শুরু",
+  "feeClearanceLoading": "ফি ক্লিয়ারেন্স যাচাই হচ্ছে…",
+  "downloadShareCaseAction": "মামলার বিবরণ ডাউনলোড / শেয়ার করুন",
+  "exportSheetTitle": "মামলার ডসিয়ার",
+  "exportPrintHint": "কাগজের কপি পেতে HTML ফাইলটি খুলে PDF প্রিন্ট করুন।",
+  "exportSectionsLabel": "অন্তর্ভুক্ত করুন",
+  "exportSectionHearings": "শুনানির ইতিহাস",
+  "exportSectionFeeClearance": "ফি ক্লিয়ারেন্স",
+  "exportSectionAdvocateHistory": "আইনজীবীর ইতিহাস",
+  "exportSectionDocuments": "নথির তালিকা",
+  "exportSectionStatutes": "প্রযোজ্য আইন",
+  "exportDownloadHtml": "HTML ডসিয়ার ডাউনলোড",
+  "exportShareText": "টেক্সট সারাংশ শেয়ার",
+  "exportCopySummary": "সারাংশ কপি",
+  "exportSuccessHtml": "ডসিয়ার ডাউনলোড হয়েছে।",
+  "exportSuccessShared": "সারাংশ শেয়ার হয়েছে।",
+  "exportSuccessCopied": "সারাংশ কপি হয়েছে।",
+  "exportFailed": "ডসিয়ার তৈরি করা যায়নি।",
+  "exportLoading": "ডসিয়ার প্রস্তুত হচ্ছে…"
 }

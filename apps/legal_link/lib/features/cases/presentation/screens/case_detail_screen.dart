@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../core/app_mode.dart';
+import '../../../../core/widgets/nav_app_bar_controls.dart';
+import '../../../../l10n/app_localizations.dart';
 import '../../../../shared/shared.dart';
 import '../../../advocate_discovery/presentation/widgets/unassigned_case_card.dart';
 import '../../../auth/domain/user_role.dart';
@@ -12,6 +14,8 @@ import 'notices.dart';
 import 'billing.dart';
 import '../../domain/hearing_outbox.dart';
 import '../notifiers/case_detail_notifier.dart';
+import '../widgets/advocate_management_section.dart';
+import '../widgets/case_export_sheet.dart';
 import '../widgets/case_header_card.dart';
 import '../widgets/hearing_timeline_tile.dart';
 
@@ -63,16 +67,24 @@ class _CaseDetailScreenState extends ConsumerState<CaseDetailScreen> {
     final mode = ref.watch(appModeProvider);
     final isAdvocate =
         widget.isAdvocateOverride ?? (auth.user?.role == UserRole.advocate);
+    final isClientOwner =
+        !isAdvocate &&
+        auth.user != null &&
+        state.caseDetail?.clientId == auth.user!.id;
 
-    return Scaffold(
-      backgroundColor: AppColors.parchment,
-      appBar: _buildAppBar(isAdvocate),
-      body: SafeArea(
-        child: _buildBody(
-          context,
-          state: state,
-          isAdvocate: isAdvocate,
-          showOfflineToggle: mode == AppMode.demo,
+    return BackToHomePopScope(
+      fallbackRoute: '/cases',
+      child: Scaffold(
+        backgroundColor: AppColors.parchment,
+        appBar: _buildAppBar(isAdvocate),
+        body: SafeArea(
+          child: _buildBody(
+            context,
+            state: state,
+            isAdvocate: isAdvocate,
+            isClientOwner: isClientOwner,
+            showOfflineToggle: mode == AppMode.demo,
+          ),
         ),
       ),
     );
@@ -82,8 +94,12 @@ class _CaseDetailScreenState extends ConsumerState<CaseDetailScreen> {
     return AppBar(
       backgroundColor: AppColors.parchment,
       surfaceTintColor: Colors.transparent,
+      automaticallyImplyLeading: false,
+      leading: const CaseNavLeadingButton(fallbackRoute: '/cases'),
       title: Text(
         'মামলার বিবরণ ও সময়রেখা',
+        overflow: TextOverflow.ellipsis,
+        maxLines: 1,
         style: AppTypography.displayHeading(fontSize: 20),
       ),
       actions: [
@@ -105,6 +121,7 @@ class _CaseDetailScreenState extends ConsumerState<CaseDetailScreen> {
                 .load(widget.caseId, clientReadOnly: !isAdvocate),
           ),
         ),
+        const GoHomeActionButton(homeRoute: '/home'),
       ],
       bottom: PreferredSize(
         preferredSize: const Size.fromHeight(1),
@@ -117,6 +134,7 @@ class _CaseDetailScreenState extends ConsumerState<CaseDetailScreen> {
     BuildContext context, {
     required CaseDetailState state,
     required bool isAdvocate,
+    required bool isClientOwner,
     required bool showOfflineToggle,
   }) {
     if (state.isLoading && state.caseDetail == null) {
@@ -142,6 +160,7 @@ class _CaseDetailScreenState extends ConsumerState<CaseDetailScreen> {
                 detail,
                 state,
                 isAdvocate,
+                isClientOwner,
                 showOfflineToggle,
               )
             : _buildMobileLayout(
@@ -149,6 +168,7 @@ class _CaseDetailScreenState extends ConsumerState<CaseDetailScreen> {
                 detail,
                 state,
                 isAdvocate,
+                isClientOwner,
                 showOfflineToggle,
               );
       },
@@ -160,6 +180,7 @@ class _CaseDetailScreenState extends ConsumerState<CaseDetailScreen> {
     CaseDetail detail,
     CaseDetailState state,
     bool isAdvocate,
+    bool isClientOwner,
     bool showOfflineToggle,
   ) {
     return SingleChildScrollView(
@@ -175,6 +196,7 @@ class _CaseDetailScreenState extends ConsumerState<CaseDetailScreen> {
                 detail,
                 state,
                 isAdvocate,
+                isClientOwner,
                 showOfflineToggle,
               ),
               const SizedBox(height: 24),
@@ -191,6 +213,7 @@ class _CaseDetailScreenState extends ConsumerState<CaseDetailScreen> {
     CaseDetail detail,
     CaseDetailState state,
     bool isAdvocate,
+    bool isClientOwner,
     bool showOfflineToggle,
   ) {
     return SingleChildScrollView(
@@ -210,6 +233,7 @@ class _CaseDetailScreenState extends ConsumerState<CaseDetailScreen> {
                   detail,
                   state,
                   isAdvocate,
+                  isClientOwner,
                   showOfflineToggle,
                 ),
               ),
@@ -227,6 +251,7 @@ class _CaseDetailScreenState extends ConsumerState<CaseDetailScreen> {
     CaseDetail detail,
     CaseDetailState state,
     bool isAdvocate,
+    bool isClientOwner,
     bool showOfflineToggle,
   ) {
     final notifier = ref.read(caseDetailProvider.notifier);
@@ -257,7 +282,10 @@ class _CaseDetailScreenState extends ConsumerState<CaseDetailScreen> {
           onRequestUpdate: isAdvocate ? null : notifier.requestUpdate,
         ),
 
-        serviceLinks(context, detail, isAdvocate),
+        // Client-only fee-gated Remove / Change Lawyer controls.
+        if (isClientOwner) AdvocateManagementSection(detail: detail),
+
+        serviceLinks(context, detail, isAdvocate, isClientOwner),
       ],
     );
   }
@@ -371,28 +399,39 @@ class _CaseDetailScreenState extends ConsumerState<CaseDetailScreen> {
     BuildContext context,
     CaseDetail detail,
     bool isAdvocate,
-  ) => Card(
-    child: Column(
-      children: [
-        ListTile(
-          leading: const Icon(Icons.article_outlined),
-          title: const Text('আইনি নোটিশ'),
-          trailing: const Icon(Icons.chevron_right),
-          onTap: () => Navigator.push(
-            context,
-            MaterialPageRoute(builder: (_) => Notices(detail, isAdvocate)),
+    bool isClientOwner,
+  ) {
+    final l10n = AppLocalizations.of(context);
+    return Card(
+      child: Column(
+        children: [
+          ListTile(
+            leading: const Icon(Icons.article_outlined),
+            title: const Text('আইনি নোটিশ'),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => Notices(detail, isAdvocate)),
+            ),
           ),
-        ),
-        ListTile(
-          leading: const Icon(Icons.receipt_long_outlined),
-          title: const Text('বিল ও পরিশোধ'),
-          trailing: const Icon(Icons.chevron_right),
-          onTap: () => Navigator.push(
-            context,
-            MaterialPageRoute(builder: (_) => Bills(detail.id, isAdvocate)),
+          ListTile(
+            leading: const Icon(Icons.receipt_long_outlined),
+            title: const Text('বিল ও পরিশোধ'),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => Bills(detail.id, isAdvocate)),
+            ),
           ),
-        ),
-      ],
-    ),
-  );
+          if (isClientOwner)
+            ListTile(
+              leading: const Icon(Icons.ios_share_outlined),
+              title: Text(l10n.downloadShareCaseAction),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => CaseExportSheet.show(context, widget.caseId),
+            ),
+        ],
+      ),
+    );
+  }
 }

@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:legal_link/shared/shared.dart';
 
+import '../../../../core/widgets/nav_app_bar_controls.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../domain/entities/advocate_search_filter.dart';
 import '../providers/advocate_discovery_providers.dart';
@@ -65,23 +66,33 @@ class _AdvocatesScreenState extends ConsumerState<AdvocatesScreen> {
     final routedCaseId = GoRouterState.of(context)
         .uri
         .queryParameters['requestCaseId'];
-    return Scaffold(
-      backgroundColor: AppColors.parchment,
-      appBar: AppBar(
+    return BackToHomePopScope(
+      fallbackRoute: '/home',
+      child: Scaffold(
         backgroundColor: AppColors.parchment,
-        title: Text(l10n.advocateDirectoryTitle),
-      ),
-      body: SafeArea(
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 680),
-            child: Column(
-              children: [
-                _searchBar(l10n),
-                _filterRow(l10n, state),
-                _rankingExplainer(l10n),
-                Expanded(child: _results(l10n, state, routedCaseId)),
-              ],
+        appBar: AppBar(
+          backgroundColor: AppColors.parchment,
+          automaticallyImplyLeading: false,
+          leading: const CaseNavLeadingButton(fallbackRoute: '/home'),
+          title: Text(
+            l10n.advocateDirectoryTitle,
+            overflow: TextOverflow.ellipsis,
+            maxLines: 1,
+          ),
+          actions: const [GoHomeActionButton(homeRoute: '/home')],
+        ),
+        body: SafeArea(
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 680),
+              child: Column(
+                children: [
+                  _searchBar(l10n),
+                  _filterRow(l10n, state),
+                  _rankingExplainer(l10n),
+                  Expanded(child: _results(l10n, state, routedCaseId)),
+                ],
+              ),
             ),
           ),
         ),
