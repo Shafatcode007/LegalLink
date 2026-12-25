@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -15,6 +16,55 @@ CredentialFile largePhoto() {
 }
 
 void main() {
+  test('profile PNG uploads to the advocate avatar folder', () async {
+    final fixture = SupabaseFixture((_) async => {});
+    addTearDown(fixture.client.dispose);
+    await fixture.signIn();
+    final bytes = base64Decode(
+      'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=',
+    );
+    final endpoint = Uri.parse(
+      'https://example.supabase.co/storage/v1/upload/resumable',
+    );
+    final requests = <http.Request>[];
+    final repo = SupabaseCredentialUploadRepository(
+      fixture.client,
+      endpoint: endpoint,
+      transport: MockClient((request) async {
+        requests.add(request);
+        if (request.method == 'POST') {
+          return http.Response(
+            '',
+            201,
+            headers: {'location': '$endpoint/session'},
+          );
+        }
+        return http.Response(
+          '',
+          204,
+          headers: {'upload-offset': '${bytes.length}'},
+        );
+      }),
+    );
+    final progress = <double>[];
+    final path = await repo.upload(
+      userId: 'user-id',
+      kind: CredentialKind.avatar,
+      file: CredentialFile(name: 'profile.PNG', bytes: bytes),
+      onProgress: progress.add,
+    );
+    expect(path, startsWith('user-id/avatar-'));
+    expect(path, endsWith('.png'));
+    expect(requests.map((r) => r.method), ['POST', 'PATCH']);
+    final metadata = requests.first.headers['upload-metadata']!;
+    expect(
+      metadata,
+      contains('bucketName ${base64Encode(utf8.encode("avatars"))}'),
+    );
+    expect(metadata, contains('objectName ${base64Encode(utf8.encode(path))}'));
+    expect(requests.last.bodyBytes, bytes);
+    expect(progress.last, 1);
+  });
   resumeTest();
   untrustedLocationTest();
 }
