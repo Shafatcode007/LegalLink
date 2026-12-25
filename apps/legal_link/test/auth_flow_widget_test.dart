@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -9,6 +11,7 @@ import 'package:legal_link/features/auth/domain/repositories/auth_repository.dar
 import 'package:legal_link/features/auth/domain/user_role.dart';
 import 'package:legal_link/features/auth/presentation/providers/auth_controller.dart';
 import 'package:legal_link/features/auth/presentation/screens/email_sign_in_screen.dart';
+import 'package:legal_link/features/auth/presentation/screens/email_sign_up_screen.dart';
 import 'package:legal_link/features/auth/presentation/screens/role_selection_screen.dart';
 import 'package:legal_link/features/home/presentation/screens/home_screen.dart';
 import 'package:legal_link/features/onboarding/presentation/screens/minimal_profile_screen.dart';
@@ -88,6 +91,19 @@ class WidgetFakeAuthRepository
   }
 }
 
+class SignupEventRepository extends WidgetFakeAuthRepository
+    implements AuthSessionSignedIn {
+  final events = StreamController<void>.broadcast(sync: true);
+  @override
+  Stream<void> get signedIn => events.stream;
+
+  @override
+  Future<void> signUp({required String email, required String password}) async {
+    await super.signUp(email: email, password: password);
+    events.add(null);
+  }
+}
+
 Future<void> tapVisible(WidgetTester tester, Finder finder) async {
   await tester.ensureVisible(finder);
   await tester.pumpAndSettle();
@@ -108,6 +124,55 @@ void main() {
     TestWidgetsFlutterBinding.ensureInitialized().platformDispatcher
         .clearAccessibilityFeaturesTestValue();
   });
+  for (final role in [UserRole.client, UserRole.advocate]) {
+    testWidgets('email signup creates a ${role.name} profile', (tester) async {
+      final repository = SignupEventRepository();
+      addTearDown(repository.events.close);
+      final container = ProviderContainer(
+        overrides: [authRepositoryProvider.overrideWithValue(repository)],
+      );
+      addTearDown(container.dispose);
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: const AinSohayApp(),
+        ),
+      );
+      await tester.pumpAndSettle();
+      container.read(routerProvider).push('/sign-up');
+      await tester.pumpAndSettle();
+      final signup = find.byType(EmailSignUpScreen);
+      final l10n = AppLocalizations.of(tester.element(signup));
+      final fields = find.descendant(
+        of: signup,
+        matching: find.byType(TextFormField),
+      );
+      for (final (index, value) in [
+        (0, 'New Account'),
+        (1, 'signup@example.com'),
+        (2, 'longer-test-password'),
+      ]) {
+        await tester.ensureVisible(fields.at(index));
+        await tester.enterText(fields.at(index), value);
+      }
+      if (role == UserRole.advocate) {
+        await tapVisible(
+          tester,
+          find.byType(DropdownButtonFormField<UserRole>),
+        );
+        await tester.tap(find.text(l10n.advocateRole).last);
+        await tester.pumpAndSettle();
+      }
+      await tapVisible(
+        tester,
+        find.widgetWithText(AppButton, l10n.createAccount),
+      );
+      expect(repository.currentUser?.role, role);
+      expect(repository.currentUser?.fullName, 'New Account');
+      expect(find.byType(HomeScreen), findsOneWidget);
+    });
+  }
+
   testWidgets('new protected deep links wait for session restoration', (
     tester,
   ) async {

@@ -32,7 +32,17 @@ import 'config.dart';
 import 'workspace_navigation.dart';
 
 final routerProvider = Provider<GoRouter>((ref) {
-  final auth = ref.watch(authControllerProvider);
+  ref.watch(
+    authControllerProvider.select(
+      (state) => (
+        state.initializing,
+        state.user,
+        state.hasAuthSession,
+        state.roleConfirmed,
+      ),
+    ),
+  );
+  final auth = ref.read(authControllerProvider);
   final router = GoRouter(
     initialLocation: '/login',
     redirect: (context, state) {
