@@ -7,22 +7,41 @@ import 'case_type_labels.dart';
 
 /// Shared client case form (Post a Case screen + Request sheet "new case"
 /// tab). Owns the controllers, emits every edit through [onDraftChange]
-/// and renders inline Bangla validation (ui_ux.md §4.4).
+/// and renders inline Bangla validation (ui_ux.md §4.4). All `initial*`
+/// params are optional pre-fill values (Case Number Lookup hand-off);
+/// existing callers keep their exact behaviour.
 class CaseDraftForm extends StatefulWidget {
-  const CaseDraftForm({required this.onDraftChange, super.key});
+  const CaseDraftForm({
+    required this.onDraftChange,
+    this.initialCaseNumber,
+    this.initialCaseType,
+    this.initialDistrict,
+    this.initialCourt,
+    super.key,
+  });
 
   final ValueChanged<ClientCaseDraft> onDraftChange;
+  final String? initialCaseNumber;
+  final String? initialCaseType;
+  final String? initialDistrict;
+  final String? initialCourt;
 
   @override
   State<CaseDraftForm> createState() => CaseDraftFormState();
 }
 
 class CaseDraftFormState extends State<CaseDraftForm> {
-  final _caseNumber = TextEditingController();
-  final _district = TextEditingController();
-  final _court = TextEditingController();
+  late final TextEditingController _caseNumber = TextEditingController(
+    text: widget.initialCaseNumber ?? '',
+  );
+  late final TextEditingController _district = TextEditingController(
+    text: widget.initialDistrict ?? '',
+  );
+  late final TextEditingController _court = TextEditingController(
+    text: widget.initialCourt ?? '',
+  );
   final _description = TextEditingController();
-  String? _caseType;
+  late String? _caseType = widget.initialCaseType;
   String? _typeError;
   String? _numberError;
   String? _descriptionError;

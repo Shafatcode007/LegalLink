@@ -1,13 +1,15 @@
-﻿import 'dart:async';
+import 'dart:async';
 
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../domain/entities/advocate_request.dart';
 import '../../domain/entities/advocate_search_filter.dart';
+import '../../domain/entities/case_lookup.dart';
 import '../../domain/entities/client_case.dart';
 import '../../domain/entities/public_advocate.dart';
 import '../../domain/repositories/advocate_discovery_repository.dart';
 import '../models/advocate_request_dto.dart';
+import '../models/case_lookup_dto.dart';
 import '../models/client_case_dto.dart';
 import '../models/public_advocate_dto.dart';
 import '../sources/advocate_discovery_cache.dart';
@@ -294,6 +296,62 @@ class SupabaseAdvocateDiscoveryRepository
   Future<AdvocateRequest> cancelRequest(String requestId) =>
       _rpcRequest('cancel_advocate_request', {'p_request_id': requestId});
 
+  @override
+  Future<CaseLookupResult> lookupCaseByNumber({
+    required String caseNumber,
+    String? district,
+    String? court,
+  }) async {
+    // Lookup is live-only by design (PRD §18: no offline cache may fake a
+    // not_found); a missing/expired session surfaces as an error, exactly
+    // like listUnassignedClientCases (PR #81 contract).
+    if (_uid.isEmpty) throw StateError('session_required');
+    try {
+      final json = await _client
+          .rpc(
+            'lookup_case_by_number',
+            params: {
+              'p_case_number': caseNumber,
+              'p_district': district,
+              'p_court': court,
+            },
+          )
+          .timeout(const Duration(seconds: 12));
+      return CaseLookupResultDto.fromJson(
+        Map<String, dynamic>.from(json as Map),
+      ).toEntity();
+    } on PostgrestException catch (e) {
+      throw StateError(mapPostgrestError(e));
+    } on Exception {
+      throw StateError(offlineMessage);
+    }
+  }
+
+  @override
+  Future<ClientCaseBrief> createClientCaseFromRecord({
+    required String publicRecordId,
+    String? description,
+  }) async {
+    if (_uid.isEmpty) throw StateError('session_required');
+    try {
+      final row = await _client
+          .rpc(
+            'create_client_case_from_record',
+            params: {
+              'p_public_record_id': publicRecordId,
+              'p_description': description,
+            },
+          )
+          .timeout(const Duration(seconds: 12));
+      return ClientCaseDto.fromJson(Map<String, dynamic>.from(row as Map))
+          .toEntity();
+    } on PostgrestException catch (e) {
+      throw StateError(mapPostgrestError(e));
+    } on Exception {
+      throw StateError(offlineMessage);
+    }
+  }
+
   Future<AdvocateRequest> _rpcRequest(
     String fn,
     Map<String, dynamic> params,
@@ -311,47 +369,38 @@ class SupabaseAdvocateDiscoveryRepository
     }
   }
 
-  /// Maps RPC error codes (raised by migration 20261225000002) to calm
-  /// Bangla messages. Unknown codes get a generic retry hint — never a
-  /// raw error dump (ui_ux.md §4.4).
+  /// RPC error code → calm Bangla copy, checked in order (first match
+  /// wins); unknown codes fall through to a generic retry hint — never a
+  /// raw error dump (ui_ux.md §4.4). Codes raised by migrations
+  /// 20261225000002 / 20261225000004.
+  static const List<(String, String)> _errorCopies = [
+    ('not_verified_advocate', 'এই আইনজীবী যাচাইকৃত নন।'),
+    (
+      'request_already_pending',
+      'এই আইনজীবীর সাথে আপনার অনুরোধ ইতিমধ্যে অপেক্ষমাণ আছে।',
+    ),
+    ('case_already_assigned', 'এই মামলায় ইতিমধ্যে আইনজীবী নির্ধারিত হয়েছে।'),
+    ('case_not_open', 'এই মামলাটি এখন অনুরোধের জন্য খোলা নেই।'),
+    ('case_not_found', 'মামলাটি পাওয়া যায়নি — এটি আপনার মামলা নয়।'),
+    ('request_not_pending', 'অনুরোধটি আর অপেক্ষমাণ নেই।'),
+    (
+      'rate_limited',
+      'অনেক বেশি অনুরোধ হয়েছে — কিছুক্ষণ পরে আবার চেষ্টা করুন।',
+    ),
+    ('message_too_long', 'বার্তা খুব বড় — ১০০০ অক্ষরের কম রাখুন।'),
+    ('case_number_too_long', 'মামলার নম্বর খুব বড় — ৮০ অক্ষরের কম রাখুন।'),
+    ('description_too_long', 'বিবরণ খুব বড় — ২০০০ অক্ষরের কম রাখুন।'),
+    ('invalid_case_type', 'তথ্য বা ফিল্টার সঠিক নয়।'),
+    ('invalid_filter', 'তথ্য বা ফিল্টার সঠিক নয়।'),
+    ('rls_denied', 'আপনার এই কাজের অনুমতি নেই।'),
+    ('invalid_case_number', 'মামলার নম্বর ২–৮০ অক্ষরের মধ্যে দিন।'),
+    ('public_record_not_found', 'এই স্ন্যাপশট রেকর্ডটি আর পাওয়া যাচ্ছে না।'),
+    ('session_required', 'সেশনটি পাওয়া যায়নি — আবার সাইন ইন করুন।'),
+  ];
+
   static String mapPostgrestError(PostgrestException e) {
-    final message = e.message;
-    if (message.contains('not_verified_advocate')) {
-      return 'এই আইনজীবী যাচাইকৃত নন।';
-    }
-    if (message.contains('request_already_pending')) {
-      return 'এই আইনজীবীর সাথে আপনার অনুরোধ ইতিমধ্যে অপেক্ষমাণ আছে।';
-    }
-    if (message.contains('case_already_assigned')) {
-      return 'এই মামলায় ইতিমধ্যে আইনজীবী নির্ধারিত হয়েছে।';
-    }
-    if (message.contains('case_not_open')) {
-      return 'এই মামলাটি এখন অনুরোধের জন্য খোলা নেই।';
-    }
-    if (message.contains('case_not_found')) {
-      return 'মামলাটি পাওয়া যায়নি — এটি আপনার মামলা নয়।';
-    }
-    if (message.contains('request_not_pending')) {
-      return 'অনুরোধটি আর অপেক্ষমাণ নেই।';
-    }
-    if (message.contains('rate_limited')) {
-      return 'অনেক বেশি অনুরোধ হয়েছে — কিছুক্ষণ পরে আবার চেষ্টা করুন।';
-    }
-    if (message.contains('message_too_long')) {
-      return 'বার্তা খুব বড় — ১০০০ অক্ষরের কম রাখুন।';
-    }
-    if (message.contains('case_number_too_long')) {
-      return 'মামলার নম্বর খুব বড় — ৮০ অক্ষরের কম রাখুন।';
-    }
-    if (message.contains('description_too_long')) {
-      return 'বিবরণ খুব বড় — ২০০০ অক্ষরের কম রাখুন।';
-    }
-    if (message.contains('invalid_case_type') ||
-        message.contains('invalid_filter')) {
-      return 'তথ্য বা ফিল্টার সঠিক নয়।';
-    }
-    if (message.contains('rls_denied')) {
-      return 'আপনার এই কাজের অনুমতি নেই।';
+    for (final (code, copy) in _errorCopies) {
+      if (e.message.contains(code)) return copy;
     }
     return 'কাজটি সম্পন্ন করা যায়নি। আবার চেষ্টা করুন।';
   }

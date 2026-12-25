@@ -12,8 +12,23 @@ import '../widgets/case_draft_form.dart';
 /// district, court, brief details. Saving calls `create_client_case` and
 /// routes straight to `/cases/:caseId` where the Find Specialist Advocate
 /// CTA waits (Path B of the client workflow).
+///
+/// Accepts optional pre-fill values from the Case Number Lookup flow
+/// (`/cases/lookup` tier 3 → `?caseNumber=&type=&district=&court=`); all
+/// params are optional so existing callers keep their const constructor.
 class NewCaseScreen extends ConsumerStatefulWidget {
-  const NewCaseScreen({super.key});
+  const NewCaseScreen({
+    super.key,
+    this.initialCaseNumber,
+    this.initialCaseType,
+    this.initialDistrict,
+    this.initialCourt,
+  });
+
+  final String? initialCaseNumber;
+  final String? initialCaseType;
+  final String? initialDistrict;
+  final String? initialCourt;
 
   @override
   ConsumerState<NewCaseScreen> createState() => _NewCaseScreenState();
@@ -31,6 +46,29 @@ class _NewCaseScreenState extends ConsumerState<NewCaseScreen> {
         draft.caseType.isNotEmpty &&
         draft.validationError() == null &&
         !_saving;
+  }
+
+  /// Pre-filled draft so a lookup hand-off saves without a manual tap on
+  /// every field (the form re-emits on any edit and takes over).
+  ClientCaseDraft? get _initialDraft {
+    final hasAny =
+        (widget.initialCaseNumber ?? '').isNotEmpty ||
+        (widget.initialCaseType ?? '').isNotEmpty ||
+        (widget.initialDistrict ?? '').isNotEmpty ||
+        (widget.initialCourt ?? '').isNotEmpty;
+    if (!hasAny) return null;
+    return ClientCaseDraft(
+      caseType: widget.initialCaseType ?? '',
+      caseNumber: widget.initialCaseNumber,
+      district: widget.initialDistrict,
+      court: widget.initialCourt,
+    );
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _draft = _initialDraft;
   }
 
   @override
@@ -51,12 +89,12 @@ class _NewCaseScreenState extends ConsumerState<NewCaseScreen> {
               child: ListView(
                 padding: const EdgeInsets.all(20),
                 children: [
-                  Text(
-                    l10n.newCaseIntro,
-                    style: AppTypography.uiBody(color: AppColors.oxfordSoft),
-                  ),
-                  const SizedBox(height: 20),
+                  ..._headerSection(l10n),
                   CaseDraftForm(
+                    initialCaseNumber: widget.initialCaseNumber,
+                    initialCaseType: widget.initialCaseType,
+                    initialDistrict: widget.initialDistrict,
+                    initialCourt: widget.initialCourt,
                     onDraftChange: (draft) => setState(() => _draft = draft),
                   ),
                   if (_error != null) _errorBanner(l10n),
@@ -76,6 +114,26 @@ class _NewCaseScreenState extends ConsumerState<NewCaseScreen> {
       ),
     );
   }
+
+  /// Intro copy + the tertiary "have a case number? look it up first"
+  /// link that hands off to /cases/lookup.
+  List<Widget> _headerSection(AppLocalizations l10n) => [
+    Text(
+      l10n.newCaseIntro,
+      style: AppTypography.uiBody(color: AppColors.oxfordSoft),
+    ),
+    const SizedBox(height: 8),
+    Align(
+      alignment: Alignment.centerLeft,
+      child: TextButton.icon(
+        onPressed: () => context.push('/cases/lookup'),
+        style: TextButton.styleFrom(minimumSize: const Size(48, 48)),
+        icon: const Icon(Icons.manage_search_rounded),
+        label: Text(l10n.hasCaseNumberLink),
+      ),
+    ),
+    const SizedBox(height: 12),
+  ];
 
   Widget _errorBanner(AppLocalizations l10n) => Container(
     margin: const EdgeInsets.only(bottom: 12),

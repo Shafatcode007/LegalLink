@@ -2,6 +2,7 @@ import 'package:riverpod/riverpod.dart';
 
 import '../entities/advocate_request.dart';
 import '../entities/advocate_search_filter.dart';
+import '../entities/case_lookup.dart';
 import '../entities/client_case.dart';
 import '../entities/public_advocate.dart';
 
@@ -47,6 +48,23 @@ abstract class AdvocateDiscoveryRepository {
 
   /// `cancel_advocate_request` RPC (pending only, owner only).
   Future<AdvocateRequest> cancelRequest(String requestId);
+
+  /// `lookup_case_by_number` RPC — 3-tier privacy-safe lookup
+  /// (migration 20261225000004). Requires a live session; an offline or
+  /// expired-session failure must surface as an error, NEVER as a fake
+  /// `not_found` result.
+  Future<CaseLookupResult> lookupCaseByNumber({
+    required String caseNumber,
+    String? district,
+    String? court,
+  });
+
+  /// `create_client_case_from_record` RPC — links a public snapshot into
+  /// the caller's own cases atomically.
+  Future<ClientCaseBrief> createClientCaseFromRecord({
+    required String publicRecordId,
+    String? description,
+  });
 }
 
 final advocateDiscoveryRepositoryProvider =
