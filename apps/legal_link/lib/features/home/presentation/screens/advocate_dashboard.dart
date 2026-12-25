@@ -12,7 +12,8 @@ import '../../../onboarding/domain/onboarding_providers.dart';
 import '../../domain/advocate_work.dart';
 import '../widgets/advocate_registration_card.dart';
 import '../widgets/work_cases.dart';
-import '../../../../features/advocate_requests/presentation/widgets/incoming_requests_tile.dart';
+import '../../../advocate_requests/presentation/widgets/incoming_requests_tile.dart';
+import '../widgets/dashboard_notices.dart';
 
 class AdvocateDashboard extends ConsumerStatefulWidget {
   const AdvocateDashboard({
@@ -67,29 +68,18 @@ class _DashboardState extends ConsumerState<AdvocateDashboard>
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
-    final work = _work(l);
-    final account = Column(
-      children: [
-        AdvocateRegistrationCard(userId: id),
-        const SizedBox(height: 16),
-        widget.account,
-      ],
-    );
-    return _layout(l, work, account);
-  }
-
-  Widget _layout(AppLocalizations l, Widget work, Widget account) {
+    final app = ref.watch(advocateApplicationProvider(id));
+    final verified = app.value?.isVerified == true;
+    final canAcceptSos = verified || !AppConfig.useSupabaseAuth;
+    final alerts = verified ? ref.watch(workAlertsProvider(id)) : null;
+    final cases = ref.watch(workCasesProvider(id));
     return Scaffold(
       appBar: AppBar(
         title: Text(l.practiceTitle),
         actions: [
           IconButton(
-            tooltip: l.adminInbox,
-            onPressed: () => _open('/platform-notices'),
-            icon: const Icon(Icons.notifications_outlined),
-          ),
-          IconButton(
             tooltip: l.refreshAction,
+            constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
             onPressed: () {
               _refresh();
               ref.invalidate(advocateApplicationProvider(id));
@@ -100,23 +90,18 @@ class _DashboardState extends ConsumerState<AdvocateDashboard>
       ),
       body: SafeArea(
         child: SingleChildScrollView(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
           child: Center(
             child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 1100),
+              constraints: const BoxConstraints(maxWidth: 1120),
               child: LayoutBuilder(
-                builder: (_, size) => size.maxWidth >= 880
-                    ? Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Expanded(child: work),
-                          const SizedBox(width: 24),
-                          SizedBox(width: 340, child: account),
-                        ],
-                      )
-                    : Column(
-                        children: [work, const SizedBox(height: 20), account],
-                      ),
+                builder: (_, constraints) => _workspace(
+                  l,
+                  constraints.maxWidth >= 860,
+                  canAcceptSos,
+                  alerts,
+                  cases,
+                ),
               ),
             ),
           ),
@@ -125,99 +110,162 @@ class _DashboardState extends ConsumerState<AdvocateDashboard>
     );
   }
 
-  Widget _work(AppLocalizations l) {
-    final app = ref.watch(advocateApplicationProvider(id));
-    final verified = app.value?.isVerified == true;
-    final enabled = verified || !AppConfig.useSupabaseAuth;
-    final alerts = verified ? ref.watch(workAlertsProvider(id)) : null;
-    final cases = ref.watch(workCasesProvider(id));
+  Widget _workspace(
+    AppLocalizations l,
+    bool wide,
+    bool canAcceptSos,
+    AsyncValue<int>? alerts,
+    AsyncValue<List<WorkCase>> cases,
+  ) {
+    final notices = DashboardNotices(userId: id);
+    final registration = AdvocateRegistrationCard(userId: id);
+    final work = _cases(l, canAcceptSos, cases);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _header(l, enabled, app.hasValue, alerts),
-        const SizedBox(height: 16),
-        // Additive inbox entry (PR follow-up): never touches the SOS
-        // inbox count, verification card or case filter pills above/below.
-        IncomingRequestsTile(onOpen: () => _open('/advocate/requests')),
+        _identity(l),
+        const SizedBox(height: 20),
+        _requests(l, wide, canAcceptSos, alerts),
         const SizedBox(height: 24),
-        cases.when(
-          loading: () => const LegalSkeletonLoader(
-            width: double.infinity,
-            height: 150,
-            borderRadius: 16,
-          ),
-          error: (_, _) => Column(
+        if (wide)
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(l.workError),
-              TextButton.icon(
-                style: TextButton.styleFrom(minimumSize: const Size(48, 48)),
-                onPressed: () => _open('/cases'),
-                icon: const Icon(Icons.folder_open),
-                label: Text(l.workAll),
-              ),
-              AppButton.secondary(label: l.refreshAction, onPressed: _refresh),
+              Expanded(child: work),
+              const SizedBox(width: 24),
+              _sidebar(notices, registration),
             ],
-          ),
-          data: (rows) =>
-              WorkCases(rows: rows, open: _open, canAccept: enabled),
-        ),
+          )
+        else ...[
+          notices,
+          const SizedBox(height: 16),
+          if (!canAcceptSos) ...[registration, const SizedBox(height: 16)],
+          work,
+          const SizedBox(height: 16),
+          if (canAcceptSos) ...[registration, const SizedBox(height: 12)],
+          widget.account,
+        ],
       ],
     );
   }
 
-  Widget _header(
-    AppLocalizations l,
-    bool enabled,
-    bool loaded,
-    AsyncValue<int>? alerts,
-  ) => Material(
-    color: AppColors.oxford,
-    borderRadius: BorderRadius.circular(18),
-    child: Padding(
-      padding: const EdgeInsets.all(22),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            l.advocateRole,
-            style: Theme.of(context).textTheme.labelLarge
-                ?.copyWith(color: AppColors.brassWash),
-          ),
-          Text(
-            widget.user.fullName,
-            style: Theme.of(context).textTheme.headlineMedium
-                ?.copyWith(color: Colors.white),
-          ),
-          const SizedBox(height: 18),
-          if (enabled)
-            _inbox(l, alerts)
-          else if (loaded)
-            Text(l.workLocked, style: const TextStyle(color: Colors.white)),
-          if (alerts?.hasError == true)
-            Text(
-              l.workAlertsError,
-              style: const TextStyle(color: Colors.white),
-            ),
-        ],
-      ),
-    ),
-  );
-  Widget _inbox(AppLocalizations l, AsyncValue<int>? alerts) => FilledButton(
-    style: FilledButton.styleFrom(
-      backgroundColor: AppColors.parchmentElevated,
-      foregroundColor: AppColors.oxford,
-      minimumSize: const Size(48, 54),
-    ),
-    onPressed: () => _open('/sos/inbox'),
-    child: Row(
+  Widget _sidebar(Widget notices, Widget registration) => SizedBox(
+    width: 320,
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const Icon(Icons.campaign_outlined, color: AppColors.burgundy),
-        const SizedBox(width: 12),
-        Expanded(child: Text(l.openSosInboxAction)),
-        if (alerts?.value case final int count)
-          Badge.count(count: count, backgroundColor: AppColors.burgundy),
-        const Icon(Icons.chevron_right),
+        notices,
+        const SizedBox(height: 12),
+        registration,
+        const SizedBox(height: 12),
+        widget.account,
       ],
     ),
+  );
+
+  Widget _identity(AppLocalizations l) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Text(
+        l.advocateRole,
+        style: Theme.of(context).textTheme.labelLarge
+            ?.copyWith(color: AppColors.brass),
+      ),
+      const SizedBox(height: 4),
+      Text(
+        widget.user.fullName,
+        style: Theme.of(context).textTheme.headlineMedium,
+      ),
+    ],
+  );
+
+  Widget _requests(
+    AppLocalizations l,
+    bool wide,
+    bool canAcceptSos,
+    AsyncValue<int>? alerts,
+  ) {
+    final requests = IncomingRequestsTile(
+      onOpen: () => _open('/advocate/requests'),
+    );
+    final sos = _sosTile(l, canAcceptSos, alerts);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(
+          l.workRequestsHeading,
+          style: Theme.of(context).textTheme.titleLarge,
+        ),
+        const SizedBox(height: 10),
+        if (wide)
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(child: requests),
+              const SizedBox(width: 12),
+              Expanded(child: sos),
+            ],
+          )
+        else ...[
+          requests,
+          const SizedBox(height: 8),
+          sos,
+        ],
+      ],
+    );
+  }
+
+  Widget _sosTile(
+    AppLocalizations l,
+    bool canAcceptSos,
+    AsyncValue<int>? alerts,
+  ) => Card(
+    margin: EdgeInsets.zero,
+    child: ListTile(
+      minTileHeight: 64,
+      leading: const Icon(Icons.campaign_outlined, color: AppColors.burgundy),
+      title: Text(l.openSosInboxAction),
+      subtitle: !canAcceptSos
+          ? Text(l.workSosVerificationNeeded)
+          : alerts?.hasError == true
+          ? Text(l.workAlertsError)
+          : null,
+      trailing: switch (alerts?.value) {
+        final int count when count > 0 => Badge.count(
+          count: count,
+          backgroundColor: AppColors.burgundy,
+        ),
+        _ => Icon(
+          canAcceptSos ? Icons.chevron_right : Icons.lock_outline,
+          size: 20,
+        ),
+      },
+      onTap: canAcceptSos ? () => _open('/sos/inbox') : null,
+    ),
+  );
+
+  Widget _cases(
+    AppLocalizations l,
+    bool canAcceptSos,
+    AsyncValue<List<WorkCase>> cases,
+  ) => cases.when(
+    loading: () => const LegalSkeletonLoader(
+      width: double.infinity,
+      height: 150,
+      borderRadius: 16,
+    ),
+    error: (_, _) => Column(
+      children: [
+        Text(l.workError),
+        TextButton.icon(
+          style: TextButton.styleFrom(minimumSize: const Size(48, 48)),
+          onPressed: () => _open('/cases'),
+          icon: const Icon(Icons.folder_open),
+          label: Text(l.workAll),
+        ),
+        AppButton.secondary(label: l.refreshAction, onPressed: _refresh),
+      ],
+    ),
+    data: (rows) => WorkCases(rows: rows, open: _open, canAccept: canAcceptSos),
   );
 }

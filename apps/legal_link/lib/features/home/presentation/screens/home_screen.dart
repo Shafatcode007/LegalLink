@@ -11,6 +11,7 @@ import '../../../auth/domain/app_user.dart';
 import '../../../auth/domain/user_role.dart';
 import '../../../auth/presentation/providers/auth_controller.dart';
 import 'advocate_dashboard.dart';
+import '../widgets/dashboard_notices.dart';
 
 class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key});
@@ -46,6 +47,10 @@ class HomeScreen extends ConsumerWidget {
               child: Column(
                 children: [
                   ..._welcome(context, l10n),
+                  if (user.role == UserRole.client) ...[
+                    DashboardNotices(userId: user.id),
+                    const SizedBox(height: 16),
+                  ],
                   _profile(user, l10n),
                   const SizedBox(height: 24),
                   ..._actions(context, ref, auth, l10n),

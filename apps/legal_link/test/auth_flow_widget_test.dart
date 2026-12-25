@@ -16,6 +16,7 @@ import 'package:legal_link/features/auth/presentation/screens/role_selection_scr
 import 'package:legal_link/features/home/presentation/screens/home_screen.dart';
 import 'package:legal_link/features/onboarding/presentation/screens/minimal_profile_screen.dart';
 import 'package:legal_link/l10n/app_localizations.dart';
+import 'package:legal_link/features/home/presentation/widgets/dashboard_notices.dart';
 import 'package:legal_link/shared/shared.dart';
 
 class WidgetFakeAuthRepository
@@ -170,6 +171,7 @@ void main() {
       expect(repository.currentUser?.role, role);
       expect(repository.currentUser?.fullName, 'New Account');
       expect(find.byType(HomeScreen), findsOneWidget);
+      expect(find.byType(DashboardNotices), findsOneWidget);
     });
   }
 
@@ -276,7 +278,10 @@ void main() {
     // LOGOUT
     // -------------------------------------------------
 
-    final logoutButton = find.byType(AppButton).first;
+    final homeL10n = AppLocalizations.of(
+      tester.element(find.byType(HomeScreen)),
+    );
+    final logoutButton = find.widgetWithText(AppButton, homeL10n.signOut);
     await tapVisible(tester, logoutButton);
 
     expect(find.byType(EmailSignInScreen), findsOneWidget);
