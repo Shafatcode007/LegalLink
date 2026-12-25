@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../../shared/shared.dart';
+import '../../../advocate_discovery/presentation/widgets/applicable_laws_section.dart';
 import '../../domain/entities/triage.dart';
 
 /// Displays the stubbed AI Triage overview, disclaimer banner, and template
@@ -43,6 +44,10 @@ class TriageResultView extends StatelessWidget {
             items: result.questionsToAskLawyerBn,
           ),
         ],
+        // PR #84: grounded statute citations (hidden entirely when the
+        // legacy Worker response carries none).
+        if (result.citations.isNotEmpty)
+          ApplicableLawsList(laws: result.citations, topSpacing: 16),
         const SizedBox(height: 20),
         _buildActions(),
       ],

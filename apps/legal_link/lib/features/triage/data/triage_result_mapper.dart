@@ -1,4 +1,5 @@
 import '../domain/entities/triage.dart';
+import 'citation_parse.dart';
 
 /// Maps the snake_case `/v1/ai/triage` response (TRD §7.2) to [TriageResult].
 TriageResult triageResultFromJson(Map<String, dynamic> json) {
@@ -23,6 +24,7 @@ TriageResult triageResultFromJson(Map<String, dynamic> json) {
     fallbackUsed: json['fallback_used'] as bool? ?? false,
     fallbackReason: json['fallback_reason'] as String?,
     flagged: json['flagged'] as bool? ?? false,
+    citations: parseCitations(json['citations']),
   );
 }
 

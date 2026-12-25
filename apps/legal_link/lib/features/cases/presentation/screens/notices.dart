@@ -7,6 +7,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/app_mode.dart';
+import '../../../advocate_discovery/domain/entities/legal_statute.dart';
+import '../../../advocate_discovery/presentation/widgets/applicable_laws_section.dart';
 import '../../../triage/domain/entities/summary.dart';
 import '../../../triage/presentation/providers/ai_service_provider.dart';
 import '../../domain/case_services.dart';
@@ -85,7 +87,7 @@ class _NoticesState extends ConsumerState<Notices> {
         return;
       }
       notes.clear();
-      await edit(row, fallback: draft.fallbackUsed);
+      await edit(row, fallback: draft.fallbackUsed, citations: draft.citations);
     } on SavedOffline {
       if (mounted) {
         notes.clear();
@@ -108,11 +110,16 @@ class _NoticesState extends ConsumerState<Notices> {
     }
   }
 
-  Future<void> edit(CaseRow row, {bool fallback = false}) async {
+  Future<void> edit(
+    CaseRow row, {
+    bool fallback = false,
+    List<LegalStatuteRef> citations = const [],
+  }) async {
     await Navigator.push(
       context,
       MaterialPageRoute(
-        builder: (_) => NoticeEditor(row, widget.detail.id, fallback),
+        builder: (_) =>
+            NoticeEditor(row, widget.detail.id, fallback, citations: citations),
       ),
     );
     if (mounted) {
@@ -219,10 +226,20 @@ class _NoticesState extends ConsumerState<Notices> {
 }
 
 class NoticeEditor extends ConsumerStatefulWidget {
-  const NoticeEditor(this.row, this.caseId, this.fallback, {super.key});
+  const NoticeEditor(
+    this.row,
+    this.caseId,
+    this.fallback, {
+    this.citations = const [],
+    super.key,
+  });
   final CaseRow row;
   final String caseId;
   final bool fallback;
+
+  /// PR #84: grounded statute citations shown while the advocate reviews
+  /// the draft pre-PIN (empty for legacy/template summaries).
+  final List<LegalStatuteRef> citations;
   @override
   ConsumerState<NoticeEditor> createState() => _EditorState();
 }
@@ -391,6 +408,10 @@ class _EditorState extends ConsumerState<NoticeEditor> {
             border: OutlineInputBorder(),
           ),
         ),
+        if (widget.citations.isNotEmpty) ...[
+          const SizedBox(height: 12),
+          ApplicableLawsList(laws: widget.citations),
+        ],
         if (ref.watch(appModeProvider) == AppMode.demo)
           const Text('Demo PIN · 1234'),
         if (remaining > 0)

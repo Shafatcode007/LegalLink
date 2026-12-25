@@ -11,6 +11,11 @@ export interface Bindings {
   SUPABASE_URL?: string;
   /** Optional static JWKS JSON; defaults to `${SUPABASE_URL}/auth/v1/.well-known/jwks.json`. */
   SUPABASE_JWKS?: string;
+  /** Public-by-design anon/publishable key used as the PostgREST `apikey`
+   *  header alongside the CALLER's user JWT (PR #84 statute fetch). Deploy
+   *  via `wrangler secret put SUPABASE_ANON_KEY --env prod` (or vars); the
+   *  value is never committed here. Missing ⇒ citations degrade to []. */
+  SUPABASE_ANON_KEY?: string;
   /** KV namespace for rate limiting (TRD §6.8). */
   RATE_LIMIT?: KVNamespace;
   /** KV namespace for summarize response caching (24h TTL, S5-6). */

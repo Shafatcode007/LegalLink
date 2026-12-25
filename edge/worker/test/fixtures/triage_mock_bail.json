@@ -33,5 +33,6 @@
   "model": "mock",
   "prompt_version": "triage_v1",
   "cached": false,
-  "fallback_used": false
+  "fallback_used": false,
+  "citations": []
 }

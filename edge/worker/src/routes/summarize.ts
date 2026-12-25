@@ -13,6 +13,7 @@ import {
 import { requireAuth, type AuthVariables } from '../middleware/auth';
 import { rateLimit } from '../middleware/rate_limit';
 import { redactPii } from '../middleware/pii_redactor';
+import { statuteFetcherFromRequest } from '../services/statutes';
 import { ApiError } from '../errors';
 
 export const summarizeRoutes = new Hono<{ Bindings: Bindings; Variables: AuthVariables }>();
@@ -45,9 +46,11 @@ summarizeRoutes.post(
     }
 
     // KV cache key: preserve model + prompt_version + redacted input determinism,
-    // isolating case_type/language collisions (S5-6).
-    const cacheKey = `summarize:v1:${await sha256Hex(
-      `gemini-3.5-flash-lite|summary_v1|${input.case_type}|${input.language}|${redactedNotes}`,
+    // isolating case_type/language collisions (S5-6). The `:c1` namespace bump
+    // (PR #84) keeps pre-citations cached payloads from being conflated with
+    // grounded responses that carry `citations`.
+    const cacheKey = `summarize:v1:c1:${await sha256Hex(
+      `gemini-3.5-flash-lite|summary_v1|${input.case_type ?? ''}|${input.language}|${redactedNotes}`,
     )}`;
 
     const cache = c.env.SUMMARIZE_CACHE;
@@ -70,7 +73,7 @@ summarizeRoutes.post(
             latency_ms: Date.now() - startMs,
             model: cached.model,
             prompt_version: cached.prompt_version,
-            case_type: input.case_type,
+            case_type: input.case_type ?? '',
           });
           recordSummarizeOutcome(true);
           maybeAlertQuota(c.env);
@@ -81,7 +84,11 @@ summarizeRoutes.post(
       }
     }
 
-    const service = new AiService(c.env);
+    const service = new AiService(c.env, {
+      // PR #84: same caller-JWT grounding as triage; statutes are fetched
+      // inside the service ONLY when a valid case_type is present.
+      statuteFetcher: statuteFetcherFromRequest(c.env, c.req.header('authorization')),
+    });
     const result = await service.summarize({
       raw_notes: redactedNotes,
       case_type: input.case_type,
@@ -104,7 +111,7 @@ summarizeRoutes.post(
       latency_ms: Date.now() - startMs,
       model: result.model,
       prompt_version: result.prompt_version,
-      case_type: input.case_type,
+      case_type: input.case_type ?? '',
     });
     recordSummarizeOutcome(false);
     maybeAlertQuota(c.env);
