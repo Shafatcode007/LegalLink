@@ -164,9 +164,9 @@ class HomeScreen extends ConsumerWidget {
     ],
   ];
 
-  /// Client-only discovery CTAs (Find an Advocate / Post a Case).
-  /// OutlinedButton.icon keeps the home's single-AppButton contract
-  /// (sign-out) intact for existing widget tests.
+  /// Client-only discovery CTAs (Find an Advocate / Post a Case / Find
+  /// Case by Number). OutlinedButton.icon keeps the home's single-AppButton
+  /// contract (sign-out) intact for existing widget tests.
   List<Widget> _discoveryActions(BuildContext context, AppLocalizations l10n) =>
       [
         OutlinedButton.icon(
@@ -185,6 +185,15 @@ class HomeScreen extends ConsumerWidget {
           ),
           icon: const Icon(Icons.note_add_outlined),
           label: Text(l10n.postCaseAction),
+        ),
+        const SizedBox(height: 12),
+        OutlinedButton.icon(
+          onPressed: () => context.push('/cases/lookup'),
+          style: OutlinedButton.styleFrom(
+            minimumSize: const Size(double.infinity, 48),
+          ),
+          icon: const Icon(Icons.manage_search_rounded),
+          label: Text(l10n.findCaseAction),
         ),
       ];
 

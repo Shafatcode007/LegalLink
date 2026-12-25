@@ -5,6 +5,7 @@ import '../features/admin/presentation/screens/admin_verification_queue_screen.d
 import '../features/admin/presentation/screens/advocate_profile_view_screen.dart';
 import '../features/advocate_discovery/presentation/screens/advocate_profile_screen.dart';
 import '../features/advocate_discovery/presentation/screens/advocates_screen.dart';
+import '../features/advocate_discovery/presentation/screens/case_lookup_screen.dart';
 import '../features/advocate_discovery/presentation/screens/new_case_screen.dart';
 import '../features/advocate_requests/presentation/screens/incoming_requests_screen.dart';
 import '../features/auth/domain/user_role.dart';
@@ -239,11 +240,23 @@ String? _caseQueryRedirect(GoRouterState state, String query) =>
     : null;
 
 List<RouteBase> _caseDetailRoutes() => [
-  // STRICTLY before /cases/:caseId so "new" is never swallowed as an
-  // invalid :caseId UUID by the redirect guard above.
+  // STRICTLY before /cases/:caseId so "new" and "lookup" are never
+  // swallowed as an invalid :caseId UUID by the redirect guard above.
+  GoRoute(
+    path: '/cases/lookup',
+    builder: (context, state) => const CaseLookupScreen(),
+  ),
   GoRoute(
     path: '/cases/new',
-    builder: (context, state) => const NewCaseScreen(),
+    builder: (context, state) => NewCaseScreen(
+      // Pre-fill from the lookup flow. NOTE: deliberately NOT a bare
+      // `caseId` param — the live-mode UUID guard in `redirect` scans
+      // `?caseId=` and would bounce non-UUID values to /home (PR #81).
+      initialCaseNumber: state.uri.queryParameters['caseNumber'],
+      initialCaseType: state.uri.queryParameters['type'],
+      initialDistrict: state.uri.queryParameters['district'],
+      initialCourt: state.uri.queryParameters['court'],
+    ),
   ),
   GoRoute(
     path: '/cases/:caseId',

@@ -3,11 +3,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../auth/presentation/providers/auth_controller.dart';
 import '../../domain/entities/advocate_request.dart';
 import '../../domain/entities/advocate_search_filter.dart';
+import '../../domain/entities/case_lookup.dart';
 import '../../domain/entities/client_case.dart';
 import '../../domain/entities/public_advocate.dart';
 import '../../domain/repositories/advocate_discovery_repository.dart';
 import '../../domain/use_cases/cancel_advocate_request.dart';
 import '../../domain/use_cases/create_client_case.dart';
+import '../../domain/use_cases/create_client_case_from_record.dart';
+import '../../domain/use_cases/lookup_case_by_number.dart';
 import '../../domain/use_cases/search_advocates.dart';
 import '../../domain/use_cases/submit_advocate_request.dart';
 
@@ -104,6 +107,8 @@ String describeFailure(Object e) {
     'request_not_pending': 'অনুরোধটি আর অপেক্ষমাণ নেই।',
     'request_not_found': 'অনুরোধটি পাওয়া যায়নি।',
     'rate_limited': 'অনেক বেশি অনুরোধ হয়েছে — কিছুক্ষণ পরে আবার চেষ্টা করুন।',
+    'invalid_case_number': 'মামলার নম্বর ২–৮০ অক্ষরের মধ্যে দিন।',
+    'public_record_not_found': 'এই স্ন্যাপশট রেকর্ডটি আর পাওয়া যাচ্ছে না।',
   };
   return codes[raw] ?? raw;
 }
@@ -171,3 +176,37 @@ final cancelAdvocateRequestProvider = Provider<CancelAdvocateRequest>(
   (ref) =>
       CancelAdvocateRequest(ref.watch(advocateDiscoveryRepositoryProvider)),
 );
+
+/// Use-case bindings for the Case Number Lookup flow.
+final lookupCaseByNumberProvider = Provider<LookupCaseByNumber>(
+  (ref) => LookupCaseByNumber(ref.watch(advocateDiscoveryRepositoryProvider)),
+);
+
+final createClientCaseFromRecordProvider = Provider<CreateClientCaseFromRecord>(
+  (ref) => CreateClientCaseFromRecord(
+    ref.watch(advocateDiscoveryRepositoryProvider),
+  ),
+);
+
+/// One lookup result per [CaseLookupQuery] key. `autoDispose` on purpose:
+/// transient failures and empty resolutions must never be cached for the
+/// app lifetime — every screen open re-runs the live RPC (same rationale
+/// as unassignedClientCasesProvider above).
+final caseLookupProvider = FutureProvider.autoDispose
+    .family<CaseLookupResult, CaseLookupQuery>((ref, query) async {
+      return ref.watch(lookupCaseByNumberProvider)(
+        caseNumber: query.caseNumber,
+        district: query.district,
+        court: query.court,
+      );
+    });
+
+/// Inline matched specialists for a public snapshot card (type + district
+/// of the record). Capped at 3; autoDispose so directory state never
+/// leaks between screens.
+final matchedSpecialistsProvider = FutureProvider.autoDispose
+    .family<List<PublicAdvocate>, AdvocateSearchFilter>((ref, filter) async {
+      return ref
+          .watch(advocateDiscoveryRepositoryProvider)
+          .searchAdvocates(filter.copyWith(limit: 3));
+    });
