@@ -58,6 +58,13 @@ class _AdvocatesScreenState extends ConsumerState<AdvocatesScreen> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final state = ref.watch(advocateSearchProvider);
+    // Threaded request context: /cases/:caseId sends ?requestCaseId=… so
+    // the Request Advocate sheet can pre-select the originating case.
+    // (Named requestCaseId on purpose — router.dart's live-mode UUID guard
+    // scans any route's ?caseId= and would bounce non-UUID values.)
+    final routedCaseId = GoRouterState.of(context)
+        .uri
+        .queryParameters['requestCaseId'];
     return Scaffold(
       backgroundColor: AppColors.parchment,
       appBar: AppBar(
@@ -73,7 +80,7 @@ class _AdvocatesScreenState extends ConsumerState<AdvocatesScreen> {
                 _searchBar(l10n),
                 _filterRow(l10n, state),
                 _rankingExplainer(l10n),
-                Expanded(child: _results(l10n, state)),
+                Expanded(child: _results(l10n, state, routedCaseId)),
               ],
             ),
           ),
@@ -153,7 +160,11 @@ class _AdvocatesScreenState extends ConsumerState<AdvocatesScreen> {
     ),
   );
 
-  Widget _results(AppLocalizations l10n, AdvocateSearchState state) {
+  Widget _results(
+    AppLocalizations l10n,
+    AdvocateSearchState state,
+    String? routedCaseId,
+  ) {
     if (state.isLoading && state.advocates.isEmpty) {
       return _skeletons();
     }
@@ -170,7 +181,8 @@ class _AdvocatesScreenState extends ConsumerState<AdvocatesScreen> {
         for (final advocate in state.advocates)
           AdvocateCard(
             advocate: advocate,
-            onTap: () => context.push('/advocates/${advocate.id}'),
+            onTap: () =>
+                context.push(advocateProfilePath(advocate.id, routedCaseId)),
           ),
       ],
     );
@@ -286,4 +298,16 @@ class _AdvocatesScreenState extends ConsumerState<AdvocatesScreen> {
 
   static String? _nullIfBlank(String? value) =>
       (value == null || value.trim().isEmpty) ? null : value.trim();
+}
+
+/// Profile path preserving the threaded `requestCaseId` context.
+///
+/// Pure builder (unit-tested without driving router pushes — container-
+/// level push is a no-op inside widget tests). Named `requestCaseId` on
+/// purpose: router.dart's live-mode UUID guard scans any route's
+/// `queryParameters['caseId']` and would bounce non-UUID values to /home.
+String advocateProfilePath(String id, String? caseId) {
+  final base = '/advocates/$id';
+  if (caseId == null || caseId.isEmpty) return base;
+  return '$base?requestCaseId=${Uri.encodeComponent(caseId)}';
 }

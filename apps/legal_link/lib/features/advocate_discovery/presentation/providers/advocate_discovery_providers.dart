@@ -93,6 +93,8 @@ String describeFailure(Object e) {
     'description_too_long': 'বিবরণ ২০০০ অক্ষরের কম হতে হবে।',
     'message_too_long': 'বার্তা ১০০০ অক্ষরের কম হতে হবে।',
     'case_required': 'একটি মামলা বাছুন বা নতুন মামলা তৈরি করুন।',
+    'session_required': 'সেশনটি পাওয়া যায়নি — আবার সাইন ইন করুন।',
+    'network_offline': 'ইন্টারনেট সংযোগ নেই — আবার চেষ্টা করুন।',
     'request_already_pending':
         'এই আইনজীবীর সাথে আপনার অনুরোধ ইতিমধ্যে অপেক্ষমাণ আছে।',
     'not_verified_advocate': 'এই আইনজীবী যাচাইকৃত নন।',
@@ -132,13 +134,19 @@ final clientAdvocateRequestsProvider = StreamProvider<List<AdvocateRequest>>((
 });
 
 /// The client's unassigned open cases (request targets).
-final unassignedClientCasesProvider = FutureProvider<List<ClientCaseBrief>>((
-  ref,
-) async {
-  return ref
-      .watch(advocateDiscoveryRepositoryProvider)
-      .listUnassignedClientCases();
-});
+///
+/// `autoDispose` on purpose: a plain FutureProvider caches its first result
+/// for the whole app lifetime, so one transient empty resolution (session
+/// restore race / expired token → RLS answers 0 rows instead of erroring)
+/// would poison the Request Advocate sheet until a full reload. Re-fetching
+/// per sheet open keeps eligibility truthful; the sheet's retry button
+/// invalidates this provider explicitly.
+final unassignedClientCasesProvider =
+    FutureProvider.autoDispose<List<ClientCaseBrief>>((ref) async {
+      return ref
+          .watch(advocateDiscoveryRepositoryProvider)
+          .listUnassignedClientCases();
+    });
 
 /// One verified advocate's public profile (null when unknown/unverified).
 final advocateProfileProvider = FutureProvider.family<PublicAdvocate?, String>((
