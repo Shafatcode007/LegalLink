@@ -7,6 +7,7 @@ import '../../../../l10n/app_localizations.dart';
 import '../../domain/entities/advocate_request.dart';
 import '../providers/advocate_discovery_providers.dart';
 import 'case_type_labels.dart';
+import 'request_status_chip.dart';
 
 /// "আমার আইনজীবী অনুরোধ (My Advocate Requests)" strip for the client
 /// dashboard: status chips (icon + text, never color alone), cancel with
@@ -101,7 +102,7 @@ class _RequestTile extends ConsumerWidget {
             Row(
               children: [
                 Expanded(child: _title(l10n)),
-                _StatusChip(status: request.status),
+                RequestStatusChip(status: request.status),
               ],
             ),
             const SizedBox(height: 8),
@@ -203,60 +204,4 @@ class _RequestTile extends ConsumerWidget {
       // The realtime stream will reconcile; the tile stays as-is on failure.
     }
   }
-}
-
-class _StatusChip extends StatelessWidget {
-  const _StatusChip({required this.status});
-
-  final AdvocateRequestStatus status;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    final (icon, label, color) = switch (status) {
-      AdvocateRequestStatus.pending => (
-        Icons.hourglass_top_rounded,
-        l10n.statusPending,
-        AppColors.brass,
-      ),
-      AdvocateRequestStatus.accepted => (
-        Icons.check_circle_outline,
-        l10n.statusAccepted,
-        AppColors.oxford,
-      ),
-      AdvocateRequestStatus.rejected => (
-        Icons.cancel_outlined,
-        l10n.statusRejected,
-        AppColors.oxfordMuted,
-      ),
-      AdvocateRequestStatus.cancelled => (
-        Icons.remove_circle_outline,
-        l10n.statusCancelled,
-        AppColors.oxfordMuted,
-      ),
-      AdvocateRequestStatus.expired => (
-        Icons.schedule_outlined,
-        l10n.statusExpired,
-        AppColors.stoneText,
-      ),
-    };
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-      decoration: BoxDecoration(
-        color: AppColors.parchmentSunken,
-        borderRadius: BorderRadius.circular(999),
-        border: Border.all(color: AppColors.stone),
-      ),
-      child: _content(icon, label, color),
-    );
-  }
-
-  Widget _content(IconData icon, String label, Color color) => Row(
-    mainAxisSize: MainAxisSize.min,
-    children: [
-      Icon(icon, size: 14, color: color),
-      const SizedBox(width: 5),
-      Text(label, style: AppTypography.badgeText(fontSize: 12, color: color)),
-    ],
-  );
 }

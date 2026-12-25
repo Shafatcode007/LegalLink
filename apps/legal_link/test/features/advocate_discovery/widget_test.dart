@@ -191,7 +191,7 @@ void main() {
       expect(find.text('অনুরোধটি বাতিল করবেন?'), findsOneWidget);
       await tester.tap(find.text('হ্যাঁ, বাতিল করুন'));
       await tester.pumpAndSettle();
-      expect(find.text('বতিল'), findsWidgets);
+      expect(find.text('বাতিল'), findsWidgets);
     });
   });
 

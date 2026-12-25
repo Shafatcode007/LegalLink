@@ -31,6 +31,9 @@ import '../features/admin/presentation/notifiers/admin_verification_notifier.dar
 import '../features/advocate_discovery/data/repositories/mock_advocate_discovery_repository.dart';
 import '../features/advocate_discovery/data/repositories/supabase_advocate_discovery_repository.dart';
 import '../features/advocate_discovery/domain/repositories/advocate_discovery_repository.dart';
+import '../features/advocate_requests/data/repositories/mock_advocate_requests_repository.dart';
+import '../features/advocate_requests/data/repositories/supabase_advocate_requests_repository.dart';
+import '../features/advocate_requests/domain/repositories/advocate_requests_repository.dart';
 import '../features/auth/data/mock_auth_repository.dart';
 import '../features/auth/data/supabase_auth_repository.dart';
 import '../features/auth/presentation/providers/auth_controller.dart';
@@ -77,6 +80,7 @@ List<Override> createDiOverrides({
   AIService? aiService,
   BanglaDictationService? dictationService,
   AdvocateDiscoveryRepository? advocateDiscoveryRepository,
+  AdvocateRequestsRepository? advocateRequestsRepository,
 }) {
   final (concreteAdminRepo, concreteVerificationRepo) = _resolveAdminRepos(
     adminRepository: adminRepository,
@@ -97,13 +101,10 @@ List<Override> createDiOverrides({
     if (AppConfig.useSupabaseAuth)
       saveTriageProvider.overrideWithValue(_saveTriage),
     aiServiceProvider.overrideWith((ref) => aiService ?? _defaultAIService()),
-    sosRealtimeRepositoryProvider.overrideWith(
-      (ref) => AppConfig.useSupabaseAuth
-          ? SharedSosRealtimeRepository(ref.watch(_sosChannelHubProvider))
-          : const NoopSosRealtimeRepository(),
-    ),
+    _sosRealtimeOverride(),
     advocateSosDistrictsProvider.overrideWith(_advocateDistricts),
     _advocateDiscoveryOverride(advocateDiscoveryRepository),
+    _advocateRequestsOverride(advocateRequestsRepository),
     documentUrlServiceProvider.overrideWith(
       (ref) => AppConfig.useSupabaseAuth
           ? SupabaseDocumentUrlService.fromClient(Supabase.instance.client)
@@ -221,6 +222,14 @@ Future<List<String>> _advocateDistricts(Ref ref) async {
   return application?.registration.districts ?? const [];
 }
 
+/// Shared owner of live `sos:{district}` channels (extracted from
+/// createDiOverrides; behavior unchanged — TRD §6.5, §8.3).
+Override _sosRealtimeOverride() => sosRealtimeRepositoryProvider.overrideWith(
+  (ref) => AppConfig.useSupabaseAuth
+      ? SharedSosRealtimeRepository(ref.watch(_sosChannelHubProvider))
+      : const NoopSosRealtimeRepository(),
+);
+
 /// Client Find Advocate directory binding (live RPC repo vs demo mock).
 Override _advocateDiscoveryOverride([AdvocateDiscoveryRepository? override]) =>
     advocateDiscoveryRepositoryProvider.overrideWith(
@@ -229,6 +238,17 @@ Override _advocateDiscoveryOverride([AdvocateDiscoveryRepository? override]) =>
           (AppConfig.useSupabaseAuth
               ? SupabaseAdvocateDiscoveryRepository(Supabase.instance.client)
               : MockAdvocateDiscoveryRepository()),
+    );
+
+/// Advocate Incoming Requests inbox binding (live preview-RPC repo vs demo
+/// mock). Mutations stay live-only — no outbox wiring exists here.
+Override _advocateRequestsOverride([AdvocateRequestsRepository? override]) =>
+    advocateRequestsRepositoryProvider.overrideWith(
+      (ref) =>
+          override ??
+          (AppConfig.useSupabaseAuth
+              ? SupabaseAdvocateRequestsRepository(Supabase.instance.client)
+              : MockAdvocateRequestsRepository()),
     );
 
 /// Bindings shared by the app and the admin smoke surface.
