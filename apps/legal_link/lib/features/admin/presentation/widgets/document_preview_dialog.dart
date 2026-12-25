@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../../../l10n/app_localizations.dart';
+
 import '../../../../shared/shared.dart';
 import '../../domain/entities/advocate_verification_item.dart';
 
@@ -25,7 +27,7 @@ class DocumentPreviewDialog extends StatefulWidget {
   final bool isNid;
   final VoidCallback? onApprove;
   final VoidCallback? onReject;
-  final Future<void> Function()? onRefreshSignedUrl;
+  final Future<String?> Function()? onRefreshSignedUrl;
 
   static Future<void> show(
     BuildContext context, {
@@ -33,7 +35,7 @@ class DocumentPreviewDialog extends StatefulWidget {
     bool isNid = false,
     VoidCallback? onApprove,
     VoidCallback? onReject,
-    Future<void> Function()? onRefreshSignedUrl,
+    Future<String?> Function()? onRefreshSignedUrl,
   }) {
     return showDialog(
       context: context,
@@ -55,9 +57,16 @@ class DocumentPreviewDialog extends StatefulWidget {
 class _DocumentPreviewDialogState extends State<DocumentPreviewDialog> {
   bool _isRefreshing = false;
 
-  String? get _signedUrl => widget.isNid
-      ? (widget.advocate.nidSignedUrl ?? widget.advocate.nidUrl)
-      : (widget.advocate.sanadSignedUrl ?? widget.advocate.sanadUrl);
+  String? _refreshedUrl;
+  DateTime? _refreshedExpiry;
+  bool get _hasValidUrl =>
+      _refreshedExpiry?.isAfter(DateTime.now()) ??
+      widget.advocate.isSignedUrlValid;
+  String? get _signedUrl =>
+      _refreshedUrl ??
+      (widget.isNid
+          ? widget.advocate.nidSignedUrl
+          : widget.advocate.sanadSignedUrl);
 
   String get _documentTitle => widget.isNid
       ? 'জাতীয় পরিচয়পত্র (NID Document)'
@@ -82,7 +91,19 @@ class _DocumentPreviewDialogState extends State<DocumentPreviewDialog> {
     if (widget.onRefreshSignedUrl == null) return;
     setState(() => _isRefreshing = true);
     try {
-      await widget.onRefreshSignedUrl!();
+      final url = await widget.onRefreshSignedUrl!();
+      if (mounted && url != null) {
+        setState(() {
+          _refreshedUrl = url;
+          _refreshedExpiry = DateTime.now().add(const Duration(minutes: 15));
+        });
+      }
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(AppLocalizations.of(context).adminLoadError)),
+        );
+      }
     } finally {
       if (mounted) {
         setState(() => _isRefreshing = false);
@@ -254,13 +275,11 @@ class _DocumentPreviewDialogState extends State<DocumentPreviewDialog> {
           ),
         ),
         Text(
-          widget.advocate.isSignedUrlValid
+          _hasValidUrl
               ? 'মেয়াদ সক্রিয় (Active — expires in 15m)'
               : 'মেয়াদোত্তীর্ণ বা রিফ্রেশ প্রয়োজন (Expired / Refreshable)',
           style: AppTypography.caption(
-            color: widget.advocate.isSignedUrlValid
-                ? AppColors.verifiedForest
-                : AppColors.burgundy,
+            color: _hasValidUrl ? AppColors.verifiedForest : AppColors.burgundy,
           ),
         ),
       ],
@@ -326,7 +345,7 @@ class _DocumentPreviewDialogState extends State<DocumentPreviewDialog> {
         ],
         if (widget.onApprove != null && widget.advocate.status.isPending) ...[
           AppButton.primary(
-            label: 'অনুমোদন (Approve)',
+            label: AppLocalizations.of(context).adminVerify,
             onPressed: () {
               Navigator.of(context).pop();
               widget.onApprove!();

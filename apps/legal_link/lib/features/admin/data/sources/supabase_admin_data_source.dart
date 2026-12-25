@@ -55,7 +55,7 @@ class SupabaseAdminDataSource {
             'languages, fee_min_bdt, fee_max_bdt, verification, rejection_reason, '
             'attempts, sanad_url, nid_url, submitted_at, profiles!inner(full_name, phone)',
           )
-          .order('submitted_at', ascending: false);
+          .order('submitted_at', ascending: true, nullsFirst: false);
       return data as List<dynamic>;
     } on PostgrestException catch (e) {
       if (e.code == '42501') {

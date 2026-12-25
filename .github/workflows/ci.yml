@@ -100,6 +100,7 @@ jobs:
             psql -v ON_ERROR_STOP=1 "$PG_URL" -f db/tests/w4_w6_denial_matrix.sql
             psql -v ON_ERROR_STOP=1 "$PG_URL" -f db/tests/w5_hitl_summary_test.sql
             psql -v ON_ERROR_STOP=1 "$PG_URL" -f db/tests/w6_release.sql
+            psql -v ON_ERROR_STOP=1 "$PG_URL" -f db/tests/admin_notices.sql
           done
 
       - name: W5 demo seed check (x2)
