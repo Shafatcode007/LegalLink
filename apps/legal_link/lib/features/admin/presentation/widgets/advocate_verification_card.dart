@@ -13,6 +13,7 @@ class AdvocateVerificationCard extends StatelessWidget {
     required this.item,
     required this.isResolvingUrl,
     required this.onPreview,
+    this.onPreviewNid,
     required this.onApprove,
     required this.onReject,
     required this.onOpenProfile,
@@ -21,6 +22,7 @@ class AdvocateVerificationCard extends StatelessWidget {
   final AdvocateVerificationItem item;
   final bool isResolvingUrl;
   final VoidCallback onPreview;
+  final VoidCallback? onPreviewNid;
   final VoidCallback onApprove;
   final VoidCallback onReject;
   final VoidCallback onOpenProfile;
@@ -50,6 +52,13 @@ class AdvocateVerificationCard extends StatelessWidget {
             _buildCourtDivision(),
             const SizedBox(height: 14),
             _buildDocumentPreviewCard(),
+            if (onPreviewNid != null)
+              TextButton.icon(
+                style: TextButton.styleFrom(minimumSize: const Size(48, 48)),
+                onPressed: isResolvingUrl ? null : onPreviewNid,
+                icon: const Icon(Icons.badge_outlined),
+                label: Text(AppLocalizations.of(context).nidPhoto),
+              ),
             const SizedBox(height: 18),
             _buildBottomActions(context),
           ],
