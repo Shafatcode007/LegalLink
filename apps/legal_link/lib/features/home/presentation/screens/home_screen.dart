@@ -9,7 +9,7 @@ import '../../../advocate_discovery/presentation/widgets/my_advocate_requests_se
 import '../../../auth/domain/app_user.dart';
 import '../../../auth/domain/user_role.dart';
 import '../../../auth/presentation/providers/auth_controller.dart';
-import '../widgets/advocate_registration_card.dart';
+import 'advocate_dashboard.dart';
 
 class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key});
@@ -20,6 +20,19 @@ class HomeScreen extends ConsumerWidget {
     final auth = ref.watch(authControllerProvider);
     final user = auth.user;
     if (user == null) return _loading();
+    if (user.role == UserRole.advocate) {
+      return AdvocateDashboard(
+        key: ValueKey(user.id),
+        user: user,
+        account: Column(
+          children: [
+            _profile(user, l10n),
+            const SizedBox(height: 16),
+            ..._actions(context, ref, auth, l10n),
+          ],
+        ),
+      );
+    }
     return Scaffold(
       appBar: AppBar(title: Text(l10n.appName)),
       body: SafeArea(
@@ -31,10 +44,6 @@ class HomeScreen extends ConsumerWidget {
               child: Column(
                 children: [
                   ..._welcome(context, l10n),
-                  if (user.role == UserRole.advocate) ...[
-                    AdvocateRegistrationCard(userId: user.id),
-                    const SizedBox(height: 24),
-                  ],
                   _profile(user, l10n),
                   const SizedBox(height: 24),
                   ..._actions(context, ref, auth, l10n),
@@ -139,8 +148,6 @@ class HomeScreen extends ConsumerWidget {
     AuthState auth,
     AppLocalizations l10n,
   ) => [
-    if (auth.user!.role == UserRole.advocate)
-      ..._advocateActions(context, l10n),
     if (auth.user!.role == UserRole.client) ..._clientActions(context, l10n),
     AppButton.secondary(
       label: l10n.signOut,
@@ -156,39 +163,6 @@ class HomeScreen extends ConsumerWidget {
       Semantics(liveRegion: true, child: Text(l10n.somethingWentWrong)),
     ],
   ];
-
-  List<Widget> _advocateActions(BuildContext context, AppLocalizations l10n) =>
-      [
-        OutlinedButton.icon(
-          onPressed: () => context.push('/sos/inbox'),
-          style: OutlinedButton.styleFrom(
-            minimumSize: const Size(double.infinity, 48),
-          ),
-          icon: const Icon(Icons.campaign_outlined),
-          label: Text(l10n.openSosInboxAction),
-        ),
-        const SizedBox(height: 12),
-        OutlinedButton.icon(
-          onPressed: () => context.push(
-            AppConfig.useSupabaseAuth ? '/cases' : '/cases/CASE-2026-DHAKA-001',
-          ),
-          style: OutlinedButton.styleFrom(
-            minimumSize: const Size(double.infinity, 48),
-          ),
-          icon: const Icon(Icons.timeline_rounded),
-          label: const Text('মামলার বিবরণ ও সময়রেখা (Case Timeline)'),
-        ),
-        const SizedBox(height: 12),
-        OutlinedButton.icon(
-          onPressed: () => context.push('/checklist'),
-          style: OutlinedButton.styleFrom(
-            minimumSize: const Size(double.infinity, 48),
-          ),
-          icon: const Icon(Icons.fact_check_outlined),
-          label: Text(l10n.openChecklistAction),
-        ),
-        const SizedBox(height: 24),
-      ];
 
   /// Client-only discovery CTAs (Find an Advocate / Post a Case).
   /// OutlinedButton.icon keeps the home's single-AppButton contract

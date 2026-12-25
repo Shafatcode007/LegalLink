@@ -4,6 +4,8 @@
 /// file permitted to bridge presentation/ and data/.
 library;
 
+import '../features/home/data/advocate_work_repository.dart';
+import '../features/home/domain/advocate_work.dart';
 import 'notice_alerts.dart';
 import '../features/cases/domain/notice_alerts.dart';
 
@@ -81,6 +83,7 @@ List<Override> createDiOverrides({
     adminVerificationRepository: adminVerificationRepository,
   );
   return [
+    advocateWorkProvider.overrideWith((ref) => _workRepository()),
     adminRepositoryProvider.overrideWith((ref) => concreteAdminRepo),
     adminVerificationRepositoryProvider.overrideWith(
       (ref) => concreteVerificationRepo,
@@ -369,3 +372,7 @@ Future<void> _saveTriage(Map<String, dynamic> input) async {
     rethrow;
   }
 }
+
+AdvocateWork _workRepository() => AppConfig.useSupabaseAuth
+    ? SupabaseAdvocateWork(Supabase.instance.client)
+    : DemoAdvocateWork();
