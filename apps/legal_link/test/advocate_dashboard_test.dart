@@ -187,6 +187,23 @@ void main() {
           findsOneWidget,
         );
         expect(find.text('4'), verified ? findsOneWidget : findsNothing);
+        final notices = find.text(
+          verified ? 'Platform notices' : 'প্ল্যাটফর্মের বিজ্ঞপ্তি',
+        );
+        final cases = find.text(verified ? 'My cases' : 'আমার মামলা');
+        expect(notices, findsOneWidget);
+        expect(cases, findsOneWidget);
+        if (verified) {
+          expect(
+            tester.getTopLeft(notices).dx,
+            greaterThan(tester.getTopLeft(cases).dx),
+          );
+        } else {
+          expect(
+            tester.getTopLeft(notices).dy,
+            lessThan(tester.getTopLeft(cases).dy),
+          );
+        }
         expect(tester.takeException(), isNull);
         await tester.pumpWidget(const SizedBox.shrink());
       },
