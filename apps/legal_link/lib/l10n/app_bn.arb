@@ -1,5 +1,7 @@
 {
   "@@locale": "bn",
+  "workspaceBack": "ফিরে যান",
+  "workspaceHome": "হোম",
   "practiceTitle": "আইনজীবীর ড্যাশবোর্ড",
   "workCases": "আমার মামলা",
   "workToday": "আজকের শুনানি",

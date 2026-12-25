@@ -1,5 +1,7 @@
 {
   "@@locale": "en",
+  "workspaceBack": "Back",
+  "workspaceHome": "Home",
   "practiceTitle": "Advocate dashboard",
   "workCases": "My cases",
   "workToday": "Today’s hearings",
