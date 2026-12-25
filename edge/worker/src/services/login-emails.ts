@@ -18,12 +18,15 @@ interface AuthAccount {
 
 type Outcome = 'sent' | 'skipped' | 'failed';
 
-const resendUrl = 'https://api.resend.com/emails';
-
 export async function deliverLoginEmails(env: Bindings, request = fetch): Promise<void> {
   const { SUPABASE_URL: base, SUPABASE_SERVICE_ROLE_KEY: supabaseKey,
-    RESEND_API_KEY: resendKey, LOGIN_EMAIL_FROM: sender } = env;
-  if (!base || !supabaseKey || !resendKey || !sender) return;
+    LOGIN_EMAIL_SCRIPT_URL: sender, LOGIN_EMAIL_SHARED_SECRET: secret } = env;
+  if (!base || !supabaseKey || !sender || !secret) return;
+  if (!/^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/exec$/.test(sender)
+      || !/^[a-f0-9]{64}$/.test(secret)) throw new Error('login_email_sender_configuration_invalid');
+  const signer = await crypto.subtle.importKey(
+    'raw', new TextEncoder().encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign'],
+  );
 
   const supabase = (path: string, init: RequestInit = {}) => request(
     new URL(path, base).toString(),
@@ -48,7 +51,7 @@ export async function deliverLoginEmails(env: Bindings, request = fetch): Promis
     let outcome: Outcome | undefined;
     try {
       const email = await recipient(supabase, job);
-      outcome = email ? await deliver(request, resendKey, sender, email, job) : 'skipped';
+      outcome = email ? await deliver(request, sender, signer, email, job) : 'skipped';
     } catch {
       // Leave network and provider failures eligible for retry.
     }
@@ -101,35 +104,31 @@ function backoff(attempt: number): number {
 
 async function deliver(
   request: typeof fetch,
-  key: string,
   sender: string,
+  signer: CryptoKey,
   email: string,
   job: LoginJob,
 ): Promise<Outcome | undefined> {
-  const timestamp = new Date(job.signed_in_at).toISOString();
-  const response = await request(resendUrl, {
-    method: 'POST',
-    headers: {
-      authorization: `Bearer ${key}`,
-      'content-type': 'application/json',
-      'Idempotency-Key': `legallink-sign-in/${job.session_id}`,
-    },
-    signal: AbortSignal.timeout(8000),
-    body: JSON.stringify({
-      from: `LegalLink <${sender}>`,
-      to: [email],
-      subject: 'New sign-in to LegalLink',
-      text: [
-        `Your LegalLink account was signed in at ${timestamp} (UTC).`,
-        'If this was you, no action is needed.',
-        'If you do not recognize this sign-in, open LegalLink directly and secure your account.',
-        '',
-        `আপনার লিগ্যাললিংক অ্যাকাউন্টে ${timestamp} (UTC) সময়ে সাইন ইন করা হয়েছে।`,
-        'আপনি সাইন ইন না করে থাকলে, সরাসরি লিগ্যাললিংক খুলে আপনার অ্যাকাউন্ট সুরক্ষিত করুন।',
-      ].join('\n'),
-    }),
+  const payload = JSON.stringify({
+    sessionId: job.session_id,
+    signedInAt: job.signed_in_at,
+    issuedAt: Date.now(),
+    to: email,
   });
-  if (response.ok) return 'sent';
-  if ([400, 422].includes(response.status)) return 'failed';
+  const digest = await crypto.subtle.sign('HMAC', signer, new TextEncoder().encode(payload));
+  const signature = Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, '0')).join('');
+  const response = await request(sender, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    signal: AbortSignal.timeout(15000),
+    body: JSON.stringify({ payload, signature }),
+  });
+  if (!response.ok) return undefined;
+  const { status } = await response.json<{ status: string }>();
+  if (status === 'sent') return 'sent';
+  if (status === 'uncertain') return 'failed';
+  if (status === 'denied' || status === 'sender_mismatch') {
+    console.warn('login_email_sender_rejected_request', status);
+  }
   return undefined;
 }

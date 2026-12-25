@@ -1,11 +1,12 @@
+import { createHmac } from 'node:crypto';
 import { describe, expect, it, vi } from 'vitest';
 import { deliverLoginEmails } from '../src/services/login-emails';
 
 const env = {
   SUPABASE_URL: 'https://supabase.example',
   SUPABASE_SERVICE_ROLE_KEY: 'local-test-supabase-secret',
-  RESEND_API_KEY: 'local-test-email-secret',
-  LOGIN_EMAIL_FROM: 'security@example.test',
+  LOGIN_EMAIL_SCRIPT_URL: 'https://script.google.com/macros/s/test-app/exec',
+  LOGIN_EMAIL_SHARED_SECRET: 'a1'.repeat(32),
 };
 const job = {
   session_id: 'b1000000-0000-0000-0000-000000000001',
@@ -14,7 +15,7 @@ const job = {
   attempts: 1,
 };
 
-function transport({ confirmed = true, sendStatus = 200, existingAccount = true } = {}) {
+function transport({ confirmed = true, sendStatus = 'sent', existingAccount = true } = {}) {
   const sent: RequestInit[] = [];
   const updates: Record<string, unknown>[] = [];
   const fetcher = vi.fn(async (input, init?: RequestInit) => {
@@ -29,9 +30,9 @@ function transport({ confirmed = true, sendStatus = 200, existingAccount = true 
         email_confirmed_at: confirmed ? '2026-12-01T12:00:00Z' : null,
       });
     }
-    if (url.host === 'api.resend.com') {
+    if (url.host === 'script.google.com') {
       sent.push(init!);
-      return new Response(null, {status: sendStatus});
+      return Response.json({ status: sendStatus });
     }
     if (url.pathname.endsWith('/login_email_jobs')) {
       expect(url.searchParams.get('attempts')).toBe('eq.1');
@@ -46,20 +47,21 @@ function transport({ confirmed = true, sendStatus = 200, existingAccount = true 
 describe('login email delivery', () => {
   it('does no work when a sender is not configured', async () => {
     const {fetcher} = transport();
-    await deliverLoginEmails({...env, LOGIN_EMAIL_FROM: undefined}, fetcher);
+    await deliverLoginEmails({...env, LOGIN_EMAIL_SCRIPT_URL: undefined}, fetcher);
     expect(fetcher).not.toHaveBeenCalled();
   });
 
-  it('sends from LegalLink to the confirmed account email with one key per session', async () => {
+  it('authenticates the delivery request and uses the confirmed email and session ID', async () => {
     const {fetcher, sent, updates} = transport();
     await deliverLoginEmails(env, fetcher);
     expect(sent).toHaveLength(1);
-    expect(new Headers(sent[0].headers).get('idempotency-key')).toBe(`legallink-sign-in/${job.session_id}`);
-    expect(JSON.parse(String(sent[0].body))).toMatchObject({
-      from: 'LegalLink <security@example.test>',
-      to: ['client@example.test'],
-      subject: 'New sign-in to LegalLink',
+    const { payload, signature } = JSON.parse(String(sent[0].body));
+    expect(JSON.parse(payload)).toMatchObject({
+      sessionId: job.session_id,
+      to: 'client@example.test',
+      signedInAt: job.signed_in_at,
     });
+    expect(signature).toBe(createHmac('sha256', env.LOGIN_EMAIL_SHARED_SECRET).update(payload).digest('hex'));
     expect(updates[0].outcome).toBe('sent');
   });
 
@@ -71,11 +73,11 @@ describe('login email delivery', () => {
   });
 
   it('retries temporary failures with the same key and records no successful send', async () => {
-    const {fetcher, sent, updates} = transport({sendStatus: 429});
+    const {fetcher, sent, updates} = transport({sendStatus: 'quota'});
     await deliverLoginEmails(env, fetcher);
     await deliverLoginEmails(env, fetcher);
     expect(sent).toHaveLength(2);
-    const keys = sent.map(init => new Headers(init.headers).get('idempotency-key'));
+    const keys = sent.map(init => JSON.parse(JSON.parse(String(init.body)).payload).sessionId);
     expect(keys[0]).toEqual(keys[1]);
     expect(updates[0]).toHaveProperty('available_at');
     expect(updates[0]).not.toHaveProperty('finished_at');
