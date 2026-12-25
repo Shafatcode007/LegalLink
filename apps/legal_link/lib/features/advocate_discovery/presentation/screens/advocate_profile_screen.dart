@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:legal_link/shared/shared.dart';
 
 import '../../../../l10n/app_localizations.dart';
@@ -45,8 +46,20 @@ class AdvocateProfileScreen extends ConsumerWidget {
       ),
       bottomNavigationBar: advocate == null
           ? null
-          : _stickyCta(context, ref, l10n, advocate),
+          : _stickyCta(context, ref, l10n, advocate, _routedCaseId(context)),
     );
+  }
+
+  /// Threaded request context from `/advocates/:id?requestCaseId=…` (set
+  /// by the Find Specialist Advocate card on an unassigned case). Named
+  /// requestCaseId on purpose: router.dart's live-mode UUID guard scans
+  /// any route's ?caseId= and would bounce non-UUID values to /home.
+  String? _routedCaseId(BuildContext context) {
+    if (GoRouter.maybeOf(context) == null) return null;
+    final value = GoRouterState.of(context)
+        .uri
+        .queryParameters['requestCaseId'];
+    return (value == null || value.isEmpty) ? null : value;
   }
 
   Widget _profileBody(
@@ -159,6 +172,7 @@ class AdvocateProfileScreen extends ConsumerWidget {
     WidgetRef ref,
     AppLocalizations l10n,
     PublicAdvocate advocate,
+    String? preselectedCaseId,
   ) {
     return Container(
       color: AppColors.parchmentElevated,
@@ -173,7 +187,10 @@ class AdvocateProfileScreen extends ConsumerWidget {
             context: context,
             isScrollControlled: true,
             backgroundColor: AppColors.parchmentElevated,
-            builder: (_) => RequestAdvocateSheet(advocate: advocate),
+            builder: (_) => RequestAdvocateSheet(
+              advocate: advocate,
+              preselectedCaseId: preselectedCaseId,
+            ),
           ),
         ),
       ),

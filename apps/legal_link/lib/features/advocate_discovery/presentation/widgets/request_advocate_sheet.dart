@@ -13,10 +13,20 @@ import 'case_type_labels.dart';
 /// Request Advocate sheet: pick an existing unassigned case OR create a
 /// new one (optional case number), add an optional message, and submit
 /// through `request_advocate` / `request_advocate_with_new_case`.
+///
+/// [preselectedCaseId] threads the originating `/cases/:caseId` context
+/// through the directory → profile chain; it wins when eligible, otherwise
+/// a lone eligible case auto-selects so the send button is never dead on
+/// arrival without explanation.
 class RequestAdvocateSheet extends ConsumerStatefulWidget {
-  const RequestAdvocateSheet({required this.advocate, super.key});
+  const RequestAdvocateSheet({
+    required this.advocate,
+    this.preselectedCaseId,
+    super.key,
+  });
 
   final PublicAdvocate advocate;
+  final String? preselectedCaseId;
 
   @override
   ConsumerState<RequestAdvocateSheet> createState() =>
@@ -40,9 +50,21 @@ class _RequestAdvocateSheetState extends ConsumerState<RequestAdvocateSheet> {
     super.dispose();
   }
 
-  bool get _canSubmit {
+  /// Explicit tap > threaded preselection > single-eligible auto-select.
+  String? _resolveSelection(List<ClientCaseBrief> list) {
+    final explicit = _selectedCaseId;
+    if (explicit != null && list.any((c) => c.id == explicit)) {
+      return explicit;
+    }
+    final pre = widget.preselectedCaseId;
+    if (pre != null && list.any((c) => c.id == pre)) return pre;
+    if (list.length == 1) return list.single.id;
+    return null;
+  }
+
+  bool _canSubmit(String? selected) {
     if (_submitting) return false;
-    if (_mode == _modeExisting) return _selectedCaseId != null;
+    if (_mode == _modeExisting) return selected != null;
     final draft = _draft;
     return draft != null &&
         draft.validationError() == null &&
@@ -52,6 +74,9 @@ class _RequestAdvocateSheetState extends ConsumerState<RequestAdvocateSheet> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
+    final casesAsync = ref.watch(unassignedClientCasesProvider);
+    final list = casesAsync.value ?? const <ClientCaseBrief>[];
+    final selected = _resolveSelection(list);
     return DraggableScrollableSheet(
       initialChildSize: 0.85,
       minChildSize: 0.5,
@@ -61,40 +86,63 @@ class _RequestAdvocateSheetState extends ConsumerState<RequestAdvocateSheet> {
         children: [
           _header(l10n),
           Expanded(
-            child: ListView(
-              controller: scrollController,
-              padding: const EdgeInsets.all(24),
-              children: [
-                _modeSelector(l10n),
-                const SizedBox(height: 20),
-                if (_mode == _modeExisting)
-                  _existingCases(l10n)
-                else
-                  CaseDraftForm(
-                    onDraftChange: (draft) {
-                      setState(() => _draft = draft);
-                    },
-                  ),
-                const SizedBox(height: 20),
-                _messageField(l10n),
-                const SizedBox(height: 8),
-                _pendingBanner(l10n),
-                if (_error != null) _errorBanner(l10n),
-                const SizedBox(height: 16),
-                AppButton.primary(
-                  label: l10n.sendRequestAction,
-                  icon: const Icon(Icons.send_rounded),
-                  isFullWidth: true,
-                  isLoading: _submitting,
-                  onPressed: _canSubmit ? _submit : null,
-                ),
-              ],
-            ),
+            child: _body(l10n, casesAsync, list, selected, scrollController),
           ),
         ],
       ),
     );
   }
+
+  Widget _body(
+    AppLocalizations l10n,
+    AsyncValue<List<ClientCaseBrief>> casesAsync,
+    List<ClientCaseBrief> list,
+    String? selected,
+    ScrollController scrollController,
+  ) {
+    final canSubmit = _canSubmit(selected);
+    return ListView(
+      controller: scrollController,
+      padding: const EdgeInsets.all(24),
+      children: [
+        _modeSelector(l10n),
+        const SizedBox(height: 20),
+        if (_mode == _modeExisting)
+          _existingCases(l10n, casesAsync, list, selected)
+        else
+          CaseDraftForm(
+            onDraftChange: (draft) {
+              setState(() => _draft = draft);
+            },
+          ),
+        const SizedBox(height: 20),
+        _messageField(l10n),
+        const SizedBox(height: 8),
+        _pendingBanner(l10n, selected),
+        if (_error != null) _errorBanner(l10n),
+        const SizedBox(height: 16),
+        AppButton.primary(
+          label: l10n.sendRequestAction,
+          icon: const Icon(Icons.send_rounded),
+          isFullWidth: true,
+          isLoading: _submitting,
+          onPressed: canSubmit ? () => _submit(selected) : null,
+        ),
+        if (!canSubmit && !_submitting) _disabledHint(l10n),
+      ],
+    );
+  }
+
+  Widget _disabledHint(AppLocalizations l10n) => Padding(
+    padding: const EdgeInsets.only(top: 8),
+    child: Text(
+      _mode == _modeExisting
+          ? l10n.sendDisabledExistingHint
+          : l10n.sendDisabledNewHint,
+      style: AppTypography.caption(color: AppColors.oxfordMuted),
+      textAlign: TextAlign.center,
+    ),
+  );
 
   Widget _header(AppLocalizations l10n) => Padding(
     padding: const EdgeInsets.fromLTRB(24, 20, 24, 8),
@@ -137,35 +185,71 @@ class _RequestAdvocateSheetState extends ConsumerState<RequestAdvocateSheet> {
     }),
   );
 
-  Widget _existingCases(AppLocalizations l10n) {
-    final cases = ref.watch(unassignedClientCasesProvider);
-    return cases.when(
+  Widget _existingCases(
+    AppLocalizations l10n,
+    AsyncValue<List<ClientCaseBrief>> casesAsync,
+    List<ClientCaseBrief> list,
+    String? selected,
+  ) {
+    return casesAsync.when(
       loading: () => const Padding(
         padding: EdgeInsets.symmetric(vertical: 24),
         child: LegalSkeletonLoader(width: double.infinity, height: 96),
       ),
-      error: (e, _) => _inlineText(l10n.loadFailedRetry),
-      data: (list) {
-        if (list.isEmpty) {
-          return _inlineText(
-            '${l10n.noUnassignedCases}\n${l10n.createNewCaseTabHint}',
-          );
-        }
+      // A failed query is NEVER rendered as "no open cases" — show the
+      // mapped cause plus an explicit retry that re-runs the provider.
+      error: (e, _) => _queryError(l10n, e),
+      data: (_) {
+        if (list.isEmpty) return _emptyExisting(l10n);
         return Column(
-          children: [for (final brief in list) _caseTile(l10n, brief)],
+          children: [
+            for (final brief in list) _caseTile(l10n, brief, selected),
+          ],
         );
       },
     );
   }
 
-  Widget _caseTile(AppLocalizations l10n, ClientCaseBrief brief) {
-    final selected = _selectedCaseId == brief.id;
+  Widget _queryError(AppLocalizations l10n, Object error) => Column(
+    children: [
+      _inlineText(describeFailure(error)),
+      Align(
+        alignment: Alignment.center,
+        child: AppButton.secondary(
+          label: l10n.loadFailedRetry,
+          icon: const Icon(Icons.refresh_rounded),
+          onPressed: () => ref.invalidate(unassignedClientCasesProvider),
+        ),
+      ),
+    ],
+  );
+
+  Widget _emptyExisting(AppLocalizations l10n) => Column(
+    children: [
+      _inlineText('${l10n.noUnassignedCases}\n${l10n.createNewCaseTabHint}'),
+      AppButton.secondary(
+        label: l10n.createNewCaseTab,
+        icon: const Icon(Icons.add_rounded),
+        onPressed: () => setState(() {
+          _mode = _modeNew;
+          _error = null;
+        }),
+      ),
+    ],
+  );
+
+  Widget _caseTile(
+    AppLocalizations l10n,
+    ClientCaseBrief brief,
+    String? selected,
+  ) {
+    final isSelected = selected == brief.id;
     final title = (brief.caseNumber ?? '').trim().isEmpty
         ? l10n.noCaseNumberLabel
         : brief.caseNumber!;
     return Card(
       margin: const EdgeInsets.only(bottom: 10),
-      shape: selected
+      shape: isSelected
           ? RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(12),
               side: const BorderSide(color: AppColors.brass, width: 1.5),
@@ -173,8 +257,8 @@ class _RequestAdvocateSheetState extends ConsumerState<RequestAdvocateSheet> {
           : null,
       child: ListTile(
         leading: Icon(
-          selected ? Icons.radio_button_checked : Icons.radio_button_off,
-          color: selected ? AppColors.brass : AppColors.stoneText,
+          isSelected ? Icons.radio_button_checked : Icons.radio_button_off,
+          color: isSelected ? AppColors.brass : AppColors.stoneText,
         ),
         title: Text(title, style: AppTypography.uiBody()),
         subtitle: Text(
@@ -224,14 +308,14 @@ class _RequestAdvocateSheetState extends ConsumerState<RequestAdvocateSheet> {
     ],
   );
 
-  Widget _pendingBanner(AppLocalizations l10n) {
+  Widget _pendingBanner(AppLocalizations l10n, String? selected) {
     final requests = ref.watch(clientAdvocateRequestsProvider);
     final hasPending =
         requests.value?.any(
           (r) =>
               r.isPending &&
               r.advocateId == widget.advocate.id &&
-              (_selectedCaseId == null || r.caseId == _selectedCaseId),
+              (selected == null || r.caseId == selected),
         ) ??
         false;
     if (!hasPending) return const SizedBox.shrink();
@@ -284,7 +368,7 @@ class _RequestAdvocateSheetState extends ConsumerState<RequestAdvocateSheet> {
     ),
   );
 
-  Future<void> _submit() async {
+  Future<void> _submit(String? selected) async {
     setState(() {
       _submitting = true;
       _error = null;
@@ -295,7 +379,7 @@ class _RequestAdvocateSheetState extends ConsumerState<RequestAdvocateSheet> {
     try {
       final request = await ref.read(submitAdvocateRequestProvider)(
         advocateId: widget.advocate.id,
-        caseId: _mode == _modeExisting ? _selectedCaseId : null,
+        caseId: _mode == _modeExisting ? selected : null,
         newCase: _mode == _modeNew ? _draft : null,
         message: _message.text.trim().isEmpty ? null : _message.text.trim(),
       );

@@ -100,6 +100,10 @@ class SupabaseAdvocateDiscoveryRepository
 
   @override
   Future<List<ClientCaseBrief>> listUnassignedClientCases() async {
+    // A missing/expired session must surface as an error, never as a silent
+    // empty list: PostgREST + RLS answer an empty/anon identity with 200 and
+    // zero rows, which would masquerade as "no open cases" in the sheet.
+    if (_uid.isEmpty) throw StateError('session_required');
     try {
       final rows = await _client
           .from('cases')
@@ -149,6 +153,7 @@ class SupabaseAdvocateDiscoveryRepository
 
   @override
   Future<List<AdvocateRequest>> listClientRequests() async {
+    if (_uid.isEmpty) throw StateError('session_required');
     try {
       final rows = await _fetchRequestRows();
       final names = await _advocateNames(

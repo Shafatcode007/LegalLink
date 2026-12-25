@@ -116,12 +116,24 @@ class UnassignedCaseCard extends ConsumerWidget {
   void _openDirectory(BuildContext context) {
     final router = GoRouter.maybeOf(context);
     if (router == null) return;
+    router.push(directoryPath(detail));
+  }
+
+  /// Pre-filtered directory path carrying the threaded request context.
+  ///
+  /// The case id rides as `requestCaseId` — NOT `caseId`: router.dart's
+  /// legacy UUID guard scans `queryParameters['caseId']` on EVERY route in
+  /// live builds and would bounce a non-UUID value to /home.
+  static String directoryPath(CaseDetail detail) {
     final params = <String, String>{
       if (detail.caseType.isNotEmpty) 'type': detail.caseType,
       if ((detail.district ?? '').isNotEmpty) 'district': detail.district!,
       if ((detail.court ?? '').isNotEmpty) 'court': detail.court!,
+      // Threaded request context: the Request Advocate sheet pre-selects
+      // this case when it is still eligible (fix/client-request-sheet-cases).
+      'requestCaseId': detail.id,
     };
     final uri = Uri(path: '/advocates', queryParameters: params);
-    router.push(uri.hasQuery ? '${uri.path}?${uri.query}' : uri.path);
+    return uri.hasQuery ? '${uri.path}?${uri.query}' : uri.path;
   }
 }
