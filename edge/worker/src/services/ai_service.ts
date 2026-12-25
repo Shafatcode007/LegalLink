@@ -1,5 +1,6 @@
 import type { Bindings } from '../env';
 import {
+  CASE_TYPES,
   DISCLAIMER_TRIAGE,
   TEMPLATES,
   hasBannedPhrase,
@@ -12,6 +13,13 @@ import { SUMMARY_PROMPT_VERSION, SUMMARY_SYSTEM_PROMPT } from '../../prompts/sum
 import { selectHttpProvider, selectTriageProvider } from './providers';
 import type { TriageProvider } from './providers/types';
 import { redactAnswers } from './redact_answers';
+import {
+  CITATION_INSTRUCTIONS,
+  allowedCitationsPrompt,
+  resolveCitations,
+  topRankedCitations,
+  type StatuteRow,
+} from './statutes';
 import {
   TriageOutputError,
   containsBannedPhrase,
@@ -31,13 +39,18 @@ export interface TriageInput {
 
 export interface SummaryInput {
   raw_notes: string;
-  case_type: CaseType;
+  case_type?: CaseType;
   language: 'bn' | 'en';
 }
 
 export interface AiServiceOptions {
   triageProvider?: TriageProvider | null;
   timeoutMs?: number;
+  /** PR #84: grounds prompts with curated statute metadata and resolves
+   *  model-cited act ids back onto server-fetched rows. Omitted (or a
+   *  missing-config fetch) degrades to citations: [] without any other
+   *  behaviour change. */
+  statuteFetcher?: (caseType: CaseType) => Promise<StatuteRow[]>;
 }
 
 export class TemplateAIService {
@@ -55,6 +68,7 @@ export class TemplateAIService {
       prompt_version: TRIAGE_PROMPT_VERSION,
       cached: false,
       fallback_used: true,
+      citations: [],
     };
   }
 
@@ -67,6 +81,7 @@ export class TemplateAIService {
       fallback_used: true,
       cached: false,
       disclaimer_bn: DISCLAIMER_SUMMARY,
+      citations: [],
     };
   }
 }
@@ -75,6 +90,7 @@ export class AiService {
   private readonly template = new TemplateAIService();
   private readonly triageProvider: TriageProvider | null;
   private readonly timeoutMs: number;
+  private readonly statuteFetcher: ((caseType: CaseType) => Promise<StatuteRow[]>) | null;
 
   constructor(
     private readonly env: Bindings,
@@ -83,11 +99,18 @@ export class AiService {
     this.triageProvider =
       options.triageProvider === undefined ? selectTriageProvider(env) : options.triageProvider;
     this.timeoutMs = options.timeoutMs ?? TIMEOUT_MS;
+    this.statuteFetcher = options.statuteFetcher ?? null;
   }
 
   async triage(input: TriageInput): Promise<TriageResponseBody> {
     const provider = this.triageProvider;
-    if (!provider) return this.triageFallback(input.case_type, 'no_provider', 'none');
+    // PR #84 grounding: curated statutes fetched BEFORE prompt building so
+    // the allowlist is inside the model's context on every attempt. Any
+    // fetch failure degrades to [] (triage still succeeds).
+    const rows = await this.fetchStatutesSafely(input.case_type);
+    if (!provider) {
+      return this.triageFallback(input.case_type, 'no_provider', 'none', undefined, rows);
+    }
 
     const { answers, restore } = redactAnswers(input.answers, input.names ?? []);
     // TRD §7.2: the model receives the approved template set alongside the
@@ -101,7 +124,9 @@ export class AiService {
         importance: t.importance,
         reason_bn: t.reason_bn,
       })),
+      allowed_citations: allowedCitationsPrompt(rows),
     });
+    const citationBlock = rows.length > 0 ? `\n${CITATION_INSTRUCTIONS}` : '';
     const stricterPrompt = `${TRIAGE_SYSTEM_PROMPT}
 - Return STRICT JSON only — no prose, no markdown fences.
 - "urgency" must be exactly one of: "high", "medium", "low" (lowercase English words).
@@ -109,38 +134,56 @@ export class AiService {
 - Every checklist item must contain item_name_bn, importance ("high"|"medium"|"low") and reason_bn.`;
 
     for (let attempt = 0; attempt < 2; attempt++) {
-      const prompt = attempt === 0 ? TRIAGE_SYSTEM_PROMPT : stricterPrompt;
+      const prompt = (attempt === 0 ? TRIAGE_SYSTEM_PROMPT : stricterPrompt) + citationBlock;
       let result: TriageResponseBody;
       try {
         const raw = await this.withTimeout((signal) => provider.complete(prompt, user, signal));
-        result = parseTriageOutput(raw, input.case_type, provider.model, TRIAGE_PROMPT_VERSION);
+        result = parseTriageOutput(raw, input.case_type, provider.model, TRIAGE_PROMPT_VERSION, rows);
       } catch (err) {
         // TRD §7.5: one stricter-prompt retry on malformed model output.
         // Provider/network/timeout errors never retry (no retry storms; the
         // 30 s budget stays single-window) — they fall back immediately.
         if (err instanceof TriageOutputError && attempt === 0) continue;
         const reason = err instanceof TriageOutputError ? err.reason : 'provider_error';
-        return this.triageFallback(input.case_type, reason as TriageFailure | 'banned_phrase' | 'no_provider', provider.model, reason);
+        return this.triageFallback(input.case_type, reason as TriageFailure | 'banned_phrase' | 'no_provider', provider.model, reason, rows);
       }
       if (!containsBannedPhrase(result)) return restoreTriage(result, restore);
       if (attempt === 1) break;
     }
-    return { ...this.triageFallback(input.case_type, 'banned_phrase', provider.model, 'banned_phrase'), flagged: true };
+    return { ...this.triageFallback(input.case_type, 'banned_phrase', provider.model, 'banned_phrase', rows), flagged: true };
   }
 
   async summarize(input: SummaryInput): Promise<SummaryResponseBody> {
     const provider = selectHttpProvider(this.env);
-    if (!provider) return { ...this.template.summarize(input), cached: false };
+    // Statutes only when a VALID case_type is present (callers omitting it
+    // keep working exactly as before, per PR #84 contract).
+    const validType =
+      input.case_type !== undefined && CASE_TYPES.includes(input.case_type)
+        ? input.case_type
+        : undefined;
+    const rows = validType ? await this.fetchStatutesSafely(validType) : [];
+    if (!provider) {
+      return {
+        ...this.template.summarize(input),
+        cached: false,
+        citations: topRankedCitations(rows, 3),
+      };
+    }
 
+    const citationBlock = rows.length > 0 ? `\n${CITATION_INSTRUCTIONS}` : '';
+    const groundedUser = JSON.stringify({
+      ...input,
+      allowed_citations: allowedCitationsPrompt(rows),
+    });
     const stricterPrompt = `${SUMMARY_SYSTEM_PROMPT}
 - Keep the summary to 120 Bangla words or fewer.
 - Use Western digits only (e.g. 25 জুন 2026, 5,000 টাকা), never Bengali digits.`;
 
     for (let attempt = 0; attempt < 2; attempt++) {
-      const prompt = attempt === 0 ? SUMMARY_SYSTEM_PROMPT : stricterPrompt;
+      const prompt = (attempt === 0 ? SUMMARY_SYSTEM_PROMPT : stricterPrompt) + citationBlock;
       try {
         const meta = await this.withTimeout((signal) =>
-          provider.completeWithUsage(prompt, JSON.stringify(input), signal),
+          provider.completeWithUsage(prompt, groundedUser, signal),
         );
         const stripped = this.stripFences(meta.text);
         const parsed = JSON.parse(stripped) as Record<string, unknown>;
@@ -166,13 +209,28 @@ export class AiService {
             typeof parsed.disclaimer_bn === 'string' && parsed.disclaimer_bn.trim().length > 0
               ? parsed.disclaimer_bn.trim()
               : DISCLAIMER_SUMMARY,
+          citations: resolveCitations(parsed.cited_act_ids, rows),
         };
       } catch {
         continue;
       }
     }
 
-    return { ...this.template.summarize(input), cached: false, fallback_used: true };
+    return {
+      ...this.template.summarize(input),
+      cached: false,
+      fallback_used: true,
+      citations: topRankedCitations(rows, 3),
+    };
+  }
+
+  private async fetchStatutesSafely(caseType: CaseType): Promise<StatuteRow[]> {
+    if (!this.statuteFetcher) return [];
+    try {
+      return await this.statuteFetcher(caseType);
+    } catch {
+      return [];
+    }
   }
 
   private triageFallback(
@@ -180,11 +238,15 @@ export class AiService {
     reason: TriageFailure | 'banned_phrase' | 'no_provider',
     provider: string,
     fallbackReason?: string,
+    statuteRows: StatuteRow[] = [],
   ): TriageResponseBody {
     console.warn('triage_degraded', { reason, case_type: caseType, provider });
     return {
       ...this.template.triage(caseType),
       ...(fallbackReason ? { fallback_reason: fallbackReason } : {}),
+      // Fallback keeps the template text verbatim (incl. d8a56f9 labor
+      // template) and attaches up to 3 top-ranked RPC statutes — or [].
+      citations: topRankedCitations(statuteRows, 3),
     };
   }
 

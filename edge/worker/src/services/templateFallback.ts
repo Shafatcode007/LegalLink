@@ -88,6 +88,7 @@ export function buildTemplateFallback(input: TemplateFallbackInput): TriageRespo
     prompt_version: TRIAGE_PROMPT_VERSION,
     cached: false,
     fallback_used: false,
+    citations: [],
   };
 }
 

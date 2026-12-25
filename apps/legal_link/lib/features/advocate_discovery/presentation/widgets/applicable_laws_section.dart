@@ -42,7 +42,7 @@ class ApplicableLawsSection extends ConsumerWidget {
       error: (_, _) => const SizedBox.shrink(),
       data: (laws) => laws.isEmpty
           ? const SizedBox.shrink()
-          : _LawsColumn(
+          : ApplicableLawsList(
               laws: laws.take(limit).toList(),
               topSpacing: topSpacing,
             ),
@@ -50,8 +50,17 @@ class ApplicableLawsSection extends ConsumerWidget {
   }
 }
 
-class _LawsColumn extends StatelessWidget {
-  const _LawsColumn({required this.laws, this.topSpacing = 0});
+/// Reusable statutes renderer (header + tiles + verify disclaimer) for any
+/// already-fetched citation list — PR #84 reuses this inside the triage
+/// result view and the notice editor, where rows come from the AI response
+/// instead of a provider watch. Vertical-stack layout: zero horizontal
+/// overflow at textScale 2.0 / 360px.
+class ApplicableLawsList extends StatelessWidget {
+  const ApplicableLawsList({
+    required this.laws,
+    this.topSpacing = 0,
+    super.key,
+  });
 
   final List<LegalStatuteRef> laws;
   final double topSpacing;

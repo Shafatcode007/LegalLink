@@ -2,6 +2,8 @@
 /// always a draft; only the advocate's PIN publish makes it client-visible.
 library;
 
+import '../../../advocate_discovery/domain/entities/legal_statute.dart';
+
 const canonicalSummaryDisclaimerBn = 'এটি আপনার আইনজীবীর অনুমোদন সাপেক্ষ।';
 
 class SummaryInput {
@@ -24,6 +26,7 @@ class SummaryDraft {
     required this.promptVersion,
     this.tokens = 0,
     this.fallbackUsed = false,
+    this.citations = const [],
   });
 
   final String draftBn;
@@ -32,4 +35,8 @@ class SummaryDraft {
   final String promptVersion;
   final int tokens;
   final bool fallbackUsed;
+
+  /// PR #84: grounded statute citations (empty for legacy payloads and
+  /// template fallbacks without a fetched catalog).
+  final List<LegalStatuteRef> citations;
 }

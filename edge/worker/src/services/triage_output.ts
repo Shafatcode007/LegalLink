@@ -9,6 +9,7 @@ import {
   type ChecklistItem,
   type TriageResponseBody,
 } from '../schemas/triage';
+import { resolveCitations, type StatuteRow } from './statutes';
 
 export type TriageFailure = 'timeout' | 'provider_error' | 'invalid_json' | 'schema_invalid';
 
@@ -34,12 +35,17 @@ function checklistOf(caseType: CaseType, value: unknown): ChecklistItem[] {
  * Model JSON → validated response (TRD §7.2): invalid items dropped,
  * template membership enforced, caps applied, disclaimer injected, then the
  * whole body checked against TriageResponseSchema.
+ *
+ * PR #84: when `statuteRows` are supplied, model-returned `cited_act_ids`
+ * are resolved STRICTLY against those server-fetched rows (titles/years/
+ * URLs never come from model text); without rows, citations stay [].
  */
 export function parseTriageOutput(
   raw: string,
   caseType: CaseType,
   model: string,
   promptVersion: string,
+  statuteRows: StatuteRow[] = [],
 ): TriageResponseBody {
   let parsed: Record<string, unknown>;
   try {
@@ -67,6 +73,7 @@ export function parseTriageOutput(
     prompt_version: promptVersion,
     cached: false,
     fallback_used: false,
+    citations: resolveCitations(parsed.cited_act_ids, statuteRows),
   });
   if (!result.success) throw new TriageOutputError('schema_invalid');
   return result.data;

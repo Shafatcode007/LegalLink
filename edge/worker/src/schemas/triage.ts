@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { MAX_CITATIONS, StatuteCitationSchema } from './citation';
 
 export const CASE_TYPES = [
   'bail',
@@ -111,6 +112,9 @@ export const TriageResponseSchema = z.object({
   fallback_used: z.boolean().optional(),
   flagged: z.literal(true).optional(),
   fallback_reason: z.string().optional(),
+  // PR #84 (additive, backward-compatible): grounded statute citations.
+  // Always present (default []) so older APKs simply ignore the field.
+  citations: z.array(StatuteCitationSchema).max(MAX_CITATIONS).default([]),
 });
 
 export type TriageResponseBody = z.infer<typeof TriageResponseSchema>;

@@ -4,6 +4,7 @@ import type { Bindings } from '../env';
 import { TriageRequestSchema } from '../schemas/triage';
 import { AiService } from '../services/ai_service';
 import { maybeAlertQuota, recordFallback } from '../services/metrics';
+import { statuteFetcherFromRequest } from '../services/statutes';
 import { requireAuth, type AuthVariables } from '../middleware/auth';
 import { rateLimit } from '../middleware/rate_limit';
 import { ApiError } from '../errors';
@@ -21,7 +22,11 @@ triageRoutes.post(
   }),
   async (c) => {
     const input = c.req.valid('json');
-    const service = new AiService(c.env);
+    // PR #84: statutes grounded from the caller's OWN Supabase JWT forwarded
+    // to PostgREST (no service-role key anywhere in this path).
+    const service = new AiService(c.env, {
+      statuteFetcher: statuteFetcherFromRequest(c.env, c.req.header('authorization')),
+    });
     const result = await service.triage({
       case_type: input.case_type,
       answers: input.answers ?? {},

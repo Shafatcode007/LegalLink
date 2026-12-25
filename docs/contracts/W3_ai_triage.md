@@ -93,7 +93,8 @@ Checklist item: `{ template_id: uuid | null, item_name_bn: string, importance: "
   "model": "mock",
   "prompt_version": "triage_v1",
   "cached": false,
-  "fallback_used": false
+  "fallback_used": false,
+  "citations": []
 }
 ```
 
@@ -136,7 +137,8 @@ Checklist item: `{ template_id: uuid | null, item_name_bn: string, importance: "
   "model": "template",
   "prompt_version": "triage_v1",
   "cached": false,
-  "fallback_used": true
+  "fallback_used": true,
+  "citations": []
 }
 ```
 
