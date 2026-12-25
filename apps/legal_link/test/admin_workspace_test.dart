@@ -38,52 +38,58 @@ class _Workspace implements AdminWorkspace {
 }
 
 void main() {
-  testWidgets('dashboard shows recent notices and opens the full inbox', (
-    tester,
-  ) async {
-    final workspace = _Workspace()
-      ..received = [
-        for (final day in [3, 2, 1])
-          WorkspaceNotice(
-            'Notice $day',
-            'Message $day',
-            NoticeAudience.clients,
-            DateTime(2026, 12, day),
-            0,
+  testWidgets(
+    'compact notice row previews the latest subject and opens the full inbox',
+    (tester) async {
+      final workspace = _Workspace()
+        ..received = [
+          for (final day in [3, 2, 1])
+            WorkspaceNotice(
+              'Notice $day',
+              'Message $day',
+              NoticeAudience.clients,
+              DateTime(2026, 12, day),
+              0,
+            ),
+        ];
+      final router = GoRouter(
+        routes: [
+          GoRoute(
+            path: '/',
+            builder: (_, _) =>
+                const Scaffold(body: DashboardNotices(userId: 'member')),
           ),
-      ];
-    final router = GoRouter(
-      routes: [
-        GoRoute(
-          path: '/',
-          builder: (_, _) =>
-              const Scaffold(body: DashboardNotices(userId: 'member')),
+          GoRoute(
+            path: '/platform-notices',
+            builder: (_, _) => const WorkspaceNotices(sent: false),
+          ),
+        ],
+      );
+      addTearDown(router.dispose);
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [adminWorkspaceProvider.overrideWithValue(workspace)],
+          child: MaterialApp.router(
+            routerConfig: router,
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+          ),
         ),
-        GoRoute(
-          path: '/platform-notices',
-          builder: (_, _) => const WorkspaceNotices(sent: false),
-        ),
-      ],
-    );
-    addTearDown(router.dispose);
-    await tester.pumpWidget(
-      ProviderScope(
-        overrides: [adminWorkspaceProvider.overrideWithValue(workspace)],
-        child: MaterialApp.router(
-          routerConfig: router,
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
-          supportedLocales: AppLocalizations.supportedLocales,
-        ),
-      ),
-    );
-    await tester.pumpAndSettle();
-    expect(find.text('Message 3'), findsOneWidget);
-    expect(find.text('Notice 2'), findsOneWidget);
-    expect(find.text('Notice 1'), findsNothing);
-    await tester.tap(find.text('View all notices'));
-    await tester.pumpAndSettle();
-    expect(find.text('Notice 1'), findsOneWidget);
-  });
+      );
+      await tester.pumpAndSettle();
+      expect(
+        tester.getSize(find.byType(DashboardNotices)).height,
+        lessThanOrEqualTo(80),
+      );
+      expect(find.text('Notice 3'), findsOneWidget);
+      expect(find.text('Message 3'), findsNothing);
+      expect(find.text('Notice 2'), findsNothing);
+      expect(find.text('Notice 1'), findsNothing);
+      await tester.tap(find.text('Platform notices'));
+      await tester.pumpAndSettle();
+      expect(find.text('Notice 1'), findsOneWidget);
+    },
+  );
 
   testWidgets(
     'group notice shows its audience and retries with the same request ID',
