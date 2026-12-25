@@ -7,6 +7,8 @@
 --   request_advocate_with_new_case (atomicity), cancel_advocate_request,
 --   accept_advocate_request / reject_advocate_request backend contracts,
 --   cases_client_write hardening, advocate_requests RLS isolation.
+-- Also covers migration 20261225000003_advocate_incoming_requests_preview.sql
+--   (list_advocate_incoming_requests preview RPC: CAR-45..49).
 --
 -- Run against a FRESH local database (drift-guard: safe to run x2 —
 -- everything lives in one transaction that rolls back):
@@ -1208,6 +1210,192 @@ begin
       if sqlerrm like 'CAR-%' then raise; end if;
       raise exception 'CAR-44 FAILED: unexpected error: %', sqlerrm;
   end;
+end $$;
+
+-- =====================================================================
+-- CAR-45..49: list_advocate_incoming_requests preview
+-- (migration 20261225000003_advocate_incoming_requests_preview.sql)
+-- =====================================================================
+
+-- Setup (CLIENT_A): dedicated case + request to ADV1; competing pair on a
+-- second case for the redaction test.
+reset role;
+set role authenticated;
+select set_config('request.jwt.claims', json_build_object('sub', 'f6e70000-0000-0000-0000-0000000000c1', 'role', 'authenticated')::text, true);
+do $$
+declare v_case_a uuid; v_case_b uuid;
+begin
+  v_case_a := (create_client_case('bail', 'CAR-45-MARK', 'Dhaka', 'Dhaka CMM Court 1', 'কারের বিবরণ')).id;
+  perform request_advocate(v_case_a, 'f6e70000-0000-0000-0000-0000000000b1', 'অনুরোধ বার্তা');
+  v_case_b := (create_client_case('criminal', 'CAR-47-CASE', 'Dhaka', 'Dhaka CMM Court 1', 'গোপন বিবরণ')).id;
+  perform request_advocate(v_case_b, 'f6e70000-0000-0000-0000-0000000000b5');
+  perform request_advocate(v_case_b, 'f6e70000-0000-0000-0000-0000000000b6');
+end $$;
+
+reset role;
+select set_config('car.case45',
+  (select id::text from cases where case_number = 'CAR-45-MARK'), true);
+select set_config('car.req45',
+  (select r.id::text from advocate_requests r
+     join cases c on c.id = r.case_id
+    where c.case_number = 'CAR-45-MARK'
+      and r.advocate_id = 'f6e70000-0000-0000-0000-0000000000b1'), true);
+select set_config('car.req47a',
+  (select r.id::text from advocate_requests r
+     join cases c on c.id = r.case_id
+    where c.case_number = 'CAR-47-CASE'
+      and r.advocate_id = 'f6e70000-0000-0000-0000-0000000000b5'
+      and r.status = 'pending'), true);
+select set_config('car.req47b',
+  (select r.id::text from advocate_requests r
+     join cases c on c.id = r.case_id
+    where c.case_number = 'CAR-47-CASE'
+      and r.advocate_id = 'f6e70000-0000-0000-0000-0000000000b6'
+      and r.status = 'pending'), true);
+
+-- CAR-45: requested advocate sees the full safe preview while pending
+set role authenticated;
+select set_config('request.jwt.claims', json_build_object('sub', 'f6e70000-0000-0000-0000-0000000000b1', 'role', 'authenticated')::text, true);
+do $$
+declare v_rows int; v_rec record;
+begin
+  select count(*) into v_rows
+    from list_advocate_incoming_requests() r
+   where r.id = current_setting('car.req45', true)::uuid;
+  if v_rows <> 1 then
+    raise exception 'CAR-45 FAILED: pending request not visible to recipient (%)', v_rows;
+  end if;
+  select * into v_rec
+    from list_advocate_incoming_requests() r
+   where r.id = current_setting('car.req45', true)::uuid;
+  if v_rec.case_number is distinct from 'CAR-45-MARK'
+     or v_rec.case_type is distinct from 'bail'
+     or v_rec.district is distinct from 'Dhaka'
+     or v_rec.court is distinct from 'Dhaka CMM Court 1' then
+    raise exception 'CAR-45 FAILED: case preview incomplete (% / % / % / %)',
+      v_rec.case_number, v_rec.case_type, v_rec.district, v_rec.court;
+  end if;
+  if v_rec.case_description is distinct from 'কারের বিবরণ' then
+    raise exception 'CAR-45 FAILED: description missing (%)', v_rec.case_description;
+  end if;
+  if v_rec.client_name is distinct from 'CAR Client A' then
+    raise exception 'CAR-45 FAILED: client name missing (%)', v_rec.client_name;
+  end if;
+  if v_rec.message is distinct from 'অনুরোধ বার্তা' then
+    raise exception 'CAR-45 FAILED: message missing (%)', v_rec.message;
+  end if;
+  if v_rec.status <> 'pending'::advocate_request_state then
+    raise exception 'CAR-45 FAILED: status wrong (%)', v_rec.status;
+  end if;
+  if v_rec.client_id <> 'f6e70000-0000-0000-0000-0000000000c1'
+     or v_rec.advocate_id <> 'f6e70000-0000-0000-0000-0000000000b1' then
+    raise exception 'CAR-45 FAILED: party ids wrong';
+  end if;
+end $$;
+
+-- CAR-46: isolation — other advocates see 0 rows; the client sees 0 rows
+select set_config('request.jwt.claims', json_build_object('sub', 'f6e70000-0000-0000-0000-0000000000b4', 'role', 'authenticated')::text, true);
+do $$
+declare n int;
+begin
+  select count(*) into n from list_advocate_incoming_requests() r
+   where r.case_id = current_setting('car.case45', true)::uuid;
+  if n <> 0 then
+    raise exception 'CAR-46 FAILED: ADV4 sees % rows of another advocate''s request', n;
+  end if;
+end $$;
+
+select set_config('request.jwt.claims', json_build_object('sub', 'f6e70000-0000-0000-0000-0000000000c1', 'role', 'authenticated')::text, true);
+do $$
+declare n int;
+begin
+  select count(*) into n from list_advocate_incoming_requests();
+  if n <> 0 then
+    raise exception 'CAR-46b FAILED: client sees % incoming rows', n;
+  end if;
+end $$;
+
+-- CAR-47: winning accept keeps the preview; losing auto-cancel redacts it
+select set_config('request.jwt.claims', json_build_object('sub', 'f6e70000-0000-0000-0000-0000000000b5', 'role', 'authenticated')::text, true);
+do $$
+begin
+  perform accept_advocate_request(current_setting('car.req47a', true)::uuid);
+end $$;
+
+select set_config('request.jwt.claims', json_build_object('sub', 'f6e70000-0000-0000-0000-0000000000b6', 'role', 'authenticated')::text, true);
+do $$
+declare v_rows int; v_rec record;
+begin
+  select count(*) into v_rows
+    from list_advocate_incoming_requests(p_status := 'cancelled') r
+   where r.id = current_setting('car.req47b', true)::uuid;
+  if v_rows <> 1 then
+    raise exception 'CAR-47 FAILED: losing request not listed (%)', v_rows;
+  end if;
+  select * into v_rec
+    from list_advocate_incoming_requests(p_status := 'cancelled') r
+   where r.id = current_setting('car.req47b', true)::uuid;
+  if v_rec.case_number is not null or v_rec.case_description is not null then
+    raise exception 'CAR-47 FAILED: lost-race preview not redacted (% / %)',
+      v_rec.case_number, v_rec.case_description;
+  end if;
+  if v_rec.rejection_reason is distinct from 'case_assigned_to_another_advocate' then
+    raise exception 'CAR-47 FAILED: rejection reason wrong (%)', v_rec.rejection_reason;
+  end if;
+end $$;
+
+select set_config('request.jwt.claims', json_build_object('sub', 'f6e70000-0000-0000-0000-0000000000b5', 'role', 'authenticated')::text, true);
+do $$
+declare v_rec record;
+begin
+  select * into v_rec
+    from list_advocate_incoming_requests(p_status := 'accepted') r
+   where r.id = current_setting('car.req47a', true)::uuid;
+  if v_rec.case_number is distinct from 'CAR-47-CASE' then
+    raise exception 'CAR-47b FAILED: winner lost case_number (%)', v_rec.case_number;
+  end if;
+  if v_rec.case_description is distinct from 'গোপন বিবরণ' then
+    raise exception 'CAR-47b FAILED: winner lost description (%)', v_rec.case_description;
+  end if;
+end $$;
+
+-- CAR-48: anon cannot execute the preview RPC (grants revoked)
+reset role;
+set role anon;
+do $$
+begin
+  begin
+    perform list_advocate_incoming_requests();
+    raise exception 'CAR-48 FAILED: anon executed list_advocate_incoming_requests';
+  exception
+    when insufficient_privilege then null;
+    when others then
+      if sqlerrm like 'CAR-%' then raise; end if;
+      raise exception 'CAR-48 FAILED: unexpected error: %', sqlerrm;
+  end;
+end $$;
+
+-- CAR-49: invalid status rejected; p_limit clamped to >= 1
+reset role;
+set role authenticated;
+select set_config('request.jwt.claims', json_build_object('sub', 'f6e70000-0000-0000-0000-0000000000b1', 'role', 'authenticated')::text, true);
+do $$
+declare n int;
+begin
+  begin
+    perform list_advocate_incoming_requests(p_status := 'bogus');
+    raise exception 'CAR-49 FAILED: invalid status accepted';
+  exception
+    when others then
+      if sqlerrm like 'CAR-%' then raise; end if;
+      if sqlerrm like '%invalid_filter%' then null;
+      else raise exception 'CAR-49 FAILED: unexpected error: %', sqlerrm;
+      end if;
+  end;
+  select count(*) into n from list_advocate_incoming_requests(p_limit := 0);
+  if n <> 1 then
+    raise exception 'CAR-49b FAILED: p_limit=0 not clamped to 1 (% rows)', n;
+  end if;
 end $$;
 
 reset role;

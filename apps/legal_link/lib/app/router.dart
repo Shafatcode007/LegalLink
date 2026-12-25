@@ -6,6 +6,7 @@ import '../features/admin/presentation/screens/advocate_profile_view_screen.dart
 import '../features/advocate_discovery/presentation/screens/advocate_profile_screen.dart';
 import '../features/advocate_discovery/presentation/screens/advocates_screen.dart';
 import '../features/advocate_discovery/presentation/screens/new_case_screen.dart';
+import '../features/advocate_requests/presentation/screens/incoming_requests_screen.dart';
 import '../features/auth/domain/user_role.dart';
 import '../features/auth/presentation/providers/auth_controller.dart';
 import '../features/auth/presentation/screens/email_sign_in_screen.dart';
@@ -74,6 +75,10 @@ List<RouteBase> _buildRoutes(AuthState auth) => [
   GoRoute(
     path: '/sos/inbox',
     builder: (context, state) => const AdvocateSosInboxScreen(),
+  ),
+  GoRoute(
+    path: '/advocate/requests',
+    builder: (context, state) => const IncomingRequestsScreen(),
   ),
   GoRoute(
     path: '/sos/new',
@@ -186,6 +191,9 @@ String? _redirectWithProfile(AuthState auth, String path) {
   if (path == '/advocate/profile') return null;
   if ((path == '/advocates' || path.startsWith('/advocates/')) &&
       auth.user!.role == UserRole.client) {
+    return null;
+  }
+  if (path == '/advocate/requests' && auth.user!.role == UserRole.advocate) {
     return null;
   }
   return '/home';

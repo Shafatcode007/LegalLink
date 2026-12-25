@@ -35,6 +35,9 @@ class AdvocateRequest {
     this.caseType,
     this.caseDistrict,
     this.caseCourt,
+    this.clientName,
+    this.caseDescription,
+    this.updatedAt,
   });
 
   final String id;
@@ -49,11 +52,19 @@ class AdvocateRequest {
   final DateTime? createdAt;
 
   /// Embedded from the `cases` row (client is always the case owner, so
-  /// `cases_read` admits it — TRD §6.3 select embedding).
+  /// `cases_read` admits it — TRD §6.3 select embedding). On the advocate
+  /// side these arrive from `list_advocate_incoming_requests` instead.
   final String? caseNumber;
   final String? caseType;
   final String? caseDistrict;
   final String? caseCourt;
+
+  /// Advocate-side preview projection (safe columns only — never phone,
+  /// email, NID or documents). Null while the row predates the preview RPC
+  /// or after lost-race redaction.
+  final String? clientName;
+  final String? caseDescription;
+  final DateTime? updatedAt;
 
   bool get isPending => status == AdvocateRequestStatus.pending;
   bool get isAccepted => status == AdvocateRequestStatus.accepted;
@@ -88,6 +99,9 @@ class AdvocateRequest {
     String? caseType,
     String? caseDistrict,
     String? caseCourt,
+    String? clientName,
+    String? caseDescription,
+    DateTime? updatedAt,
   }) {
     return AdvocateRequest(
       id: id,
@@ -104,6 +118,9 @@ class AdvocateRequest {
       caseType: caseType ?? this.caseType,
       caseDistrict: caseDistrict ?? this.caseDistrict,
       caseCourt: caseCourt ?? this.caseCourt,
+      clientName: clientName ?? this.clientName,
+      caseDescription: caseDescription ?? this.caseDescription,
+      updatedAt: updatedAt ?? this.updatedAt,
     );
   }
 }
