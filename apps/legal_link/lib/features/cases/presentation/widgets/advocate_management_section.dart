@@ -99,37 +99,37 @@ class _AdvocateManagementSectionState
           ],
         ),
         const SizedBox(height: 16),
-        Wrap(
-          spacing: 12,
-          runSpacing: 12,
-          children: [
-            SizedBox(
-              width: 220,
-              child: AppButton.secondary(
-                label: l10n.changeLawyerAction,
-                icon: const Icon(Icons.swap_horiz_rounded),
-                isFullWidth: true,
-                isLoading: _busy,
-                onPressed: _busy
-                    ? null
-                    : () => _gateAndConfirm('change_initiated'),
-              ),
-            ),
-            SizedBox(
-              width: 220,
-              child: AppButton.secondary(
-                label: l10n.removeLawyerAction,
-                icon: const Icon(Icons.person_remove_outlined),
-                isFullWidth: true,
-                isLoading: _busy,
-                onPressed: _busy ? null : () => _gateAndConfirm('removed'),
-              ),
-            ),
-          ],
-        ),
+        _actionButtons(l10n),
       ],
     );
   }
+
+  Widget _actionButtons(AppLocalizations l10n) => Wrap(
+    spacing: 12,
+    runSpacing: 12,
+    children: [
+      SizedBox(
+        width: 220,
+        child: AppButton.secondary(
+          label: l10n.changeLawyerAction,
+          icon: const Icon(Icons.swap_horiz_rounded),
+          isFullWidth: true,
+          isLoading: _busy,
+          onPressed: _busy ? null : () => _gateAndConfirm('change_initiated'),
+        ),
+      ),
+      SizedBox(
+        width: 220,
+        child: AppButton.secondary(
+          label: l10n.removeLawyerAction,
+          icon: const Icon(Icons.person_remove_outlined),
+          isFullWidth: true,
+          isLoading: _busy,
+          onPressed: _busy ? null : () => _gateAndConfirm('removed'),
+        ),
+      ),
+    ],
+  );
 
   Widget _unassignedBody(BuildContext context, AppLocalizations l10n) {
     final historyAsync = ref.watch(caseAdvocateHistoryProvider(_caseId));
@@ -265,11 +265,6 @@ class _AdvocateManagementSectionState
   /// so the button loader can't spin (and animations can't run forever)
   /// while the user reads a dialog.
   Future<void> _gateAndConfirm(String intent) async {
-    final l10n = AppLocalizations.of(context);
-    final messenger = ScaffoldMessenger.maybeOf(context);
-    final router = GoRouter.maybeOf(context);
-    final navigator = Navigator.of(context);
-
     setState(() {
       _busy = true;
       _error = null;
@@ -290,16 +285,7 @@ class _AdvocateManagementSectionState
     setState(() => _busy = false);
 
     if (!fee.canRemove) {
-      await showUnpaidFeesBlockSheet(
-        context,
-        fee: fee,
-        // Client invoices live on the pushed Bills screen (the /invoices
-        // route is advocate-gated in router.dart); same surface as the
-        // "বিল ও পরিশোধ" service link.
-        onViewInvoices: () => navigator.push(
-          MaterialPageRoute(builder: (_) => Bills(_caseId, false)),
-        ),
-      );
+      await _showUnpaidBlock(fee);
       return;
     }
 
@@ -309,7 +295,27 @@ class _AdvocateManagementSectionState
       isChangeIntent: intent == 'change_initiated',
     );
     if (outcome == null || !outcome.confirmed || !mounted) return;
+    await _runRemoval(intent, outcome);
+  }
 
+  Future<void> _showUnpaidBlock(CaseAdvocateFeeStatus fee) async {
+    final navigator = Navigator.of(context);
+    await showUnpaidFeesBlockSheet(
+      context,
+      fee: fee,
+      // Client invoices live on the pushed Bills screen (the /invoices
+      // route is advocate-gated in router.dart); same surface as the
+      // "বিল ও পরিশোধ" service link.
+      onViewInvoices: () => navigator.push(
+        MaterialPageRoute(builder: (_) => Bills(_caseId, false)),
+      ),
+    );
+  }
+
+  Future<void> _runRemoval(String intent, LawyerChangeOutcome outcome) async {
+    final l10n = AppLocalizations.of(context);
+    final messenger = ScaffoldMessenger.maybeOf(context);
+    final router = GoRouter.maybeOf(context);
     setState(() => _busy = true);
     try {
       await ref.read(removeCaseAdvocateProvider)(

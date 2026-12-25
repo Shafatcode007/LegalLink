@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:legal_link/features/cases/data/sources/case_dossier.dart';
+import 'package:legal_link/features/cases/domain/case_dossier.dart';
 import 'package:legal_link/features/cases/domain/entities/case_export.dart';
 
 /// XSS + Bangla-conjunct regression suite for the Case Dossier generators

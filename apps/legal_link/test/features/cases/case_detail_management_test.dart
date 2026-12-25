@@ -15,8 +15,7 @@ import 'package:legal_link/features/auth/presentation/providers/auth_controller.
 import 'package:legal_link/features/cases/data/repositories/stub_case_repository.dart';
 import 'package:legal_link/features/cases/domain/entities/case_advocate_management.dart';
 import 'package:legal_link/features/cases/domain/entities/case_detail.dart';
-import 'package:legal_link/features/cases/data/sources/case_file_delivery_api.dart';
-import 'package:legal_link/features/cases/presentation/providers/case_management_providers.dart';
+import 'package:legal_link/features/cases/domain/case_file_delivery.dart';
 import 'package:legal_link/features/cases/presentation/screens/billing.dart';
 import 'package:legal_link/features/cases/presentation/screens/case_detail_screen.dart';
 import 'package:legal_link/l10n/app_localizations.dart';
@@ -71,11 +70,10 @@ void main() {
         ...createDiOverrides(
           advocateDiscoveryRepository: MockAdvocateDiscoveryRepository(),
           caseRepository: caseRepo,
+          caseFileDelivery: delivery,
         ),
         appModeProvider.overrideWithValue(AppMode.demo),
         authRepositoryProvider.overrideWithValue(fakeAuthRepo(role)),
-        if (delivery != null)
-          caseFileDeliveryProvider.overrideWithValue(delivery),
       ],
     );
     addTearDown(container.dispose);

@@ -196,7 +196,23 @@ class StubCaseRepository implements CaseRepository {
     if (fee.feeStatus == CaseFeeStatus.unpaidFees) {
       throw StateError('unpaid_advocate_fees');
     }
-    final prev = fee.advocateId!;
+    _applyStubRemoval(caseId, fee, intent);
+    return CaseAdvocateRemovalResult(
+      caseId: caseId,
+      previousAdvocateId: fee.advocateId!,
+      newState: 'created',
+      feeStatus: fee.feeStatus,
+      paidInvoiceCount: fee.paidInvoiceCount,
+      paidTotal: fee.paidTotal,
+      removedAt: DateTime.now().toUtc(),
+    );
+  }
+
+  void _applyStubRemoval(
+    String caseId,
+    CaseAdvocateFeeStatus fee,
+    String intent,
+  ) {
     final detail = _store[caseId];
     if (detail != null) {
       _store[caseId] = detail.copyWith(
@@ -222,15 +238,6 @@ class StubCaseRepository implements CaseRepository {
       caseId: caseId,
       hasAdvocate: false,
       feeStatus: CaseFeeStatus.noAdvocate,
-    );
-    return CaseAdvocateRemovalResult(
-      caseId: caseId,
-      previousAdvocateId: prev,
-      newState: 'created',
-      feeStatus: fee.feeStatus,
-      paidInvoiceCount: fee.paidInvoiceCount,
-      paidTotal: fee.paidTotal,
-      removedAt: DateTime.now().toUtc(),
     );
   }
 

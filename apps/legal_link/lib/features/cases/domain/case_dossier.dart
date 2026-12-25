@@ -1,7 +1,7 @@
 import 'dart:convert';
 
-import '../../domain/case_services.dart';
-import '../../domain/entities/case_export.dart';
+import 'case_services.dart';
+import 'entities/case_export.dart';
 
 /// Pure, deterministic generators for the Case Details export feature.
 ///
@@ -75,79 +75,86 @@ abstract final class CaseDossier {
   /// Plain-text handover summary for WhatsApp / Messenger / email.
   static String text(CaseExportBundle bundle, Set<CaseExportSection> sections) {
     final b = bundle;
-    final lines = <String>[
-      'LegalLink — Case Dossier / মামলার তথ্যসূত্র',
-      'Generated / তৈরি: ${_fmtDateTime(b.generatedAt)}',
-      '=' * 48,
-      'Case No / মামলা নং: ${_orDash(b.caseNumberNormalized ?? b.caseNumber)}',
-      'Type / ধরন: ${_orDash(b.caseType)}',
-      'State / অবস্থা: ${_orDash(b.state)}',
-      'Court / আদালত: ${_orDash(b.court)}',
-      'District / জেলা: ${_orDash(b.district)}',
-      if ((b.description ?? '').isNotEmpty) 'Details / বিবরণ: ${b.description}',
-      '',
-    ];
-    if (sections.contains(CaseExportSection.feeClearance)) {
-      lines.addAll([_feeLine(b), '']);
-    }
-    if (sections.contains(CaseExportSection.advocateHistory)) {
-      lines.add('Advocate / আইনজীবী: ${_orDash(b.advocateName)}');
-      for (final h in b.advocateHistory) {
-        lines.add(
-          '  - ${_fmtDate(h.createdAt)}: ${h.action} '
+    return <String>[
+      ..._textHeader(b),
+      if (sections.contains(CaseExportSection.feeClearance)) ...[
+        _feeLine(b),
+        '',
+      ],
+      if (sections.contains(CaseExportSection.advocateHistory))
+        ..._textAdvocate(b),
+      if (sections.contains(CaseExportSection.hearingHistory))
+        ..._textHearings(b),
+      if (sections.contains(CaseExportSection.documentsList))
+        ..._textDocuments(b),
+      if (sections.contains(CaseExportSection.applicableStatutes))
+        ..._textStatutes(b),
+      ..._textDisclaimer(),
+    ].join('\n');
+  }
+
+  static List<String> _textHeader(CaseExportBundle b) => [
+    'LegalLink — Case Dossier / মামলার তথ্যসূত্র',
+    'Generated / তৈরি: ${_fmtDateTime(b.generatedAt)}',
+    '=' * 48,
+    'Case No / মামলা নং: ${_orDash(b.caseNumberNormalized ?? b.caseNumber)}',
+    'Type / ধরন: ${_orDash(b.caseType)}',
+    'State / অবস্থা: ${_orDash(b.state)}',
+    'Court / আদালত: ${_orDash(b.court)}',
+    'District / জেলা: ${_orDash(b.district)}',
+    if ((b.description ?? '').isNotEmpty) 'Details / বিবরণ: ${b.description}',
+    '',
+  ];
+
+  static List<String> _textAdvocate(CaseExportBundle b) => [
+    'Advocate / আইনজীবী: ${_orDash(b.advocateName)}',
+    for (final h in b.advocateHistory)
+      '  - ${_fmtDate(h.createdAt)}: ${h.action} '
           '(${h.feeStatus}, paid ${_bdt(h.paidTotal)} ${h.currency})',
-        );
-      }
-      lines.add('');
-    }
-    if (sections.contains(CaseExportSection.hearingHistory)) {
-      lines.add('Hearings / শুনানি:');
-      if (b.hearings.isEmpty) {
-        lines.add('  (none / নেই)');
-      }
-      for (final h in b.hearings) {
-        lines.add(
-          '  - ${_fmtDate(h.hearingDate)} ${_orDash(h.court)}'
+    '',
+  ];
+
+  static List<String> _textHearings(CaseExportBundle b) => [
+    'Hearings / শুনানি:',
+    if (b.hearings.isEmpty) '  (none / নেই)',
+    for (final h in b.hearings)
+      '  - ${_fmtDate(h.hearingDate)} ${_orDash(h.court)}'
           '${(h.outcomeNotes ?? '').isNotEmpty ? ': ${h.outcomeNotes}' : ''}'
           '${h.nextHearingDate != null ? ' (next: ${_fmtDate(h.nextHearingDate)})' : ''}',
-        );
-      }
-      lines.add('');
-    }
-    if (sections.contains(CaseExportSection.documentsList)) {
-      lines.add('Documents / নথি:');
-      if (b.documents.isEmpty) {
-        lines.add('  (none / নেই)');
-      }
-      for (final d in b.documents) {
-        lines.add('  - ${d.docType} (${d.status})');
-      }
-      lines.add('');
-    }
-    if (sections.contains(CaseExportSection.applicableStatutes) &&
-        b.statutes.isNotEmpty) {
-      lines.add('Applicable laws / প্রযোজ্য আইন:');
-      for (final s in b.statutes) {
-        lines.add('  - ${s.title}${s.year != null ? ' (${s.year})' : ''}');
+    '',
+  ];
+
+  static List<String> _textDocuments(CaseExportBundle b) => [
+    'Documents / নথি:',
+    if (b.documents.isEmpty) '  (none / নেই)',
+    for (final d in b.documents) '  - ${d.docType} (${d.status})',
+    '',
+  ];
+
+  static List<String> _textStatutes(CaseExportBundle b) {
+    if (b.statutes.isEmpty) return const [];
+    return [
+      'Applicable laws / প্রযোজ্য আইন:',
+      for (final s in b.statutes) ...[
+        '  - ${s.title}${s.year != null ? ' (${s.year})' : ''}',
         if ((s.sourceUrl ?? '').isNotEmpty &&
-            _statuteUrlPattern.hasMatch(s.sourceUrl!)) {
-          lines.add('    ${s.sourceUrl}');
-        }
-      }
-      lines.add('');
-    }
-    lines.addAll([
-      '=' * 48,
-      'Verification disclaimer / যাচাইয়ের ঘোষণা:',
-      'EN: This dossier is a client-shared summary, not a certified court',
-      'record. Verify every fact with the court record and the current',
-      'advocate before relying on it. Not legal advice.',
-      'BN: এটি ক্লায়েন্ট-শেয়ার সারাংশ, নথিভুক্ত আদালত রেকর্ড নয়। যেকোনো',
-      'তথ্যের আগে আদালতের রেকর্ড ও বর্তমান আইনজীবীর কাছে যাচাই করুন।',
-      'এটি আইনি পরামর্শ নয়।',
-    ]);
-    return lines.join('\n');
+            _statuteUrlPattern.hasMatch(s.sourceUrl!))
+          '    ${s.sourceUrl}',
+      ],
+      '',
+    ];
   }
+
+  static List<String> _textDisclaimer() => [
+    '=' * 48,
+    'Verification disclaimer / যাচাইয়ের ঘোষণা:',
+    'EN: This dossier is a client-shared summary, not a certified court',
+    'record. Verify every fact with the court record and the current',
+    'advocate before relying on it. Not legal advice.',
+    'BN: এটি ক্লায়েন্ট-শেয়ার সারাংশ, নথিভুক্ত আদালত রেকর্ড নয়। যেকোনো',
+    'তথ্যের আগে আদালতের রেকর্ড ও বর্তমান আইনজীবীর কাছে যাচাই করুন।',
+    'এটি আইনি পরামর্শ নয়।',
+  ];
 
   // ------------------------------------------------------------------
   // HTML sections

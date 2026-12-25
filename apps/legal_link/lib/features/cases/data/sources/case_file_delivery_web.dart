@@ -1,7 +1,7 @@
 import 'package:flutter/services.dart';
 import 'package:share_plus/share_plus.dart';
 
-import 'case_file_delivery_api.dart';
+import '../../domain/case_file_delivery.dart';
 
 /// Web implementation: share_plus drives the Web Share API when the
 /// browser supports it and otherwise falls back to its built-in

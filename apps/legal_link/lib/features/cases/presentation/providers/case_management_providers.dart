@@ -1,16 +1,18 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../data/sources/case_file_delivery.dart';
-import '../../data/sources/case_file_delivery_api.dart';
+import '../../domain/case_file_delivery.dart';
 import '../../domain/entities/case_advocate_management.dart';
 import '../../domain/entities/case_export.dart';
 import '../../domain/repositories/case_repository.dart';
 import '../../domain/use_cases/case_advocate_management_use_cases.dart';
 
-/// Platform export delivery (io vs web resolved by conditional export).
-/// Override in tests to avoid platform channels.
+/// Platform export delivery. The concrete io/web implementation is bound
+/// in lib/app/di.dart (the composition root) — presentation must not
+/// import data/ (TRD §8.1). Override in tests to avoid platform channels.
 final caseFileDeliveryProvider = Provider<CaseFileDelivery>(
-  (ref) => createCaseFileDelivery(),
+  (ref) => throw UnimplementedError(
+    'caseFileDeliveryProvider must be overridden in lib/app/di.dart',
+  ),
 );
 
 /// Use-case bindings for the Remove / Change Lawyer + export features.

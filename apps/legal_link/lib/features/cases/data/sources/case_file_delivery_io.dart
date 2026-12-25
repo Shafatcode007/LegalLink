@@ -4,7 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 
-import 'case_file_delivery_api.dart';
+import '../../domain/case_file_delivery.dart';
 
 /// Mobile/desktop implementation: persist the export under the app
 /// documents folder, then open the OS share/save sheet.

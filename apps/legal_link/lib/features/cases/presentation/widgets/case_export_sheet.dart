@@ -6,7 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:legal_link/shared/shared.dart';
 
 import '../../../../l10n/app_localizations.dart';
-import '../../data/sources/case_dossier.dart';
+import '../../domain/case_dossier.dart';
 import '../../domain/entities/case_export.dart';
 import '../providers/case_management_providers.dart';
 
@@ -167,63 +167,71 @@ class _CaseExportSheetState extends ConsumerState<CaseExportSheet> {
               style: AppTypography.caption(color: AppColors.oxfordMuted),
             ),
             const SizedBox(height: 12),
-            Flexible(
-              child: bundleAsync.when(
-                loading: () => Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 16),
-                  child: Text(
-                    l10n.exportLoading,
-                    style: AppTypography.caption(color: AppColors.oxfordMuted),
-                  ),
-                ),
-                error: (e, _) => Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        l10n.exportFailed,
-                        style: AppTypography.uiBody(fontSize: 13),
-                      ),
-                    ),
-                    AppButton.secondary(
-                      label: l10n.loadFailedRetry,
-                      onPressed: () => ref.invalidate(
-                        caseExportBundleProvider(widget.caseId),
-                      ),
-                    ),
-                  ],
-                ),
-                data: (_) => _sectionToggles(l10n),
-              ),
-            ),
+            _bundleContent(l10n, bundleAsync),
             const SizedBox(height: 16),
-            AppButton.primary(
-              label: l10n.exportDownloadHtml,
-              icon: const Icon(Icons.download_rounded),
-              isFullWidth: true,
-              isLoading: _busy,
-              onPressed: _busy ? null : _downloadHtml,
-            ),
-            const SizedBox(height: 8),
-            AppButton.secondary(
-              label: l10n.exportShareText,
-              icon: const Icon(Icons.ios_share_rounded),
-              isFullWidth: true,
-              isLoading: _busy,
-              onPressed: _busy ? null : _shareText,
-            ),
-            const SizedBox(height: 8),
-            AppButton.secondary(
-              label: l10n.exportCopySummary,
-              icon: const Icon(Icons.copy_all_rounded),
-              isFullWidth: true,
-              isLoading: _busy,
-              onPressed: _busy ? null : _copyText,
-            ),
+            ..._actionButtons(l10n),
           ],
         ),
       ),
     );
   }
+
+  Widget _bundleContent(
+    AppLocalizations l10n,
+    AsyncValue<CaseExportBundle> bundleAsync,
+  ) => Flexible(
+    child: bundleAsync.when(
+      loading: () => Padding(
+        padding: const EdgeInsets.symmetric(vertical: 16),
+        child: Text(
+          l10n.exportLoading,
+          style: AppTypography.caption(color: AppColors.oxfordMuted),
+        ),
+      ),
+      error: (e, _) => Row(
+        children: [
+          Expanded(
+            child: Text(
+              l10n.exportFailed,
+              style: AppTypography.uiBody(fontSize: 13),
+            ),
+          ),
+          AppButton.secondary(
+            label: l10n.loadFailedRetry,
+            onPressed: () =>
+                ref.invalidate(caseExportBundleProvider(widget.caseId)),
+          ),
+        ],
+      ),
+      data: (_) => _sectionToggles(l10n),
+    ),
+  );
+
+  List<Widget> _actionButtons(AppLocalizations l10n) => [
+    AppButton.primary(
+      label: l10n.exportDownloadHtml,
+      icon: const Icon(Icons.download_rounded),
+      isFullWidth: true,
+      isLoading: _busy,
+      onPressed: _busy ? null : _downloadHtml,
+    ),
+    const SizedBox(height: 8),
+    AppButton.secondary(
+      label: l10n.exportShareText,
+      icon: const Icon(Icons.ios_share_rounded),
+      isFullWidth: true,
+      isLoading: _busy,
+      onPressed: _busy ? null : _shareText,
+    ),
+    const SizedBox(height: 8),
+    AppButton.secondary(
+      label: l10n.exportCopySummary,
+      icon: const Icon(Icons.copy_all_rounded),
+      isFullWidth: true,
+      isLoading: _busy,
+      onPressed: _busy ? null : _copyText,
+    ),
+  ];
 
   Widget _sectionToggles(AppLocalizations l10n) {
     String label(CaseExportSection s) => switch (s) {

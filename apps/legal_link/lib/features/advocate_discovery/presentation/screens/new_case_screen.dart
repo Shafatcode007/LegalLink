@@ -90,41 +90,43 @@ class _NewCaseScreenState extends ConsumerState<NewCaseScreen> {
           ),
           actions: const [GoHomeActionButton(homeRoute: '/home')],
         ),
-        body: SafeArea(
-          child: Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 680),
-              child: Form(
-                key: _formKey,
-                child: ListView(
-                  padding: const EdgeInsets.all(20),
-                  children: [
-                    ..._headerSection(l10n),
-                    CaseDraftForm(
-                      initialCaseNumber: widget.initialCaseNumber,
-                      initialCaseType: widget.initialCaseType,
-                      initialDistrict: widget.initialDistrict,
-                      initialCourt: widget.initialCourt,
-                      onDraftChange: (draft) => setState(() => _draft = draft),
-                    ),
-                    if (_error != null) _errorBanner(l10n),
-                    const SizedBox(height: 8),
-                    AppButton.primary(
-                      label: l10n.saveCaseAction,
-                      icon: const Icon(Icons.save_rounded),
-                      isFullWidth: true,
-                      isLoading: _saving,
-                      onPressed: _canSave ? _save : null,
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-        ),
+        body: _body(l10n),
       ),
     );
   }
+
+  Widget _body(AppLocalizations l10n) => SafeArea(
+    child: Center(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 680),
+        child: Form(
+          key: _formKey,
+          child: ListView(
+            padding: const EdgeInsets.all(20),
+            children: [
+              ..._headerSection(l10n),
+              CaseDraftForm(
+                initialCaseNumber: widget.initialCaseNumber,
+                initialCaseType: widget.initialCaseType,
+                initialDistrict: widget.initialDistrict,
+                initialCourt: widget.initialCourt,
+                onDraftChange: (draft) => setState(() => _draft = draft),
+              ),
+              if (_error != null) _errorBanner(l10n),
+              const SizedBox(height: 8),
+              AppButton.primary(
+                label: l10n.saveCaseAction,
+                icon: const Icon(Icons.save_rounded),
+                isFullWidth: true,
+                isLoading: _saving,
+                onPressed: _canSave ? _save : null,
+              ),
+            ],
+          ),
+        ),
+      ),
+    ),
+  );
 
   /// Intro copy + the tertiary "have a case number? look it up first"
   /// link that hands off to /cases/lookup.

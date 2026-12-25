@@ -27,44 +27,51 @@ Future<void> showUnpaidFeesBlockSheet(
     builder: (sheetContext) => SafeArea(
       child: Padding(
         padding: const EdgeInsets.all(24),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(
-              l10n.unpaidBlockTitle,
-              style: AppTypography.displayHeading(fontSize: 18),
-            ),
-            const SizedBox(height: 12),
-            Text(
-              l10n.unpaidBlockBody(
-                fee.unpaidInvoiceCount,
-                fee.unpaidTotal.toStringAsFixed(2),
-              ),
-              style: AppTypography.uiBody(color: AppColors.oxfordSoft),
-            ),
-            const SizedBox(height: 20),
-            AppButton.primary(
-              label: l10n.viewInvoicesAction,
-              icon: const Icon(Icons.receipt_long_outlined),
-              isFullWidth: true,
-              onPressed: () {
-                Navigator.of(sheetContext).pop();
-                onViewInvoices();
-              },
-            ),
-            const SizedBox(height: 8),
-            AppButton.secondary(
-              label: l10n.cancelAction,
-              isFullWidth: true,
-              onPressed: () => Navigator.of(sheetContext).pop(),
-            ),
-          ],
-        ),
+        child: _unpaidBlockContent(l10n, fee, sheetContext, onViewInvoices),
       ),
     ),
   );
 }
+
+Widget _unpaidBlockContent(
+  AppLocalizations l10n,
+  CaseAdvocateFeeStatus fee,
+  BuildContext sheetContext,
+  VoidCallback onViewInvoices,
+) => Column(
+  mainAxisSize: MainAxisSize.min,
+  crossAxisAlignment: CrossAxisAlignment.stretch,
+  children: [
+    Text(
+      l10n.unpaidBlockTitle,
+      style: AppTypography.displayHeading(fontSize: 18),
+    ),
+    const SizedBox(height: 12),
+    Text(
+      l10n.unpaidBlockBody(
+        fee.unpaidInvoiceCount,
+        fee.unpaidTotal.toStringAsFixed(2),
+      ),
+      style: AppTypography.uiBody(color: AppColors.oxfordSoft),
+    ),
+    const SizedBox(height: 20),
+    AppButton.primary(
+      label: l10n.viewInvoicesAction,
+      icon: const Icon(Icons.receipt_long_outlined),
+      isFullWidth: true,
+      onPressed: () {
+        Navigator.of(sheetContext).pop();
+        onViewInvoices();
+      },
+    ),
+    const SizedBox(height: 8),
+    AppButton.secondary(
+      label: l10n.cancelAction,
+      isFullWidth: true,
+      onPressed: () => Navigator.of(sheetContext).pop(),
+    ),
+  ],
+);
 
 /// Confirmation dialog with the exact fee-clearance line, a mandatory
 /// acknowledgment checkbox and an optional ≤500-char reason.
@@ -86,68 +93,91 @@ Future<LawyerChangeOutcome?> showRemoveLawyerConfirmDialog(
               : l10n.removeConfirmTitle,
         ),
         content: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text(
-                fee.feeStatus == CaseFeeStatus.allPaid
-                    ? l10n.removeConfirmAllPaid(
-                        fee.paidTotal.toStringAsFixed(2),
-                      )
-                    : l10n.removeConfirmNoInvoices,
-                style: AppTypography.uiBody(fontSize: 14),
-              ),
-              const SizedBox(height: 12),
-              CheckboxListTile(
-                value: acknowledged,
-                onChanged: (value) =>
-                    setDialogState(() => acknowledged = value ?? false),
-                controlAffinity: ListTileControlAffinity.leading,
-                contentPadding: EdgeInsets.zero,
-                title: Text(
-                  l10n.removeAckLabel,
-                  style: AppTypography.uiBody(fontSize: 13),
-                ),
-              ),
-              const SizedBox(height: 8),
-              TextField(
-                controller: reasonController,
-                maxLength: 500,
-                maxLines: 3,
-                decoration: InputDecoration(
-                  labelText: l10n.removeReasonLabel,
-                  border: const OutlineInputBorder(),
-                  isDense: true,
-                ),
-              ),
-            ],
+          child: _confirmContent(
+            l10n,
+            fee,
+            reasonController,
+            acknowledged,
+            (value) => setDialogState(() => acknowledged = value),
           ),
         ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(),
-            child: Text(l10n.cancelAction),
-          ),
-          TextButton(
-            onPressed: acknowledged
-                ? () {
-                    final trimmed = reasonController.text.trim();
-                    Navigator.of(dialogContext).pop(
-                      LawyerChangeOutcome(
-                        reason: trimmed.isEmpty ? null : trimmed,
-                        confirmed: true,
-                      ),
-                    );
-                  }
-                : null,
-            child: Text(
-              l10n.removeConfirmAction,
-              style: const TextStyle(color: AppColors.brass),
-            ),
-          ),
-        ],
+        actions: _confirmActions(
+          l10n,
+          dialogContext,
+          reasonController,
+          acknowledged,
+        ),
       ),
     ),
   );
 }
+
+Widget _confirmContent(
+  AppLocalizations l10n,
+  CaseAdvocateFeeStatus fee,
+  TextEditingController reasonController,
+  bool acknowledged,
+  ValueChanged<bool> onAckChanged,
+) => Column(
+  mainAxisSize: MainAxisSize.min,
+  crossAxisAlignment: CrossAxisAlignment.stretch,
+  children: [
+    Text(
+      fee.feeStatus == CaseFeeStatus.allPaid
+          ? l10n.removeConfirmAllPaid(fee.paidTotal.toStringAsFixed(2))
+          : l10n.removeConfirmNoInvoices,
+      style: AppTypography.uiBody(fontSize: 14),
+    ),
+    const SizedBox(height: 12),
+    CheckboxListTile(
+      value: acknowledged,
+      onChanged: (value) => onAckChanged(value ?? false),
+      controlAffinity: ListTileControlAffinity.leading,
+      contentPadding: EdgeInsets.zero,
+      title: Text(
+        l10n.removeAckLabel,
+        style: AppTypography.uiBody(fontSize: 13),
+      ),
+    ),
+    const SizedBox(height: 8),
+    TextField(
+      controller: reasonController,
+      maxLength: 500,
+      maxLines: 3,
+      decoration: InputDecoration(
+        labelText: l10n.removeReasonLabel,
+        border: const OutlineInputBorder(),
+        isDense: true,
+      ),
+    ),
+  ],
+);
+
+List<Widget> _confirmActions(
+  AppLocalizations l10n,
+  BuildContext dialogContext,
+  TextEditingController reasonController,
+  bool acknowledged,
+) => [
+  TextButton(
+    onPressed: () => Navigator.of(dialogContext).pop(),
+    child: Text(l10n.cancelAction),
+  ),
+  TextButton(
+    onPressed: acknowledged
+        ? () {
+            final trimmed = reasonController.text.trim();
+            Navigator.of(dialogContext).pop(
+              LawyerChangeOutcome(
+                reason: trimmed.isEmpty ? null : trimmed,
+                confirmed: true,
+              ),
+            );
+          }
+        : null,
+    child: Text(
+      l10n.removeConfirmAction,
+      style: const TextStyle(color: AppColors.brass),
+    ),
+  ),
+];
