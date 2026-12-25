@@ -16,6 +16,7 @@ import 'package:legal_link/features/cases/cases.dart';
 import 'package:legal_link/features/cases/data/data.dart';
 import 'package:legal_link/features/triage/data/worker_ai_service.dart';
 import 'package:legal_link/features/triage/triage.dart';
+import 'package:legal_link/l10n/app_localizations.dart';
 
 import '../../auth_flow_widget_test.dart' show WidgetFakeAuthRepository;
 
@@ -184,6 +185,8 @@ void main() {
             authRepositoryProvider.overrideWithValue(authRepo),
           ],
           child: MaterialApp(
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
             builder: (context, child) => MediaQuery(
               data: MediaQuery.of(context).copyWith(
                 disableAnimations: true,

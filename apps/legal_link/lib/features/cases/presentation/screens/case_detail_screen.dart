@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../../core/app_mode.dart';
 import '../../../../shared/shared.dart';
+import '../../../advocate_discovery/presentation/widgets/unassigned_case_card.dart';
 import '../../../auth/domain/user_role.dart';
 import '../../../auth/presentation/providers/auth_controller.dart';
 import '../../domain/entities/case_detail.dart';
@@ -232,6 +233,10 @@ class _CaseDetailScreenState extends ConsumerState<CaseDetailScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        // Client view of an unassigned case: info + Find Specialist CTA.
+        // Assigned cases and advocate/admin views are untouched.
+        if (!isAdvocate && detail.advocateId == null)
+          UnassignedCaseCard(detail: detail),
         CaseHeaderCard(
           detail: detail,
           state: state,

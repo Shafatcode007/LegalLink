@@ -28,6 +28,9 @@ import '../features/admin/data/repositories/verification_repository_impl.dart';
 import '../features/admin/domain/repositories/admin_repository.dart';
 import '../features/admin/domain/repositories/admin_verification_repository.dart';
 import '../features/admin/presentation/notifiers/admin_verification_notifier.dart';
+import '../features/advocate_discovery/data/repositories/mock_advocate_discovery_repository.dart';
+import '../features/advocate_discovery/data/repositories/supabase_advocate_discovery_repository.dart';
+import '../features/advocate_discovery/domain/repositories/advocate_discovery_repository.dart';
 import '../features/auth/data/mock_auth_repository.dart';
 import '../features/auth/data/supabase_auth_repository.dart';
 import '../features/auth/presentation/providers/auth_controller.dart';
@@ -73,6 +76,7 @@ List<Override> createDiOverrides({
   CaseRepository? caseRepository,
   AIService? aiService,
   BanglaDictationService? dictationService,
+  AdvocateDiscoveryRepository? advocateDiscoveryRepository,
 }) {
   final (concreteAdminRepo, concreteVerificationRepo) = _resolveAdminRepos(
     adminRepository: adminRepository,
@@ -99,6 +103,7 @@ List<Override> createDiOverrides({
           : const NoopSosRealtimeRepository(),
     ),
     advocateSosDistrictsProvider.overrideWith(_advocateDistricts),
+    _advocateDiscoveryOverride(advocateDiscoveryRepository),
     documentUrlServiceProvider.overrideWith(
       (ref) => AppConfig.useSupabaseAuth
           ? SupabaseDocumentUrlService.fromClient(Supabase.instance.client)
@@ -215,6 +220,16 @@ Future<List<String>> _advocateDistricts(Ref ref) async {
       .getApplication(uid);
   return application?.registration.districts ?? const [];
 }
+
+/// Client Find Advocate directory binding (live RPC repo vs demo mock).
+Override _advocateDiscoveryOverride([AdvocateDiscoveryRepository? override]) =>
+    advocateDiscoveryRepositoryProvider.overrideWith(
+      (ref) =>
+          override ??
+          (AppConfig.useSupabaseAuth
+              ? SupabaseAdvocateDiscoveryRepository(Supabase.instance.client)
+              : MockAdvocateDiscoveryRepository()),
+    );
 
 /// Bindings shared by the app and the admin smoke surface.
 List<Override> get appOverrides => createDiOverrides();
