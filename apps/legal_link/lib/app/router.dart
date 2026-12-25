@@ -1,6 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../features/admin/presentation/screens/admin_directory.dart';
+import '../features/admin/presentation/screens/workspace_notices.dart';
 import '../features/admin/presentation/screens/admin_verification_queue_screen.dart';
 import '../features/admin/presentation/screens/advocate_profile_view_screen.dart';
 import '../features/advocate_discovery/presentation/screens/advocate_profile_screen.dart';
@@ -74,6 +76,7 @@ List<RouteBase> _buildRoutes(AuthState auth) => [
         AdvocateRegistrationScreen(userId: auth.user!.id),
   ),
   _buildShellRoute(auth),
+  ..._adminWorkspaceRoutes(),
   WorkspaceRoute(
     path: '/sos/inbox',
     builder: (context, state) => const AdvocateSosInboxScreen(),
@@ -190,8 +193,11 @@ String? _redirectWithProfile(AuthState auth, String path) {
   }
   if (path == '/sos' && auth.user!.role == UserRole.client) return null;
   if (path == '/sos/new' && auth.user!.role == UserRole.client) return null;
-  if (path == '/admin/queue' && auth.user!.role == UserRole.admin) {
-    return null;
+  if (path == '/platform-notices') {
+    return auth.user!.role == UserRole.admin ? '/home' : null;
+  }
+  if (path.startsWith('/admin/')) {
+    return auth.user!.role == UserRole.admin ? null : '/home';
   }
   if (path == '/advocate/profile') return null;
   if ((path == '/advocates' || path.startsWith('/advocates/')) &&
@@ -276,5 +282,24 @@ List<RouteBase> _caseDetailRoutes() => [
     path: '/cases/:caseId/hearings/new',
     builder: (context, state) =>
         HearingLogScreen(caseId: state.pathParameters['caseId']!),
+  ),
+];
+
+List<RouteBase> _adminWorkspaceRoutes() => [
+  WorkspaceRoute(
+    path: '/admin/clients',
+    builder: (_, _) => const AdminDirectory(advocates: false),
+  ),
+  WorkspaceRoute(
+    path: '/admin/advocates',
+    builder: (_, _) => const AdminDirectory(advocates: true),
+  ),
+  WorkspaceRoute(
+    path: '/admin/notices',
+    builder: (_, _) => const WorkspaceNotices(sent: true),
+  ),
+  WorkspaceRoute(
+    path: '/platform-notices',
+    builder: (_, _) => const WorkspaceNotices(sent: false),
   ),
 ];

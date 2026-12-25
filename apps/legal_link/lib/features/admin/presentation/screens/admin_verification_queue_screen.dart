@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../shared/shared.dart';
+import '../../domain/admin_workspace.dart';
 import '../providers/admin_verification_provider.dart';
 import '../widgets/advocate_verification_card.dart';
 import '../widgets/document_preview_dialog.dart';
@@ -25,6 +26,16 @@ class AdminVerificationQueueScreen extends ConsumerStatefulWidget {
 class _AdminVerificationQueueScreenState
     extends ConsumerState<AdminVerificationQueueScreen> {
   final Set<String> _resolvingSignedUrlIds = {};
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && ref.read(adminWorkspaceProvider) != null) {
+        ref.read(adminVerificationProvider.notifier).load();
+      }
+    });
+  }
 
   Future<void> _handleViewDocumentPreview(
     BuildContext context,
@@ -62,7 +73,9 @@ class _AdminVerificationQueueScreenState
   Future<void> _handleApprove(BuildContext context, String advocateId) async {
     final notifier = ref.read(adminVerificationProvider.notifier);
     await notifier.approve(advocateId);
-    if (!context.mounted) return;
+    if (!context.mounted || ref.read(adminVerificationProvider).hasError) {
+      return;
+    }
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(
         backgroundColor: AppColors.verifiedForest,
@@ -82,7 +95,9 @@ class _AdminVerificationQueueScreenState
         advocateId,
         reason: reason.isNotEmpty ? reason : null,
       );
-      if (!context.mounted) return;
+      if (!context.mounted || ref.read(adminVerificationProvider).hasError) {
+        return;
+      }
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           backgroundColor: AppColors.oxford,

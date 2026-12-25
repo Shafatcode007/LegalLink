@@ -6,6 +6,7 @@ import 'package:legal_link/shared/shared.dart';
 import '../../../../app/config.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../advocate_discovery/presentation/widgets/my_advocate_requests_section.dart';
+import '../../../admin/presentation/screens/admin_dashboard.dart';
 import '../../../auth/domain/app_user.dart';
 import '../../../auth/domain/user_role.dart';
 import '../../../auth/presentation/providers/auth_controller.dart';
@@ -20,6 +21,7 @@ class HomeScreen extends ConsumerWidget {
     final auth = ref.watch(authControllerProvider);
     final user = auth.user;
     if (user == null) return _loading();
+    if (user.role == UserRole.admin) return const AdminDashboard();
     if (user.role == UserRole.advocate) {
       return AdvocateDashboard(
         key: ValueKey(user.id),
@@ -34,7 +36,7 @@ class HomeScreen extends ConsumerWidget {
       );
     }
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.appName)),
+      appBar: _clientAppBar(context, l10n),
       body: SafeArea(
         child: Center(
           child: SingleChildScrollView(
@@ -55,6 +57,17 @@ class HomeScreen extends ConsumerWidget {
       ),
     );
   }
+
+  AppBar _clientAppBar(BuildContext context, AppLocalizations l10n) => AppBar(
+    title: Text(l10n.appName),
+    actions: [
+      IconButton(
+        tooltip: l10n.adminInbox,
+        onPressed: () => context.push('/platform-notices'),
+        icon: const Icon(Icons.notifications_outlined),
+      ),
+    ],
+  );
 
   Widget _loading() => const Scaffold(
     body: SafeArea(

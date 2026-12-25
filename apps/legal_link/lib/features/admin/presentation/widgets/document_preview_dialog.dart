@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../../../l10n/app_localizations.dart';
+
 import '../../../../shared/shared.dart';
 import '../../domain/entities/advocate_verification_item.dart';
 
@@ -326,7 +328,7 @@ class _DocumentPreviewDialogState extends State<DocumentPreviewDialog> {
         ],
         if (widget.onApprove != null && widget.advocate.status.isPending) ...[
           AppButton.primary(
-            label: 'অনুমোদন (Approve)',
+            label: AppLocalizations.of(context).adminVerify,
             onPressed: () {
               Navigator.of(context).pop();
               widget.onApprove!();
