@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:legal_link/shared/shared.dart';
 
 import '../../../../l10n/app_localizations.dart';
+import '../../domain/user_role.dart';
 import '../auth_error_localizer.dart';
 import '../providers/auth_controller.dart';
 
@@ -23,6 +24,7 @@ class _EmailSignUpScreenState extends ConsumerState<EmailSignUpScreen> {
   final _fullName = TextEditingController();
   final _phone = TextEditingController();
   bool _obscure = true;
+  UserRole _role = UserRole.client;
   final String _language = 'bn';
 
   @override
@@ -42,6 +44,7 @@ class _EmailSignUpScreenState extends ConsumerState<EmailSignUpScreen> {
       password: _password.text,
       fullName: _fullName.text.trim(),
       language: _language,
+      signupRole: _role,
       phone: _phone.text.trim().isEmpty ? null : _phone.text.trim(),
     );
   }
@@ -72,6 +75,8 @@ class _EmailSignUpScreenState extends ConsumerState<EmailSignUpScreen> {
             _buildPasswordField(l10n, auth),
             const SizedBox(height: 16),
             _buildPhoneField(l10n, auth),
+            const SizedBox(height: 16),
+            _buildRoleField(l10n, auth),
             if (auth.error != null) ...[
               const SizedBox(height: 16),
               _failure(l10n, auth.error),
@@ -197,6 +202,30 @@ class _EmailSignUpScreenState extends ConsumerState<EmailSignUpScreen> {
       if (!auth.loading && !auth.initializing) _submit();
     },
   );
+
+  Widget _buildRoleField(AppLocalizations l10n, AuthState auth) =>
+      DropdownButtonFormField<UserRole>(
+        initialValue: _role,
+        decoration: InputDecoration(
+          labelText: l10n.role,
+          constraints: const BoxConstraints(minHeight: 52),
+        ),
+        items: [
+          DropdownMenuItem(
+            value: UserRole.client,
+            child: Text(l10n.clientRole),
+          ),
+          DropdownMenuItem(
+            value: UserRole.advocate,
+            child: Text(l10n.advocateRole),
+          ),
+        ],
+        onChanged: auth.loading
+            ? null
+            : (role) {
+                if (role != null) setState(() => _role = role);
+              },
+      );
 
   Widget _buildCreateAccountButton(AppLocalizations l10n, AuthState auth) =>
       AppButton.primary(

@@ -80,6 +80,7 @@ final authControllerProvider = NotifierProvider<AuthController, AuthState>(
 
 class AuthController extends Notifier<AuthState> {
   late final AuthRepository _repository;
+  bool _completingProfile = false;
 
   @override
   AuthState build() {
@@ -92,7 +93,9 @@ class AuthController extends Notifier<AuthState> {
     }
     if (_repository case final AuthSessionSignedIn signInEvents) {
       final subscription = signInEvents.signedIn.listen((_) {
-        if (ref.mounted) Future.microtask(_restoreSession);
+        if (ref.mounted && !_completingProfile) {
+          Future.microtask(_restoreSession);
+        }
       });
       ref.onDispose(subscription.cancel);
     }
@@ -254,15 +257,16 @@ class AuthController extends Notifier<AuthState> {
     required String fullName,
     required String language,
     String? phone,
+    UserRole? signupRole,
   }) async {
-    final role = state.role;
+    final role = signupRole ?? state.role;
 
-    if (role == null) {
+    if (role == null || role == UserRole.admin) {
       state = state.copyWith(error: 'Please select a role');
       return false;
     }
 
-    if (!state.roleConfirmed) {
+    if (signupRole == null && !state.roleConfirmed) {
       state = state.copyWith(error: 'Please confirm your role');
       return false;
     }
@@ -285,11 +289,15 @@ class AuthController extends Notifier<AuthState> {
     String? phone,
     UserRole role,
   ) async {
-    state = state.copyWith(loading: true, clearError: true);
+    if (_completingProfile) return false;
+    _completingProfile = true;
+    var hasSession = state.hasAuthSession;
+    state = state.copyWith(loading: true, role: role, clearError: true);
 
     try {
-      if (!state.hasAuthSession) {
-        await _createAuthSession(email, password);
+      if (!hasSession) {
+        await _repository.signUp(email: email, password: password);
+        hasSession = true;
       }
       await _createProfileRpc(role, fullName, language, phone);
 
@@ -299,6 +307,8 @@ class AuthController extends Notifier<AuthState> {
       if (user == null) {
         state = state.copyWith(
           loading: false,
+          hasAuthSession: hasSession,
+          roleConfirmed: hasSession,
           error: 'Unable to complete profile',
         );
         return false;
@@ -308,24 +318,17 @@ class AuthController extends Notifier<AuthState> {
       return true;
     } catch (error) {
       if (ref.mounted) {
-        state = state.copyWith(loading: false, error: error.toString());
+        state = state.copyWith(
+          loading: false,
+          hasAuthSession: hasSession,
+          roleConfirmed: hasSession,
+          error: error.toString(),
+        );
       }
       return false;
+    } finally {
+      _completingProfile = false;
     }
-  }
-
-  Future<void> _createAuthSession(String email, String password) async {
-    try {
-      await _repository.signUp(email: email, password: password);
-    } on Exception catch (e) {
-      final msg = e.toString();
-      final alreadyRegistered =
-          msg.contains('already registered') ||
-          msg.contains('User already registered') ||
-          msg.contains('400');
-      if (!alreadyRegistered) rethrow;
-    }
-    state = state.copyWith(hasAuthSession: true);
   }
 
   Future<void> _createProfileRpc(

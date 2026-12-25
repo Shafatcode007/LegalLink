@@ -19,6 +19,9 @@ String localizedAuthError(AppLocalizations l10n, String? error) {
     case 'Please confirm your role':
       return l10n.confirmRoleError;
 
+    case 'Email confirmation required':
+      return l10n.emailConfirmationRequired;
+
     case 'Unable to complete profile':
       return l10n.profileCompletionError;
 

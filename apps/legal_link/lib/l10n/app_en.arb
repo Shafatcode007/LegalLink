@@ -26,6 +26,7 @@
   "adminNext": "Next page",
   "adminSignOut": "Sign out",
   "adminVerify": "Verify advocate",
+  "emailConfirmationRequired": "Check your email for a confirmation link, then sign in to finish setting up your profile.",
   "workspaceBack": "Back",
   "workspaceHome": "Home",
   "practiceTitle": "Advocate dashboard",

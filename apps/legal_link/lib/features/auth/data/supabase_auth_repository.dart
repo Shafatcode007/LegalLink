@@ -80,7 +80,13 @@ class SupabaseAuthRepository
 
   @override
   Future<void> signUp({required String email, required String password}) async {
-    await _client.auth.signUp(email: email, password: password);
+    final result = await _client.auth.signUp(
+      email: email.trim(),
+      password: password,
+    );
+    if (result.session == null) {
+      throw const AuthFailure('Email confirmation required');
+    }
   }
 
   @override
