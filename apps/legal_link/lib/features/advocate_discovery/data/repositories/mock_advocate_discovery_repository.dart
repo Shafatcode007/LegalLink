@@ -5,6 +5,7 @@ import '../../domain/entities/advocate_request.dart';
 import '../../domain/entities/advocate_search_filter.dart';
 import '../../domain/entities/case_lookup.dart';
 import '../../domain/entities/client_case.dart';
+import '../../domain/entities/legal_statute.dart';
 import '../../domain/entities/public_advocate.dart';
 import '../../domain/repositories/advocate_discovery_repository.dart';
 
@@ -432,6 +433,245 @@ class MockAdvocateDiscoveryRepository implements AdvocateDiscoveryRepository {
     );
     cases.insert(0, brief);
     return brief;
+  }
+
+  /// Offline parity fixture mirroring the seeded catalog's top ranks per
+  /// case type (PR #83 allowlist subset). Metadata only — no body text.
+  static LegalStatuteRef _law(
+    int id,
+    String title,
+    int year,
+    String language, {
+    bool review = false,
+    String? noteEn,
+    String? noteBn,
+    String? amendmentEn,
+    String? amendmentBn,
+  }) => LegalStatuteRef(
+    actId: id,
+    title: title,
+    year: year,
+    language: language,
+    needs2026Review: review,
+    amendmentNoteEn: amendmentEn,
+    amendmentNoteBn: amendmentBn,
+    noteEn: noteEn,
+    noteBn: noteBn,
+    sourceUrl: 'https://bdlaws.minlaw.gov.bd/act-print-$id.html',
+    sourceAttribution: 'Mock catalog (demo parity)',
+  );
+
+  static final Map<String, List<LegalStatuteRef>> _statuteCatalog = {
+    'bail': [
+      _law(
+        75,
+        'The Code of Criminal Procedure, 1898',
+        1898,
+        'en',
+        review: true,
+        noteEn: 'Governs bail applications, bonds and remand procedure.',
+        noteBn: 'জামিন আবেদন, জামিননামা ও রিমান্ড প্রক্রিয়া পরিচালনা করে।',
+        amendmentEn: 'Amended by Ordinance 2025 (act id 1549).',
+        amendmentBn: 'অধ্যাদেশ, ২০২৫ (act id 1549) দ্বারা সংশোধিত।',
+      ),
+      _law(
+        11,
+        'The Penal Code, 1860',
+        1860,
+        'en',
+        noteEn: 'Determines which offences are bailable.',
+        noteBn: 'কোন অপরাধ জামিনযোগ্য তা নির্ধারণ করে।',
+      ),
+      _law(
+        302,
+        'The Probation of Offenders Ordinance, 1960',
+        1960,
+        'en',
+        review: true,
+        noteEn: 'Relevant to bail and release decisions.',
+        noteBn: 'জামিন ও মুক্তির সিদ্ধান্তে প্রাসঙ্গিক।',
+      ),
+    ],
+    'criminal': [
+      _law(
+        11,
+        'The Penal Code, 1860',
+        1860,
+        'en',
+        noteEn: 'Defines the substantive criminal offences and penalties.',
+        noteBn: 'মূল ফৌজদারি অপরাধ ও দণ্ড সম্পর্কিত আইন।',
+      ),
+      _law(
+        75,
+        'The Code of Criminal Procedure, 1898',
+        1898,
+        'en',
+        review: true,
+        noteEn: 'Procedure for arrest, investigation, trial, bail and appeal.',
+        noteBn: 'গ্রেপ্তার, তদন্ত, বিচার, জামিন ও আপিলের প্রক্রিয়া।',
+        amendmentEn: 'Amended by Ordinance 2025 (act id 1549).',
+        amendmentBn: 'অধ্যাদেশ, ২০২৫ (act id 1549) দ্বারা সংশোধিত।',
+      ),
+      _law(
+        24,
+        'The Evidence Act, 1872',
+        1872,
+        'en',
+        noteEn: 'Rules of admissibility, burden and standard of proof.',
+        noteBn: 'সাক্ষ্যগ্রহণ, প্রমাণের বোঝা ও মানদণ্ডের নিয়ম।',
+      ),
+      _law(
+        46,
+        'The Negotiable Instruments Act, 1881',
+        1881,
+        'en',
+        noteEn: 'Cheque-dishonour complaints (section 138).',
+        noteBn: 'চেক অনাদায়ের অভিযোগ (ধারা ১৩৮)।',
+      ),
+    ],
+    'family': [
+      _law(
+        1444,
+        'পারিবারিক আদালত আইন, ২০২৩',
+        2023,
+        'bn',
+        review: true,
+        noteEn: 'Establishes family courts and their jurisdiction.',
+        noteBn: 'পারিবারিক আদালত গঠন ও এখতিয়ার নির্ধারণ করে।',
+      ),
+      _law(
+        305,
+        'The Muslim Family Laws Ordinance, 1961',
+        1961,
+        'en',
+        noteEn: 'Muslim marriage, divorce (talaq), dower and family matters.',
+        noteBn: 'মুসলিম বিবাহ, তালাক, দেনমোহর ও পারিবারিক বিষয়।',
+      ),
+      _law(
+        64,
+        'The Guardians and Wards Act, 1890',
+        1890,
+        'en',
+        noteEn: 'Guardianship of the person and property of minors.',
+        noteBn: 'নাবালকের ব্যক্তি ও সম্পত্তির অভিভাবকত্ব।',
+      ),
+      _law(
+        20,
+        'The Divorce Act, 1869',
+        1869,
+        'en',
+        noteEn: 'Court divorce for Christian marriages.',
+        noteBn: 'খ্রিস্টান বিবাহের আদালতীয় বিচ্ছেদ।',
+      ),
+    ],
+    'property': [
+      _law(
+        86,
+        'The Code of Civil Procedure, 1908',
+        1908,
+        'en',
+        review: true,
+        noteEn: 'Civil suit procedure — filing, evidence, execution (T.S.).',
+        noteBn: 'দেওয়ানী মোকদ্দমার প্রক্রিয়া — দাখিল, সাক্ষ্য ও কার্যকরীকরণ।',
+        amendmentEn: 'Amended by Ordinance 2025 (act id 1531).',
+        amendmentBn: 'অধ্যাদেশ, ২০২৫ (act id 1531) দ্বারা সংশোধিত।',
+      ),
+      _law(
+        48,
+        'The Transfer of Property Act, 1882',
+        1882,
+        'en',
+        noteEn: 'Transfers of property: sale, mortgage, lease and gift.',
+        noteBn: 'সম্পত্তি হস্তান্তর: বিক্রয়, বন্ধক, লিজ ও দান।',
+      ),
+      _law(
+        36,
+        'The Specific Relief Act, 1877',
+        1877,
+        'en',
+        noteEn: 'Specific performance, injunctions, recovering possession.',
+        noteBn: 'চুক্তি বিশেষভাবে পালন, নিষেধাজ্ঞা ও দখল-পুনরুদ্ধার।',
+      ),
+      _law(
+        90,
+        'The Registration Act, 1908',
+        1908,
+        'en',
+        noteEn: 'Registration of documents affecting immovable property.',
+        noteBn: 'স্থাবর সম্পত্তি-সংশ্লিষ্ট দস্তাবেজ নিবন্ধন।',
+      ),
+    ],
+    'labor': [
+      _law(
+        952,
+        'বাংলাদেশ শ্রম আইন, ২০০৬',
+        2006,
+        'bn',
+        noteEn:
+            'Wages, working hours, service conditions, industrial relations.',
+        noteBn: 'মজুরি, কর্মঘণ্টা, সেবার শর্তাবলি ও শিল্প-সম্পর্ক।',
+      ),
+      _law(
+        1285,
+        'বাংলাদেশ ইপিজেড শ্রম আইন, ২০১৯',
+        2019,
+        'bn',
+        noteEn: 'Labour conditions specific to export processing zones.',
+        noteBn: 'রপ্তানি প্রক্রিয়াকরণ এলাকার শ্রমিকদের জন্য বিশেষ শ্রম-আইন।',
+      ),
+    ],
+    'women_child': [
+      _law(
+        835,
+        'নারী ও শিশু নির্যাতন দমন আইন, ২০০০',
+        2000,
+        'bn',
+        review: true,
+        noteEn: 'Core tribunal law for offences against women and children.',
+        noteBn: 'নারী ও শিশুদের প্রতি অপরাধে ট্রাইব্যুনাল-সংশ্লিষ্ট মূল আইন।',
+        amendmentEn:
+            'Amended 2020 (act id 1351) & ordinance 2025 (act id 1524).',
+        amendmentBn:
+            '২০২০ (act id 1351) ও ২০২৫ অধ্যাদেশে (act id 1524) সংশোধিত।',
+      ),
+      _law(
+        1063,
+        'পারিবারিক সহিংসতা (প্রতিরোধ ও সুরক্ষা) আইন, ২০১০',
+        2010,
+        'bn',
+        noteEn: 'Protection orders and relief for survivors.',
+        noteBn: 'সুরক্ষা আদেশ ও ভুক্তভোগীদের ত্রাণ।',
+      ),
+      _law(
+        1119,
+        'শিশু আইন, ২০১৩',
+        2013,
+        'bn',
+        noteEn: 'Juvenile justice: children in contact with law.',
+        noteBn: 'শিশু আদালত, শিশু-ন্যায়বিচার ও সুরক্ষা ব্যবস্থা।',
+      ),
+      _law(
+        1207,
+        'বাল্যবিবাহ নিরোধ আইন, ২০১৭',
+        2017,
+        'bn',
+        noteEn: 'Prohibition and punishment of child marriage.',
+        noteBn: 'শিশু বিবাহ নিষেধ ও দণ্ডবিধান।',
+      ),
+    ],
+  };
+
+  @override
+  Future<List<LegalStatuteRef>> getStatutesForCaseType(
+    String caseType, {
+    int limit = 4,
+  }) async {
+    if (!ClientCaseDraft.allowedCaseTypes.contains(caseType)) {
+      throw StateError('invalid_case_type');
+    }
+    await Future<void>.delayed(Duration.zero);
+    final laws = _statuteCatalog[caseType] ?? const <LegalStatuteRef>[];
+    return laws.take(limit.clamp(1, 15)).toList();
   }
 
   static String? _blankToNull(String? value) {

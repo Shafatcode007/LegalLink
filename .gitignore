@@ -45,3 +45,7 @@ Thumbs.db
 # Binary artifacts & task docs (do not track)
 Design/*.zip
 docs/tasks/
+
+# Raw external datasets (e.g. Kaggle bangladesh-legal-acts archive; ~60MB+
+# uncompressed JSON/CSV under repo root — never stage into Git)
+Dataset/

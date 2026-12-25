@@ -409,5 +409,9 @@
   "caseStateActive": "চলমান",
   "caseStateClosed": "নিষ্পত্তি হয়েছে",
   "caseStateArchived": "আর্কাইভড",
-  "optionalTag": "ঐচ্ছিক"
+  "optionalTag": "ঐচ্ছিক",
+  "applicableLawsTitle": "প্রযোজ্য আইনসমূহ",
+  "lawsVerifyDisclaimer": "লিংক অফিসিয়াল উৎসে যায় — bdlaws.minlaw.gov.bd-এ সর্বশেষ সমন্বিত পাঠ যাচাই করুন। এটি আইনি পরামর্শ নয়।",
+  "lawReviewBadge": "2026 যাচাই বাকি",
+  "lawsLinkFailed": "লিংক খোলা যায়নি — bdlaws.minlaw.gov.bd-এ সরাসরি যান।"
 }
