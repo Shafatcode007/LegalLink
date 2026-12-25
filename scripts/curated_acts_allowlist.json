@@ -13,7 +13,8 @@
     "title_display is authoritative for the seeded title; CSV/JSON titles are validation input only.",
     "display_year overrides the CSV year when the CSV column disagrees with the canonical act year (audit trail kept in csv_year_note).",
     "Standalone amending ordinances are NOT primary cards; they appear only as amendment_note references on principal acts.",
-    "Excluded by design: duplicate Constitution entries (367/957), repealed acts (149, 736, 1457, 354, 654), missing-body acts (812, 946, 1300)."
+    "Excluded by design: duplicate Constitution entries (367/957), repealed acts (149, 736, 1457, 354, 654), missing-body acts (812, 946, 1300).",
+    "Known dataset gaps (verified absent despite targeted stem searches): Arbitration Act 2001 is a genuine scrape gap — revisit when the dataset refreshes. Trade Unions / Factories Act 1965 / standalone Payment-of-Wages laws are NOT separate files: Bangladesh Labour Act 2006 (952) consolidated and replaced those earlier enactments, so 952 + EPZ Labour Act 2019 (1285) are the labor anchors."
   ],
   "acts": {
     "11": {
