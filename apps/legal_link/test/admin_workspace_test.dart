@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:legal_link/features/admin/presentation/screens/admin_dashboard.dart';
+import 'package:legal_link/features/admin/presentation/screens/admin_directory.dart';
 import 'package:legal_link/features/admin/presentation/screens/workspace_notices.dart';
 import 'package:legal_link/features/home/presentation/widgets/dashboard_notices.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -13,6 +14,14 @@ import 'package:legal_link/features/admin/presentation/screens/advocate_profile_
 import 'package:legal_link/l10n/app_localizations.dart';
 
 class _Workspace implements AdminWorkspace {
+  @override
+  Future<DirectoryProfile?> directoryProfile(String profileId) async => (
+    phone: '+8801712345678',
+    email: 'directory@example.test',
+    language: 'en',
+    createdAt: DateTime.utc(2026, 1, 1),
+  );
+
   final attempts = <NoticeDraft>[];
   List<WorkspaceNotice> received = [];
   @override
@@ -39,7 +48,13 @@ class _Workspace implements AdminWorkspace {
     required String search,
     required String? verification,
     required int page,
-  }) async => [];
+  }) async => [
+    DirectoryMember(
+      'member-id',
+      advocates ? 'Example Advocate' : 'Example Client',
+      advocates ? 'verified' : null,
+    ),
+  ];
   @override
   Future<List<WorkspaceNotice>> notices({
     required bool sent,
@@ -48,6 +63,39 @@ class _Workspace implements AdminWorkspace {
 }
 
 void main() {
+  for (final advocates in [false, true]) {
+    testWidgets('admin can open a member profile (advocates: $advocates)', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            adminWorkspaceProvider.overrideWithValue(_Workspace()),
+            ...appOverrides,
+          ],
+          child: MaterialApp(
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            locale: const Locale('en'),
+            home: AdminDirectory(advocates: advocates),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(
+        find.text(advocates ? 'Example Advocate' : 'Example Client'),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Profile details'), findsOneWidget);
+      expect(find.text('directory@example.test'), findsOneWidget);
+      expect(find.text('+8801712345678'), findsOneWidget);
+      expect(
+        find.text('Review credentials and documents'),
+        advocates ? findsOneWidget : findsNothing,
+      );
+    });
+  }
+
   testWidgets(
     'admin dashboard keeps the verification queue and group notices easy to reach',
     (tester) async {

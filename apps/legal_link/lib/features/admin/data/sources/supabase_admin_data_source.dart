@@ -54,7 +54,7 @@ class SupabaseAdminDataSource {
           .select(
             'profile_id, bar_council_no, courts, districts, specializations, '
             'languages, fee_min_bdt, fee_max_bdt, verification, rejection_reason, '
-            'attempts, sanad_url, nid_url, created_at, profiles!inner(full_name, phone)',
+            'attempts, nid_number, years_practice, sanad_url, nid_url, created_at, profiles!inner(full_name, phone)',
           )
           .orderBy('created_at.asc');
       return data as List<dynamic>;
@@ -80,15 +80,11 @@ class SupabaseAdminDataSource {
 
   AdvocateVerificationItem _mapAdvocateRow(Map<String, dynamic> map) {
     final profile = map['profiles'] as Map<String, dynamic>? ?? {};
-    final rawStatus = map['verification'] as String? ?? 'pending';
-    final VerificationStatus status;
-    if (rawStatus == 'verified' || rawStatus == 'approved') {
-      status = VerificationStatus.approved;
-    } else if (rawStatus == 'rejected') {
-      status = VerificationStatus.rejected;
-    } else {
-      status = VerificationStatus.pending;
-    }
+    final status = switch (map['verification']) {
+      'verified' || 'approved' => VerificationStatus.approved,
+      'rejected' => VerificationStatus.rejected,
+      _ => VerificationStatus.pending,
+    };
 
     final sanadPath = map['sanad_url'] as String?;
     final nidPath = map['nid_url'] as String?;
@@ -101,6 +97,8 @@ class SupabaseAdminDataSource {
       sanadDocUrl: sanadPath,
       sanadUrl: sanadPath,
       nidUrl: nidPath,
+      nidNumber: map['nid_number'] as String?,
+      yearsOfExperience: (map['years_practice'] as num?)?.toInt(),
       status: status,
       rejectionReason: map['rejection_reason'] as String?,
       courts: (map['courts'] as List<dynamic>?)

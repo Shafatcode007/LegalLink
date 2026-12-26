@@ -6,6 +6,7 @@ import '../../../../shared/shared.dart';
 import '../../domain/admin_workspace.dart';
 import '../widgets/notice_composer.dart';
 import '../widgets/workspace_page_controls.dart';
+import 'admin_directory_profile.dart';
 
 class AdminDirectory extends ConsumerStatefulWidget {
   const AdminDirectory({required this.advocates, super.key});
@@ -169,6 +170,24 @@ class _DirectoryState extends ConsumerState<AdminDirectory> {
       child: ListTile(
         minTileHeight: 64,
         title: Text(name),
+        leading: const Icon(Icons.badge_outlined),
+        onTap: repo == null
+            ? null
+            : () async {
+                await Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => AdminDirectoryProfile(
+                      member: member,
+                      name: name,
+                      workspace: repo,
+                      status: widget.advocates
+                          ? _status(l, member.verification)
+                          : null,
+                    ),
+                  ),
+                );
+                if (mounted) _reload(page);
+              },
         subtitle: widget.advocates
             ? Text(_status(l, member.verification))
             : null,

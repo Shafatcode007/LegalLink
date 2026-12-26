@@ -19,6 +19,13 @@ class AdvocateContact {
   final String? email;
 }
 
+typedef DirectoryProfile = ({
+  String? phone,
+  String? email,
+  String language,
+  DateTime createdAt,
+});
+
 class WorkspaceNotice {
   const WorkspaceNotice(
     this.title,
@@ -56,6 +63,7 @@ abstract interface class AdminWorkspace {
     required String? verification,
     required int page,
   });
+  Future<DirectoryProfile?> directoryProfile(String profileId);
   Future<AdvocateContact?> advocateContact(String advocateId);
   Future<int> pendingCount();
   Future<int> audienceCount(NoticeAudience audience);

@@ -261,27 +261,80 @@ class AdvocateProfileViewScreen extends ConsumerWidget {
       child: Column(
         children: [
           _buildDetailRow(
-            label: 'অভিজ্ঞতা (Experience)',
-            value: '${advocate.yearsOfExperience} বছর (Years)',
+            label: AppLocalizations.of(context).adminExperienceYears,
+            value:
+                advocate.yearsOfExperience?.toString() ??
+                AppLocalizations.of(context).adminContactUnavailable,
             icon: Icons.history_edu_rounded,
           ),
           const Divider(color: AppColors.stone, height: 24),
           _buildDetailRow(
-            label: 'দক্ষতা (Specialization)',
+            label: AppLocalizations.of(context).specializationsLabel,
             value: advocate.specializations.isNotEmpty
-                ? advocate.specializations.first
+                ? advocate.specializations.join(', ')
                 : '—',
             icon: Icons.gavel_rounded,
           ),
           if (showContact) ...[
             const Divider(color: AppColors.stone, height: 24),
             ..._buildContactRows(context, ref),
+            ..._buildProfessionalRows(context, advocate),
           ],
         ],
       ),
     ),
     const SizedBox(height: 24),
   ];
+
+  List<Widget> _buildProfessionalRows(
+    BuildContext context,
+    AdvocateVerificationItem advocate,
+  ) {
+    final l = AppLocalizations.of(context);
+    final fields = [
+      (
+        l.courtsLabel,
+        advocate.courts.join(', '),
+        Icons.account_balance_outlined,
+      ),
+      (
+        l.filterDistrict,
+        advocate.districts.join(', '),
+        Icons.location_on_outlined,
+      ),
+      (
+        l.spokenLanguages,
+        advocate.languages
+            .map(
+              (language) => switch (language) {
+                'bn' => 'বাংলা',
+                'en' => 'English',
+                _ => language,
+              },
+            )
+            .join(', '),
+        Icons.language,
+      ),
+      (
+        l.adminMinimumFee,
+        advocate.feeMinBdt?.toStringAsFixed(2),
+        Icons.payments_outlined,
+      ),
+      (
+        l.adminMaximumFee,
+        advocate.feeMaxBdt?.toStringAsFixed(2),
+        Icons.payments_outlined,
+      ),
+      (l.adminNidNumber, advocate.nidNumber, Icons.badge_outlined),
+    ];
+    return [
+      for (final (label, value, icon) in fields)
+        if (value != null && value.trim().isNotEmpty) ...[
+          const Divider(color: AppColors.stone, height: 24),
+          _buildDetailRow(label: label, value: value, icon: icon),
+        ],
+    ];
+  }
 
   Widget _buildNoticeButton(
     BuildContext context,
