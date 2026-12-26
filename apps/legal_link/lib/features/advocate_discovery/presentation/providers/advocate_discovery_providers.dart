@@ -156,14 +156,13 @@ final unassignedClientCasesProvider =
     });
 
 /// One verified advocate's public profile (null when unknown/unverified).
-final advocateProfileProvider = FutureProvider.family<PublicAdvocate?, String>((
-  ref,
-  advocateId,
-) async {
-  return ref
-      .watch(advocateDiscoveryRepositoryProvider)
-      .getVerifiedAdvocate(advocateId);
-});
+/// `autoDispose`: verification can be revoked, so every open re-checks.
+final advocateProfileProvider = FutureProvider.autoDispose
+    .family<PublicAdvocate?, String>((ref, advocateId) async {
+      return ref
+          .watch(advocateDiscoveryRepositoryProvider)
+          .getVerifiedAdvocate(advocateId);
+    });
 
 final createClientCaseProvider = Provider<CreateClientCase>(
   (ref) => CreateClientCase(ref.watch(advocateDiscoveryRepositoryProvider)),

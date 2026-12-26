@@ -9,6 +9,7 @@ import '../../../../l10n/app_localizations.dart';
 import '../../../advocate_discovery/domain/entities/advocate_request.dart';
 import '../../../auth/presentation/providers/auth_controller.dart';
 import '../../../onboarding/domain/onboarding_providers.dart';
+import '../../../onboarding/presentation/verification_status_text.dart';
 import '../providers/advocate_requests_providers.dart';
 import '../widgets/dhaka_timestamp.dart';
 import '../widgets/incoming_request_card.dart';
@@ -71,7 +72,14 @@ class _IncomingRequestsScreenState
               constraints: const BoxConstraints(maxWidth: 760),
               child: Column(
                 children: [
-                  _banners(state, actingAllowed, l10n),
+                  ConstrainedBox(
+                    constraints: BoxConstraints(
+                      maxHeight: MediaQuery.sizeOf(context).height * 0.4,
+                    ),
+                    child: SingleChildScrollView(
+                      child: _banners(state, actingAllowed, l10n),
+                    ),
+                  ),
                   _tabs(state),
                   Expanded(child: _content(state, actingAllowed)),
                 ],
@@ -90,7 +98,11 @@ class _IncomingRequestsScreenState
   ) {
     return Column(
       children: [
-        if (!actingAllowed) _infoBanner(l10n.incomingUnverifiedBanner),
+        if (!actingAllowed) ...[
+          if (_verificationStatus(l10n) case final String status)
+            _infoBanner(status),
+          _infoBanner(l10n.incomingUnverifiedBanner),
+        ],
         if (state.fromCache)
           _infoBanner(
             '${l10n.showingCachedData} · ${l10n.lastUpdated(formatDhakaTimestamp(state.cachedAt))}\n${l10n.incomingOfflineHint}',
@@ -112,6 +124,13 @@ class _IncomingRequestsScreenState
     final verified = app.value?.isVerified;
     if (verified != null) return verified;
     return !AppConfig.useSupabaseAuth;
+  }
+
+  String? _verificationStatus(AppLocalizations l10n) {
+    final uid = ref.watch(authControllerProvider.select((s) => s.user?.id));
+    if (uid == null) return null;
+    final app = ref.watch(advocateApplicationProvider(uid));
+    return app.hasValue ? verificationStatusText(l10n, app.value) : null;
   }
 
   Widget _infoBanner(String text) => Container(

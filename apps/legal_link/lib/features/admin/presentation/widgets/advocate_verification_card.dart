@@ -256,7 +256,22 @@ class AdvocateVerificationCard extends StatelessWidget {
         ],
       );
     }
+    final summary = _buildDecisionSummary();
+    if (!item.status.isApproved) return summary;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        summary,
+        const SizedBox(height: 12),
+        AppButton.secondary(
+          label: AppLocalizations.of(context).adminRevoke,
+          onPressed: onReject,
+        ),
+      ],
+    );
+  }
 
+  Widget _buildDecisionSummary() {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [

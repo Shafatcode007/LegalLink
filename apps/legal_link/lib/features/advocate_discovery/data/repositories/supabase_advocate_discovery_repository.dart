@@ -82,6 +82,7 @@ class SupabaseAdvocateDiscoveryRepository
     return rows
         .cast<Map<String, dynamic>>()
         .map((row) => PublicAdvocateDto.fromJson(row).toEntity())
+        .where((advocate) => advocate.isVerified)
         .toList();
   }
 
@@ -94,8 +95,7 @@ class SupabaseAdvocateDiscoveryRepository
           .eq('id', advocateId)
           .limit(1)
           .timeout(const Duration(seconds: 12));
-      if (rows.isEmpty) return null;
-      return PublicAdvocateDto.fromJson(rows.first).toEntity();
+      return _toAdvocates(rows).firstOrNull;
     } on PostgrestException catch (e) {
       throw StateError(mapPostgrestError(e));
     } on Exception {
