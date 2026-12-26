@@ -41,10 +41,11 @@ class SupabaseAdvocateWork implements AdvocateWork {
             'uploaded',
           ])
           .inFilter('invoices.state', ['sent', 'partially_paid', 'overdue'])
-          .order('updated_at', ascending: false)
-          .order('id')
-          .order('hearing_date', referencedTable: 'hearings', ascending: false)
-          .order('created_at', referencedTable: 'hearings', ascending: false)
+          // Not .order(): it always appends `.nullslast`, which PostgREST 17.2
+          // renders as invalid SQL ("NULLS LASTLIMIT", 42601) before a limit.
+          // Every column here is NOT NULL, so the suffix is not needed.
+          .filter('order', 'updated_at', 'desc,id.desc')
+          .filter('hearings.order', 'hearing_date', 'desc,created_at.desc')
           .limit(1, referencedTable: 'hearings')
           .range(result.length, result.length + size - 1)
           .timeout(const Duration(seconds: 12));
@@ -76,12 +77,5 @@ class DemoAdvocateWork implements AdvocateWork {
   @override
   Future<int> alerts(String owner) async => 0;
   @override
-  Future<List<WorkCase>> cases(String owner) async => const [
-    WorkCase(
-      id: 'CASE-2026-DHAKA-001',
-      number: 'GR-2026-0412',
-      court: 'Dhaka CMM Court 1',
-      type: 'bail',
-    ),
-  ];
+  Future<List<WorkCase>> cases(String owner) async => const [];
 }

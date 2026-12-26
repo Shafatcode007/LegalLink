@@ -46,9 +46,31 @@ class _WorkCasesState extends State<WorkCases> {
             const SizedBox(height: 8),
             Text(l.workNoCasesHint, textAlign: TextAlign.center),
           ],
+          const SizedBox(height: 12),
+          TextButton(
+            style: TextButton.styleFrom(minimumSize: const Size(48, 48)),
+            onPressed: () => widget.open('/advocate/requests'),
+            child: Text(l.workNoCasesAction, textAlign: TextAlign.center),
+          ),
         ],
       ),
     ),
+  );
+  Widget _filters(Map<_View, String> labels) => Wrap(
+    spacing: 8,
+    runSpacing: 6,
+    children: [
+      for (final entry in labels.entries)
+        ChoiceChip(
+          selectedColor: AppColors.brassWash,
+          materialTapTargetSize: MaterialTapTargetSize.padded,
+          label: Text(
+            '${entry.value} · ${widget.rows.fold<int>(0, (n, row) => n + _count(row, entry.key))}',
+          ),
+          selected: view == entry.key,
+          onSelected: (_) => setState(() => view = entry.key),
+        ),
+    ],
   );
   @override
   Widget build(BuildContext context) {
@@ -66,26 +88,11 @@ class _WorkCasesState extends State<WorkCases> {
       children: [
         Text(l.workCases, style: Theme.of(context).textTheme.headlineSmall),
         const SizedBox(height: 12),
+        _filters(labels),
+        const SizedBox(height: 12),
         if (widget.rows.isEmpty)
           _empty(l)
         else ...[
-          Wrap(
-            spacing: 8,
-            runSpacing: 6,
-            children: [
-              for (final entry in labels.entries)
-                ChoiceChip(
-                  selectedColor: AppColors.brassWash,
-                  materialTapTargetSize: MaterialTapTargetSize.padded,
-                  label: Text(
-                    '${entry.value} · ${widget.rows.fold<int>(0, (n, row) => n + _count(row, entry.key))}',
-                  ),
-                  selected: view == entry.key,
-                  onSelected: (_) => setState(() => view = entry.key),
-                ),
-            ],
-          ),
-          const SizedBox(height: 12),
           if (visible.isEmpty)
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 24),

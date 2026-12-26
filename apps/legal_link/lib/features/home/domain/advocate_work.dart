@@ -41,3 +41,13 @@ final workAlertsProvider = FutureProvider.autoDispose.family<int, String>(
   (ref, id) => ref.watch(advocateWorkProvider).alerts(id),
   retry: (_, _) => null,
 );
+
+/// Reloads the dashboard's assigned cases (and the counts derived from them)
+/// and its open-SOS count. Call after an advocate gains a case.
+///
+/// The incoming-requests badge is left to its own Realtime stream, and the
+/// SOS inbox to its notifier, which holds the "Case Created" state.
+void refreshAdvocateWork(Ref ref) {
+  ref.invalidate(workCasesProvider);
+  ref.invalidate(workAlertsProvider);
+}

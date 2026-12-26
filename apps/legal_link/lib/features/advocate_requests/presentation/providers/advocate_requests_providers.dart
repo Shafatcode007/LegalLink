@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../advocate_discovery/domain/entities/advocate_request.dart';
 import '../../../auth/presentation/providers/auth_controller.dart';
+import '../../../home/domain/advocate_work.dart';
 import '../../domain/repositories/advocate_requests_repository.dart';
 
 /// Live incoming-requests stream keyed on the signed-in advocate id, so a
@@ -121,6 +122,7 @@ class IncomingRequestsNotifier extends Notifier<IncomingRequestsState> {
     try {
       final request = await _repository.acceptIncoming(requestId);
       if (!ref.mounted) return false;
+      refreshAdvocateWork(ref);
       state = state.copyWith(acceptedCaseId: request.caseId);
       await load();
       return true;
