@@ -111,21 +111,15 @@ class AuthController extends Notifier<AuthState> {
       final user = await _repository.getCurrentUser();
       if (!ref.mounted) return;
 
-      state = state.copyWith(
-        phone: phone,
-        user: user,
-        role: user?.role,
-        language: user?.language ?? state.language,
-        otpVerified: user != null,
-        roleConfirmed: user != null,
-        hasAuthSession:
-            user != null ||
-            (_repository is AuthSessionSignedIn &&
-                phone != null &&
-                phone.isNotEmpty),
-        initializing: false,
-        clearError: true,
-      );
+      if (user != null) {
+        _signedIn(user);
+      } else if (_repository is AuthSessionSignedIn &&
+          phone != null &&
+          phone.isNotEmpty) {
+        _resumeProfile(phone);
+      } else {
+        state = state.copyWith(initializing: false, clearError: true);
+      }
     } catch (error) {
       if (ref.mounted) {
         state = AuthState(
@@ -162,15 +156,7 @@ class AuthController extends Notifier<AuthState> {
         _signedIn(user);
         return true;
       }
-      state = state.copyWith(
-        phone: email.trim(),
-        otpVerified: true,
-        hasAuthSession: true,
-        roleConfirmed: false,
-        loading: false,
-        clearRole: true,
-        clearUser: true,
-      );
+      _resumeProfile(email.trim());
       return true;
     } catch (error) {
       if (ref.mounted) {
@@ -192,7 +178,7 @@ class AuthController extends Notifier<AuthState> {
     state = state.copyWith(loading: true, clearError: true);
     try {
       await (repo as GoogleAuthRepository).signInWithGoogle();
-      return await _finishOAuthSignIn();
+      return await _finishSignIn();
     } catch (error) {
       if (ref.mounted) {
         state = state.copyWith(
@@ -204,7 +190,7 @@ class AuthController extends Notifier<AuthState> {
     }
   }
 
-  Future<bool> _finishOAuthSignIn() async {
+  Future<bool> _finishSignIn() async {
     final user = await _repository.getCurrentUser();
     final verified = await _repository.getVerifiedPhone();
     if (!ref.mounted) return false;
@@ -212,32 +198,65 @@ class AuthController extends Notifier<AuthState> {
       _signedIn(user);
       return true;
     }
-    state = verified != null && verified.isNotEmpty
-        ? state.copyWith(
-            phone: verified,
-            otpVerified: true,
-            hasAuthSession: true,
-            roleConfirmed: false,
-            loading: false,
-            clearRole: true,
-            clearUser: true,
-          )
-        : state.copyWith(loading: false);
+    if (verified != null && verified.isNotEmpty) {
+      _resumeProfile(verified);
+    } else {
+      state = state.copyWith(loading: false);
+    }
     return true;
   }
 
+  void _resumeProfile(String identity) {
+    final repo = _repository;
+    final role =
+        (repo is SavedSignupRepository
+            ? (repo as SavedSignupRepository).pendingRole
+            : null) ??
+        (state.roleConfirmed && state.phone == identity ? state.role : null);
+    state = state.copyWith(
+      phone: identity,
+      role: role,
+      otpVerified: true,
+      hasAuthSession: true,
+      roleConfirmed: role != null,
+      loading: false,
+      initializing: false,
+      clearRole: role == null,
+      clearUser: true,
+    );
+  }
+
   void selectRole(UserRole role) {
+    if (state.loading) return;
     state = state.copyWith(role: role, roleConfirmed: false, clearError: true);
   }
 
-  void confirmRole() {
-    if (state.role == null) {
+  Future<void> confirmRole() async {
+    if (state.loading) return;
+    final role = state.role;
+    if (role == null || role == UserRole.admin) {
       state = state.copyWith(error: 'Please select a role');
-
       return;
     }
-
-    state = state.copyWith(roleConfirmed: true, clearError: true);
+    final repo = _repository;
+    if (repo is SavedSignupRepository) {
+      state = state.copyWith(loading: true, clearError: true);
+      try {
+        await (repo as SavedSignupRepository).saveRole(role);
+      } catch (_) {
+        if (ref.mounted) {
+          state = state.copyWith(loading: false, error: 'Unable to save role');
+        }
+        return;
+      }
+    }
+    if (ref.mounted && state.role == role) {
+      state = state.copyWith(
+        roleConfirmed: true,
+        loading: false,
+        clearError: true,
+      );
+    }
   }
 
   /// Changes the current UI language.
@@ -296,7 +315,7 @@ class AuthController extends Notifier<AuthState> {
 
     try {
       if (!hasSession) {
-        await _repository.signUp(email: email, password: password);
+        await _signUpWithProfile(email, password, role, fullName, language);
         hasSession = true;
       }
       await _createProfileRpc(role, fullName, language, phone);
@@ -328,6 +347,27 @@ class AuthController extends Notifier<AuthState> {
       return false;
     } finally {
       _completingProfile = false;
+    }
+  }
+
+  Future<void> _signUpWithProfile(
+    String email,
+    String password,
+    UserRole role,
+    String fullName,
+    String language,
+  ) async {
+    final repo = _repository;
+    if (repo is SavedSignupRepository) {
+      await (repo as SavedSignupRepository).signUpWithProfile(
+        email: email,
+        password: password,
+        role: role,
+        fullName: fullName,
+        language: language,
+      );
+    } else {
+      await repo.signUp(email: email, password: password);
     }
   }
 
@@ -373,20 +413,11 @@ class AuthController extends Notifier<AuthState> {
     state = state.copyWith(loading: true, clearError: true);
     try {
       await _repository.signIn(email: email, password: password);
-      final user = await _repository.getCurrentUser();
-      if (user != null) {
-        _signedIn(user);
-      } else {
-        state = state.copyWith(
-          phone: email.trim(),
-          otpVerified: true,
-          loading: false,
-          hasAuthSession: true,
-        );
-      }
-      return true;
+      return await _finishSignIn();
     } catch (error) {
-      state = state.copyWith(loading: false, error: error.toString());
+      if (ref.mounted) {
+        state = state.copyWith(loading: false, error: error.toString());
+      }
       return false;
     }
   }
@@ -401,6 +432,7 @@ class AuthController extends Notifier<AuthState> {
       roleConfirmed: true,
       hasAuthSession: true,
       loading: false,
+      initializing: false,
       clearError: true,
     );
   }

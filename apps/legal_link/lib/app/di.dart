@@ -352,6 +352,9 @@ List<Override> _authOverrides() => [
     (ref) => AppConfig.useSupabaseAuth
         ? SupabaseAuthRepository(
             Supabase.instance.client,
+            nameLoginUrl: Uri.parse(
+              '${AppConfig.workerBaseUrl}/v1/auth/name-sign-in',
+            ),
             beforeSignOut: () async {
               await ref.read(noticeSessionProvider)?.detach();
             },

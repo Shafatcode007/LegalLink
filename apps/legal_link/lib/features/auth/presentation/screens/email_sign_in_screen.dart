@@ -18,13 +18,13 @@ class EmailSignInScreen extends ConsumerStatefulWidget {
 
 class _EmailSignInScreenState extends ConsumerState<EmailSignInScreen> {
   final _formKey = GlobalKey<FormState>();
-  final _email = TextEditingController();
+  final _identity = TextEditingController();
   final _password = TextEditingController();
   bool _obscure = true;
 
   @override
   void dispose() {
-    _email.dispose();
+    _identity.dispose();
     _password.dispose();
     super.dispose();
   }
@@ -32,7 +32,7 @@ class _EmailSignInScreenState extends ConsumerState<EmailSignInScreen> {
   Future<void> _submit() async {
     if (!_formKey.currentState!.validate()) return;
     final auth = ref.read(authControllerProvider.notifier);
-    await auth.signIn(email: _email.text.trim(), password: _password.text);
+    await auth.signIn(email: _identity.text.trim(), password: _password.text);
   }
 
   Future<void> _signInWithGoogle() async {
@@ -54,7 +54,7 @@ class _EmailSignInScreenState extends ConsumerState<EmailSignInScreen> {
           children: [
             _buildHeader(l10n),
             const SizedBox(height: 28),
-            _buildEmailField(l10n, auth),
+            _buildIdentityField(l10n, auth),
             const SizedBox(height: 16),
             _buildPasswordField(l10n, auth),
             if (auth.error != null) ...[
@@ -84,22 +84,22 @@ class _EmailSignInScreenState extends ConsumerState<EmailSignInScreen> {
     ],
   );
 
-  Widget _buildEmailField(AppLocalizations l10n, AuthState auth) =>
+  Widget _buildIdentityField(AppLocalizations l10n, AuthState auth) =>
       TextFormField(
-        controller: _email,
-        keyboardType: TextInputType.emailAddress,
+        controller: _identity,
+        keyboardType: TextInputType.text,
         textInputAction: TextInputAction.next,
-        autofillHints: const [AutofillHints.email],
+        autofillHints: const [AutofillHints.username],
         inputFormatters: [FilteringTextInputFormatter.singleLineFormatter],
         decoration: InputDecoration(
-          labelText: l10n.email,
-          hintText: l10n.emailPlaceholder,
+          labelText: l10n.signInIdentity,
+          hintText: l10n.signInIdentityHint,
           prefixIcon: const Icon(Icons.email_outlined),
           constraints: const BoxConstraints(minHeight: 52),
         ),
         validator: (value) {
           if (value == null || value.trim().isEmpty) {
-            return l10n.emailRequired;
+            return l10n.signInIdentityRequired;
           }
           return null;
         },

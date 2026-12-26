@@ -31,6 +31,19 @@ abstract interface class GoogleAuthRepository {
   Future<void> signInWithGoogle();
 }
 
+/// Stores an unfinished signup with the Auth account across confirmation and redirects.
+abstract interface class SavedSignupRepository {
+  Future<void> signUpWithProfile({
+    required String email,
+    required String password,
+    required UserRole role,
+    required String fullName,
+    required String language,
+  });
+  UserRole? get pendingRole;
+  Future<void> saveRole(UserRole role);
+}
+
 abstract interface class AuthRepository {
   Future<String?> getVerifiedPhone();
 
