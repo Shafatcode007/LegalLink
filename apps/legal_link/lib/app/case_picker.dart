@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:hive/hive.dart';
 import 'package:http/http.dart' as http;
+import 'package:legal_link/core/ordered_query.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 class CasePicker extends StatefulWidget {
@@ -31,7 +32,7 @@ class _CasePickerState extends State<CasePicker> {
           .from('cases')
           .select('id, case_number, case_type')
           .or('client_id.eq.$user,advocate_id.eq.$user')
-          .order('updated_at')
+          .orderBy('updated_at.desc')
           .timeout(const Duration(seconds: 12));
       await box.put(key, rows);
       _offline = false;

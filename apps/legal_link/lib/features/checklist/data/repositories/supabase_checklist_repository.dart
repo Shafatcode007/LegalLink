@@ -1,3 +1,4 @@
+import 'package:legal_link/core/ordered_query.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../domain/entities/checklist_item.dart';
@@ -87,7 +88,7 @@ class SupabaseChecklistRepository implements ChecklistRepository {
           .from('checklist_items')
           .select()
           .eq('case_id', caseId)
-          .order('importance', ascending: true),
+          .orderBy('importance.asc'),
     );
     for (final op in queue?.rows ?? <CaseRow>[]) {
       if (op['target'] != 'checklist_items' || op['case_id'] != caseId) {

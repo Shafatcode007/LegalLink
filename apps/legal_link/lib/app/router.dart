@@ -23,7 +23,6 @@ import '../features/home/presentation/screens/home_screen.dart';
 import '../features/onboarding/presentation/screens/minimal_profile_screen.dart';
 import '../features/onboarding/presentation/screens/advocate_registration_screen.dart';
 import '../features/sos/presentation/screens/sos_screen.dart';
-import '../features/sos/presentation/screens/sos_broadcast_form_screen.dart';
 import '../features/sos/presentation/screens/advocate_sos_inbox_screen.dart';
 import '../features/triage/presentation/screens/triage_form_screen.dart';
 import 'client_shell.dart';
@@ -95,10 +94,8 @@ List<RouteBase> _buildRoutes(AuthState auth) => [
     path: '/advocate/requests',
     builder: (context, state) => const IncomingRequestsScreen(),
   ),
-  WorkspaceRoute(
-    path: '/sos/new',
-    builder: (context, state) => const SosBroadcastFormScreen(),
-  ),
+  // The old broadcast form cannot send a live SOS; /sos can.
+  GoRoute(path: '/sos/new', redirect: (_, _) => '/sos'),
   WorkspaceRoute(
     path: '/admin/queue',
     builder: (context, state) => const AdminVerificationQueueScreen(),

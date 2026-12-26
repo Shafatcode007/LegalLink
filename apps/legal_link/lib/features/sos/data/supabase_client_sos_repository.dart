@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:legal_link/core/ordered_query.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../domain/sos_draft.dart';
@@ -62,7 +63,7 @@ class SupabaseClientSosRepository extends SosRepository {
           .eq('client_id', _owner())
           .eq('status', 'open')
           .gt('expires_at', DateTime.now().toUtc().toIso8601String())
-          .order('created_at', ascending: false)
+          .orderBy('created_at.desc')
           .limit(1)
           .maybeSingle();
       return row == null ? null : _decode(row);

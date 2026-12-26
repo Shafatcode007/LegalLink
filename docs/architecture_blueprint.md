@@ -102,7 +102,7 @@ presentation -> domain <- data
 | `/role` | RoleSelectionScreen | Yes (OTP verified) | Any |
 | `/profile` | MinimalProfileScreen | Yes (role confirmed) | Any |
 | `/home` | HomeScreen | Yes (profile complete) | Any |
-| `/sos/new` | SosBroadcastFormScreen | Yes (authenticated) | Client |
+| `/sos/new` | Redirects to `/sos` | Yes (authenticated) | Client |
 | `/sos/inbox` | AdvocateSosInboxScreen | Yes (verified advocate) | Advocate |
 | `/admin/queue` | AdminVerificationQueueScreen | Yes (admin) | Admin |
 | `/advocate/profile` | AdvocateProfileViewScreen | Yes (authenticated) | Any |
