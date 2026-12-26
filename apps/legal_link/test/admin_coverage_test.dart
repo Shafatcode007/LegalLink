@@ -113,7 +113,12 @@ void main() {
           key: UniqueKey(),
           overrides: appOverrides,
           child: MaterialApp(
-            home: AdvocateProfileViewScreen(advocateId: advocateId),
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            home: AdvocateProfileViewScreen(
+              advocateId: advocateId,
+              adminReview: true,
+            ),
           ),
         ),
       );

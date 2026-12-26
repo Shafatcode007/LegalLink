@@ -12,6 +12,13 @@ class DirectoryMember {
   final String? verification;
 }
 
+class AdvocateContact {
+  const AdvocateContact({this.phone, this.email});
+
+  final String? phone;
+  final String? email;
+}
+
 class WorkspaceNotice {
   const WorkspaceNotice(
     this.title,
@@ -49,6 +56,7 @@ abstract interface class AdminWorkspace {
     required String? verification,
     required int page,
   });
+  Future<AdvocateContact?> advocateContact(String advocateId);
   Future<int> pendingCount();
   Future<int> audienceCount(NoticeAudience audience);
   Future<int> send(NoticeDraft draft);

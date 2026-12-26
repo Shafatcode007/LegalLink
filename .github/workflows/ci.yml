@@ -101,6 +101,7 @@ jobs:
             psql -v ON_ERROR_STOP=1 "$PG_URL" -f db/tests/w5_hitl_summary_test.sql
             psql -v ON_ERROR_STOP=1 "$PG_URL" -f db/tests/w6_release.sql
             psql -v ON_ERROR_STOP=1 "$PG_URL" -f db/tests/admin_notices.sql
+            psql -v ON_ERROR_STOP=1 "$PG_URL" -f db/tests/admin_advocate_contact.sql
             psql -v ON_ERROR_STOP=1 "$PG_URL" -f db/tests/login_emails.sql
           done
 

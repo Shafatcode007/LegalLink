@@ -47,6 +47,19 @@ class SupabaseAdminWorkspace implements AdminWorkspace {
   }
 
   @override
+  Future<AdvocateContact?> advocateContact(String advocateId) async {
+    final row = await client
+        .rpc('admin_advocate_contact', params: {'p_advocate_id': advocateId})
+        .maybeSingle()
+        .timeout(timeout);
+    if (row == null) return null;
+    return AdvocateContact(
+      phone: row['phone'] as String?,
+      email: row['email'] as String?,
+    );
+  }
+
+  @override
   Future<int> pendingCount() => client
       .from('advocates')
       .count(CountOption.exact)
