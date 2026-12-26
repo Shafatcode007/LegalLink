@@ -7,6 +7,7 @@ import { healthRoutes } from './routes/health';
 import { triageRoutes } from './routes/triage';
 import { summarizeRoutes } from './routes/summarize';
 import { rateRoutes } from './routes/rate';
+import { deliverLoginEmails } from './services/login-emails';
 
 const app = new Hono<{ Bindings: Bindings }>();
 
@@ -82,5 +83,9 @@ app.onError((err, c) => {
   );
 });
 
-export default app;
+export default Object.assign(app, {
+  async scheduled(_event: ScheduledEvent, env: Bindings) {
+    await deliverLoginEmails(env);
+  },
+});
 export { app };

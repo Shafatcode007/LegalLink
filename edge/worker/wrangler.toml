@@ -47,3 +47,7 @@ id = "0b6cf81e09e54fb4811edc4e3c3e10b9"
 [[env.prod.kv_namespaces]]
 binding = "SUMMARIZE_CACHE"
 id = "5c606351f70e4a6d8b76e0cd370de585"
+
+# Disabled in the handler until the server-side email bindings are configured.
+[env.prod.triggers]
+crons = ["* * * * *"]
