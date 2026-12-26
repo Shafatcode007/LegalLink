@@ -54,11 +54,11 @@ nameSignInRoutes.post('/v1/auth/name-sign-in', bodyLimit({ maxSize: 8192 }), asy
       method: 'POST',
       headers: { apikey: publicKey, 'Content-Type': 'application/json' },
       body: JSON.stringify({ email: user.data.email, password }),
-      redirect: 'error',
+      redirect: 'manual',
       signal: AbortSignal.timeout(5000),
     });
     if (authenticated.status === 429) return c.json({ error: 'too_many_attempts' }, 429);
-    if (authenticated.status >= 500) return c.json({ error: 'unavailable' }, 503);
+    if (authenticated.status >= 500 || (authenticated.status >= 300 && authenticated.status < 400)) return c.json({ error: 'unavailable' }, 503);
     if (!authenticated.ok) return c.json({ error: 'invalid_credentials' }, 401);
 
     const signedIn = session.parse(await authenticated.json());
@@ -73,7 +73,7 @@ nameSignInRoutes.post('/v1/auth/name-sign-in', bodyLimit({ maxSize: 8192 }), asy
 async function getJson(url: URL, headers: Record<string, string>): Promise<unknown> {
   const response = await fetch(url, {
     headers,
-    redirect: 'error',
+    redirect: 'manual',
     signal: AbortSignal.timeout(5000),
   });
   if (response.status === 404) return null;
