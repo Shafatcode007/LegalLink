@@ -390,12 +390,23 @@ class _RequestAdvocateSheetState extends ConsumerState<RequestAdvocateSheet> {
         router.go('/cases/${Uri.encodeComponent(request.caseId)}');
       }
     } catch (e) {
-      if (mounted) {
-        setState(() {
-          _submitting = false;
-          _error = describeFailure(e);
-        });
-      }
+      if (!mounted) return;
+      final message = describeFailure(e);
+      final unverified =
+          message == describeFailure(StateError('not_verified_advocate'));
+      setState(() {
+        _submitting = false;
+        _error = unverified ? l10n.advocateNotFound : message;
+      });
+      if (unverified) _dropStaleAdvocate();
     }
+  }
+
+  /// Verification was withdrawn after this advocate was listed.
+  void _dropStaleAdvocate() {
+    ref.invalidate(advocateProfileProvider(widget.advocate.id));
+    ref
+        .read(advocateSearchProvider.notifier)
+        .search(ref.read(advocateSearchProvider).filter);
   }
 }

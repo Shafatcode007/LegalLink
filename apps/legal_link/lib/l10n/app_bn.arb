@@ -33,6 +33,8 @@
   "adminPrevious": "আগের পৃষ্ঠা",
   "adminNext": "পরের পৃষ্ঠা",
   "adminSignOut": "সাইন আউট",
+  "adminRevoke": "যাচাইকরণ প্রত্যাহার করুন",
+  "verificationPending": "অ্যাডমিনের যাচাইয়ের অপেক্ষায়",
   "adminVerify": "আইনজীবী যাচাই করুন",
   "emailConfirmationRequired": "ইমেইলে নিশ্চিতকরণের লিংক দেখুন। তারপর সাইন ইন করে প্রোফাইল সম্পূর্ণ করুন।",
   "dashboardNoNotices": "এখনও কোনো প্ল্যাটফর্ম বিজ্ঞপ্তি নেই।",

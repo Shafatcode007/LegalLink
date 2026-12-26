@@ -2,11 +2,25 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../app/config.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../../shared/shared.dart';
+import '../../../auth/presentation/providers/auth_controller.dart';
+import '../../../onboarding/domain/advocate_application.dart';
+import '../../../onboarding/domain/onboarding_providers.dart';
+import '../../../onboarding/presentation/verification_status_text.dart';
 import '../../domain/entities/sos_request_item.dart';
 import '../notifiers/sos_inbox_notifier.dart';
 import '../widgets/sos_card.dart';
+
+/// The signed-in advocate's application. Errors (no session, failed load)
+/// leave the inbox as it is; the server still enforces verification.
+final _ownApplicationProvider =
+    FutureProvider.autoDispose<AdvocateApplication?>((ref) {
+      final uid = ref.watch(authControllerProvider.select((s) => s.user?.id));
+      if (uid == null) throw StateError('session_required');
+      return ref.watch(advocateApplicationProvider(uid).future);
+    }, retry: (_, _) => null);
 
 /// Screen displaying the Advocate SOS Inbox with real-time alert cards.
 ///
@@ -206,11 +220,48 @@ class _AdvocateSosInboxScreenState
   Widget build(BuildContext context) {
     final state = ref.watch(sosInboxProvider);
     final notifier = ref.read(sosInboxProvider.notifier);
+    final status = _unverifiedStatus(AppLocalizations.of(context));
 
     return Scaffold(
       backgroundColor: AppColors.parchment,
       appBar: _buildInboxAppBar(state, notifier),
-      body: _buildInboxBody(context, state, notifier),
+      body: status == null
+          ? _buildInboxBody(context, state, notifier)
+          : _buildUnverified(context, status),
+    );
+  }
+
+  /// Status text when the signed-in advocate is known to be unverified. The
+  /// server hides open SOS from them, which would read as "no active SOS".
+  String? _unverifiedStatus(AppLocalizations l10n) {
+    final app = ref.watch(_ownApplicationProvider);
+    if (!app.hasValue || app.value?.isVerified == true) return null;
+    final demo = app.value?.isDemo ?? !AppConfig.useSupabaseAuth;
+    return demo ? null : verificationStatusText(l10n, app.value);
+  }
+
+  Widget _buildUnverified(BuildContext context, String status) {
+    return Center(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          children: [
+            const Icon(Icons.lock_outline, color: AppColors.brass, size: 48),
+            const SizedBox(height: 16),
+            Text(
+              status,
+              style: AppTypography.displayHeading(fontSize: 18),
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: 8),
+            Text(
+              AppLocalizations.of(context).workLocked,
+              style: AppTypography.uiBody(),
+              textAlign: TextAlign.center,
+            ),
+          ],
+        ),
+      ),
     );
   }
 
@@ -232,7 +283,10 @@ class _AdvocateSosInboxScreenState
           child: IconButton(
             icon: const Icon(Icons.refresh_rounded, color: AppColors.brass),
             tooltip: 'রিফ্রেশ করুন',
-            onPressed: () => notifier.refresh(),
+            onPressed: () {
+              ref.invalidate(advocateApplicationProvider);
+              notifier.refresh();
+            },
           ),
         ),
         const SizedBox(width: 8),

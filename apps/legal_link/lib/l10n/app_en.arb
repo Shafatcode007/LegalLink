@@ -33,6 +33,8 @@
   "adminPrevious": "Previous page",
   "adminNext": "Next page",
   "adminSignOut": "Sign out",
+  "adminRevoke": "Revoke verification",
+  "verificationPending": "Pending admin verification",
   "adminVerify": "Verify advocate",
   "emailConfirmationRequired": "Check your email for a confirmation link, then sign in to finish setting up your profile.",
   "dashboardNoNotices": "No platform notices yet.",

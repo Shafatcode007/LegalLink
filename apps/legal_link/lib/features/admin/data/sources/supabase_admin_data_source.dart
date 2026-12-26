@@ -1,3 +1,4 @@
+import 'package:legal_link/core/ordered_query.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../domain/entities/admin_failure.dart';
@@ -55,7 +56,7 @@ class SupabaseAdminDataSource {
             'languages, fee_min_bdt, fee_max_bdt, verification, rejection_reason, '
             'attempts, sanad_url, nid_url, created_at, profiles!inner(full_name, phone)',
           )
-          .order('created_at', ascending: true, nullsFirst: false);
+          .orderBy('created_at.asc');
       return data as List<dynamic>;
     } on PostgrestException catch (e) {
       if (e.code == '42501') {
