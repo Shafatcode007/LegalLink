@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -17,6 +18,7 @@ import '../features/auth/presentation/screens/email_sign_up_screen.dart';
 import '../features/auth/presentation/screens/role_selection_screen.dart';
 import '../features/cases/presentation/screens/billing.dart';
 import '../features/cases/presentation/screens/case_detail_screen.dart';
+import '../features/cases/presentation/screens/case_messages_screen.dart';
 import '../features/cases/presentation/screens/hearing_log_screen.dart';
 import '../features/checklist/presentation/screens/case_checklist_screen.dart';
 import '../features/home/presentation/screens/home_screen.dart';
@@ -279,6 +281,13 @@ List<RouteBase> _caseDetailRoutes() => [
     path: '/cases/:caseId',
     builder: (context, state) =>
         CaseDetailScreen(caseId: state.pathParameters['caseId']!),
+  ),
+  WorkspaceRoute(
+    path: '/cases/:caseId/messages',
+    builder: (_, state) => CaseMessagesScreen(
+      key: ValueKey(state.pathParameters['caseId']),
+      caseId: state.pathParameters['caseId']!,
+    ),
   ),
   WorkspaceRoute(
     path: '/cases/:caseId/checklist',

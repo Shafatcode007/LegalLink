@@ -150,6 +150,8 @@ class _AdvocateManagementSectionState
             ),
           ],
         ),
+        const SizedBox(height: 8),
+        Text(l10n.caseOneAdvocateNote),
         const SizedBox(height: 16),
         _actionButtons(l10n),
       ],

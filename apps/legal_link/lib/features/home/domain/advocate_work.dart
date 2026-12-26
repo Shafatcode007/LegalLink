@@ -6,13 +6,14 @@ class WorkCase {
     required this.number,
     required this.court,
     required this.type,
+    this.clientName,
     this.nextDate,
     this.reviews = 0,
     this.outstanding = 0,
     this.closed = false,
   });
   final String id, number, court, type;
-  final String? nextDate;
+  final String? clientName, nextDate;
   final int reviews, outstanding;
   final bool closed;
   bool get today => !closed && nextDate == dhakaDate(DateTime.now());
