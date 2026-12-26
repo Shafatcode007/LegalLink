@@ -3,6 +3,7 @@ import { cors } from 'hono/cors';
 import { HTTPException } from 'hono/http-exception';
 import type { Bindings } from './env';
 import { ApiError } from './errors';
+import { nameSignInRoutes } from './routes/name-sign-in';
 import { healthRoutes } from './routes/health';
 import { triageRoutes } from './routes/triage';
 import { summarizeRoutes } from './routes/summarize';
@@ -29,6 +30,7 @@ app.use(
 );
 
 app.route('/', healthRoutes);
+app.route('/', nameSignInRoutes);
 app.route('/', triageRoutes);
 app.route('/', summarizeRoutes);
 app.route('/', rateRoutes);
