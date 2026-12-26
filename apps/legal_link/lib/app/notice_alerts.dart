@@ -5,6 +5,7 @@ import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:legal_link/core/ordered_query.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../features/auth/domain/user_role.dart';
@@ -81,7 +82,7 @@ class NoticeSession implements NoticeAlerts {
           .select('payload')
           .eq('user_id', uid)
           .eq('kind', 'summary.published')
-          .order('created_at')
+          .orderBy('created_at.desc')
           .limit(20)
           .timeout(const Duration(seconds: 12));
       for (final row in rows.reversed) {

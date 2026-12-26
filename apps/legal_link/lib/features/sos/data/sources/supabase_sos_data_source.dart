@@ -1,3 +1,4 @@
+import 'package:legal_link/core/ordered_query.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../domain/entities/sos_accept_result.dart';
@@ -24,27 +25,20 @@ class SupabaseSosDataSource {
     }
   }
 
-  /// Fetches open SOS alerts from Supabase
+  /// Fetches open SOS alerts from Supabase. Sample alerts are served only when
+  /// no backend is configured (demo mode); live failures propagate.
   Future<List<SosRequestItem>> fetchOpenAlerts() async {
     final clientInstance = activeClient;
     if (clientInstance == null) {
       return _generateDefaultMockItems();
     }
 
-    try {
-      final response = await clientInstance
-          .from('sos_requests')
-          .select()
-          .eq('status', 'open')
-          .order('created_at', ascending: false);
-
-      final List<dynamic> list = response as List<dynamic>;
-      return list
-          .map((item) => SosRequestDto.fromJson(item as Map<String, dynamic>))
-          .toList();
-    } catch (_) {
-      return _generateDefaultMockItems();
-    }
+    final rows = await clientInstance
+        .from('sos_requests')
+        .select()
+        .eq('status', 'open')
+        .orderBy('created_at.desc');
+    return rows.map(SosRequestDto.fromJson).toList();
   }
 
   /// Calls `accept_sos(uuid)` RPC on Supabase.
@@ -56,21 +50,7 @@ class SupabaseSosDataSource {
   Future<SosAcceptResult> callAcceptSos(String sosId) async {
     final clientInstance = activeClient;
     if (clientInstance == null) {
-      // Simulate real successful accept in test/mock mode
-      return SosAcceptSuccess(
-        sosRequest: SosRequestItem(
-          id: sosId,
-          clientId: 'client-001',
-          personName: 'মোঃ শফিকুল ইসলাম (Shafiqul Islam)',
-          thana: 'ধানমন্ডি থানা (Dhanmondi Thana)',
-          district: 'ঢাকা (Dhaka)',
-          contactPhone: '+880 1711-223344',
-          status: SosStatus.accepted,
-          acceptedAt: DateTime.now(),
-        ),
-        caseId:
-            'CASE-2026-${sosId.substring(0, sosId.length > 8 ? 8 : sosId.length).toUpperCase()}',
-      );
+      return _demoAccept(sosId);
     }
 
     try {
@@ -87,23 +67,7 @@ class SupabaseSosDataSource {
       final map = response as Map<String, dynamic>;
       final updatedSos = SosRequestDto.fromJson(map);
 
-      // Fetch newly instantiated case created by `create_case_from_sos`
-      String caseId =
-          'CASE-${DateTime.now().year}-${sosId.substring(0, 6).toUpperCase()}';
-      try {
-        final caseRow = await clientInstance
-            .from('cases')
-            .select('id, case_number')
-            .eq('sos_id', sosId)
-            .maybeSingle();
-
-        if (caseRow != null) {
-          caseId = caseRow['case_number'] as String? ?? caseRow['id'] as String;
-        }
-      } catch (_) {
-        // Fallback case ID if query fails
-      }
-
+      final caseId = await _createdCaseId(clientInstance, sosId);
       return SosAcceptSuccess(sosRequest: updatedSos, caseId: caseId);
     } on PostgrestException catch (e) {
       if (e.message.contains('not_verified_advocate')) {
@@ -115,6 +79,44 @@ class SupabaseSosDataSource {
     } catch (e) {
       return SosAcceptFailure(message: e.toString());
     }
+  }
+
+  SosAcceptResult _demoAccept(String sosId) {
+    // Simulate real successful accept in test/mock mode
+    return SosAcceptSuccess(
+      sosRequest: SosRequestItem(
+        id: sosId,
+        clientId: 'client-001',
+        personName: 'মোঃ শফিকুল ইসলাম (Shafiqul Islam)',
+        thana: 'ধানমন্ডি থানা (Dhanmondi Thana)',
+        district: 'ঢাকা (Dhaka)',
+        contactPhone: '+880 1711-223344',
+        status: SosStatus.accepted,
+        acceptedAt: DateTime.now(),
+      ),
+      caseId:
+          'CASE-2026-${sosId.substring(0, sosId.length > 8 ? 8 : sosId.length).toUpperCase()}',
+    );
+  }
+
+  Future<String> _createdCaseId(SupabaseClient client, String sosId) async {
+    // Fetch newly instantiated case created by `create_case_from_sos`
+    String caseId =
+        'CASE-${DateTime.now().year}-${sosId.substring(0, 6).toUpperCase()}';
+    try {
+      final caseRow = await client
+          .from('cases')
+          .select('id, case_number')
+          .eq('sos_id', sosId)
+          .maybeSingle();
+
+      if (caseRow != null) {
+        caseId = caseRow['case_number'] as String? ?? caseRow['id'] as String;
+      }
+    } catch (_) {
+      // Fallback case ID if query fails
+    }
+    return caseId;
   }
 
   /// Inserts a new SOS request into Supabase `sos_requests` table

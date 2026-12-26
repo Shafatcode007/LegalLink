@@ -251,6 +251,7 @@
     }
   },
   "sosRestoreError": "Could not check for an existing SOS. Retry before starting a new request.",
+  "sosInboxLoadError": "Couldn’t load SOS alerts. There may be open requests. Check your connection and retry.",
   "checklistTitle": "Document Checklist",
   "checklistSubtitle": "Required and optional documents for your case.",
   "checklistSuggestedBadge": "Suggested",
