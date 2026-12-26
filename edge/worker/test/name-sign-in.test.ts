@@ -62,6 +62,21 @@ describe('name sign-in', () => {
     expect(await response.json()).toEqual({ error: 'invalid_credentials' });
   });
 
+  it('does not follow an upstream redirect with credentials', async () => {
+    const fetcher = vi.fn()
+      .mockResolvedValueOnce(Response.json([{ id }]))
+      .mockResolvedValueOnce(Response.json({ email: 'private@example.test' }))
+      .mockResolvedValueOnce(Response.redirect('https://other.example.test/', 307));
+    vi.stubGlobal('fetch', fetcher);
+
+    const response = await signIn();
+    expect(response.status).toBe(503);
+    expect(fetcher).toHaveBeenCalledTimes(3);
+    for (const [, options] of fetcher.mock.calls) {
+      expect(options.redirect).toBe('manual');
+    }
+  });
+
   it('blocks rate-limited requests before querying Supabase', async () => {
     const fetcher = vi.fn();
     vi.stubGlobal('fetch', fetcher);
