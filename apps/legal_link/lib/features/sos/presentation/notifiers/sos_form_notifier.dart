@@ -140,20 +140,7 @@ class SosFormNotifier extends Notifier<SosFormState> {
 
     state = state.copyWith(isSubmitting: true, errorMessage: null);
 
-    final request = SosRequestItem(
-      id: 'sos-${DateTime.now().millisecondsSinceEpoch}',
-      clientId: 'client-current',
-      personName: state.personName.trim(),
-      thana: state.thana.trim(),
-      district: state.district.trim(),
-      court: state.court.trim(),
-      charges: state.charges.trim(),
-      contactPhone: state.contactPhone.trim(),
-      notes: state.notes.trim().isNotEmpty ? state.notes.trim() : null,
-      urgency: state.urgency,
-      createdAt: DateTime.now(),
-      isQueuedLocally: state.isOffline,
-    );
+    final request = _buildRequest();
 
     try {
       if (state.isOffline) {
@@ -182,11 +169,39 @@ class SosFormNotifier extends Notifier<SosFormState> {
           );
         }
       }
-    } catch (e) {
-      if (ref.mounted) {
-        state = state.copyWith(isSubmitting: false, errorMessage: e.toString());
-      }
+    } catch (_) {
+      if (ref.mounted) _showSendFailure();
     }
+  }
+
+  SosRequestItem _buildRequest() {
+    return SosRequestItem(
+      id: 'sos-${DateTime.now().millisecondsSinceEpoch}',
+      clientId: 'client-current',
+      personName: state.personName.trim(),
+      thana: state.thana.trim(),
+      district: state.district.trim(),
+      court: state.court.trim(),
+      charges: state.charges.trim(),
+      contactPhone: state.contactPhone.trim(),
+      notes: state.notes.trim().isNotEmpty ? state.notes.trim() : null,
+      urgency: state.urgency,
+      createdAt: DateTime.now(),
+      isQueuedLocally: state.isOffline,
+    );
+  }
+
+  void _showSendFailure() {
+    state = state.copyWith(
+      isSubmitting: false,
+      isBroadcastActive: false,
+      syncStatus: state.pendingQueueCount > 0
+          ? SyncStatus.queued
+          : SyncStatus.offline,
+      errorMessage:
+          'SOS পাঠানো যায়নি — কোনো উকিলকে জানানো হয়নি। আবার চেষ্টা করুন '
+          'অথবা ১০৯ নম্বরে কল করুন।',
+    );
   }
 
   /// Flushes locally queued items when connectivity is restored

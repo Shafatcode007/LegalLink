@@ -119,25 +119,20 @@ class SupabaseSosDataSource {
     return caseId;
   }
 
-  /// Inserts a new SOS request into Supabase `sos_requests` table
+  /// Inserts a new SOS request into Supabase `sos_requests` table. Failures
+  /// propagate: an unsent SOS must never look sent.
   Future<SosRequestItem> insertSos(SosRequestItem request) async {
     final clientInstance = activeClient;
     if (clientInstance == null) {
       return request;
     }
 
-    try {
-      final json = SosRequestDto.toJson(request);
-      final response = await clientInstance
-          .from('sos_requests')
-          .insert(json)
-          .select()
-          .single();
-
-      return SosRequestDto.fromJson(response);
-    } catch (_) {
-      return request;
-    }
+    final response = await clientInstance
+        .from('sos_requests')
+        .insert(SosRequestDto.toJson(request))
+        .select()
+        .single();
+    return SosRequestDto.fromJson(response);
   }
 
   List<SosRequestItem> _generateDefaultMockItems() {
