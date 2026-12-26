@@ -103,6 +103,7 @@ jobs:
             psql -v ON_ERROR_STOP=1 "$PG_URL" -f db/tests/admin_notices.sql
             psql -v ON_ERROR_STOP=1 "$PG_URL" -f db/tests/admin_advocate_contact.sql
             psql -v ON_ERROR_STOP=1 "$PG_URL" -f db/tests/login_emails.sql
+            psql -v ON_ERROR_STOP=1 "$PG_URL" -f db/tests/advocate_verification_gate_test.sql
           done
 
       - name: W5 demo seed check (x2)
@@ -119,3 +120,6 @@ jobs:
 
       - name: Concurrent SOS acceptance
         run: python3 db/tests/accept_sos_race.py
+
+      - name: Concurrent accept and verification revocation
+        run: python3 db/tests/verification_revoke_race.py
