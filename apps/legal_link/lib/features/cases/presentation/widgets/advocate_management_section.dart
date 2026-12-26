@@ -38,6 +38,9 @@ class _AdvocateManagementSectionState
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final feeAsync = ref.watch(caseFeeStatusProvider(_caseId));
+    final terminal =
+        widget.detail.state == CaseLifecycleState.closed ||
+        widget.detail.state == CaseLifecycleState.archived;
     return Card(
       margin: const EdgeInsets.only(bottom: 16),
       child: Padding(
@@ -51,14 +54,24 @@ class _AdvocateManagementSectionState
             ),
             const SizedBox(height: 12),
             feeAsync.when(
-              loading: () => Text(
-                l10n.feeClearanceLoading,
-                style: AppTypography.caption(color: AppColors.oxfordMuted),
-              ),
-              error: (e, _) => _errorRow(l10n, e),
-              data: (fee) => fee.hasAdvocate
-                  ? _assignedBody(context, l10n, fee)
-                  : _unassignedBody(context, l10n),
+              loading: () => terminal
+                  ? _terminalBody(l10n, null)
+                  : Text(
+                      l10n.feeClearanceLoading,
+                      style: AppTypography.caption(
+                        color: AppColors.oxfordMuted,
+                      ),
+                    ),
+              error: (e, _) =>
+                  terminal ? _terminalBody(l10n, null) : _errorRow(l10n, e),
+              data: (fee) {
+                if (terminal || fee.blockingReason == 'case_not_open') {
+                  return _terminalBody(l10n, fee);
+                }
+                return fee.hasAdvocate
+                    ? _assignedBody(context, l10n, fee)
+                    : _unassignedBody(context, l10n);
+              },
             ),
             if (_error != null) _errorBanner(l10n),
           ],
@@ -66,6 +79,45 @@ class _AdvocateManagementSectionState
       ),
     );
   }
+
+  /// Read-only view for closed/archived cases (or when the server reports
+  /// `case_not_open`): a localized note replaces every Change/Remove/Find
+  /// CTA. Download/Share, hearing history and bills live outside this
+  /// section and stay accessible.
+  Widget _terminalBody(AppLocalizations l10n, CaseAdvocateFeeStatus? fee) =>
+      Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Container(
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: AppColors.brassWash,
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Icon(
+                  Icons.lock_outline,
+                  color: AppColors.brass,
+                  size: 20,
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    l10n.lawyerAssignmentLockedNote,
+                    style: AppTypography.uiBody(fontSize: 14),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          if (fee != null && fee.hasAdvocate) ...[
+            const SizedBox(height: 12),
+            _feeBadge(l10n, fee),
+          ],
+        ],
+      );
 
   Widget _assignedBody(
     BuildContext context,

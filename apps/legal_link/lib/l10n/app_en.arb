@@ -494,6 +494,7 @@
   "historyActionRemoved": "Removed",
   "historyActionChange": "Change initiated",
   "feeClearanceLoading": "Checking fee clearance…",
+  "lawyerAssignmentLockedNote": "Lawyer assignment cannot be changed on closed or archived cases.",
   "downloadShareCaseAction": "Download / Share Case Details",
   "exportSheetTitle": "Case dossier",
   "exportPrintHint": "Open the HTML file and print to PDF for a paper copy.",
