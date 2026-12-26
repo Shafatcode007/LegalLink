@@ -5,6 +5,7 @@ import '../../../../shared/shared.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../domain/admin_workspace.dart';
 import '../providers/admin_verification_provider.dart';
+import '../widgets/advocate_rejection.dart';
 import '../widgets/advocate_verification_card.dart';
 import '../widgets/document_preview_dialog.dart';
 import 'advocate_profile_view_screen.dart';
@@ -74,7 +75,7 @@ class _AdminVerificationQueueScreenState
       advocate: freshItem,
       isNid: isNid,
       onApprove: () => _handleApprove(context, item.id),
-      onReject: () => _handleReject(context, item.id),
+      onReject: () => rejectAdvocate(context, ref, item),
       onRefreshSignedUrl: () => ref
           .read(adminVerificationProvider.notifier)
           .getSignedUrlFor(item.id, isNid: isNid),
@@ -92,92 +93,6 @@ class _AdminVerificationQueueScreenState
         backgroundColor: AppColors.verifiedForest,
         content: Text('✓ আইনজীবী সফলভাবে অনুমোদিত হয়েছে (Advocate Approved)'),
       ),
-    );
-  }
-
-  Future<void> _handleReject(BuildContext context, String advocateId) async {
-    final reasonController = TextEditingController();
-    final confirmed = await _showRejectDialog(context, reasonController);
-
-    if (confirmed == true && context.mounted) {
-      final reason = reasonController.text.trim();
-      final notifier = ref.read(adminVerificationProvider.notifier);
-      await notifier.reject(
-        advocateId,
-        reason: reason.isNotEmpty ? reason : null,
-      );
-      if (!context.mounted || ref.read(adminVerificationProvider).hasError) {
-        return;
-      }
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          backgroundColor: AppColors.oxford,
-          content: Text('আবেদনটি প্রত্যাখ্যাত হয়েছে (Advocate Rejected)'),
-        ),
-      );
-    }
-  }
-
-  Future<bool?> _showRejectDialog(
-    BuildContext context,
-    TextEditingController reasonController,
-  ) {
-    return showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: AppColors.parchment,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
-          side: const BorderSide(color: AppColors.stone),
-        ),
-        title: Text(
-          'প্রত্যাখ্যানের কারণ লিখুন',
-          style: AppTypography.displayHeading(fontSize: 18),
-        ),
-        content: _buildRejectDialogContent(reasonController),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(false),
-            child: Text(
-              'বাতিল',
-              style: AppTypography.uiBody(color: AppColors.oxfordMuted),
-            ),
-          ),
-          AppButton.secondary(
-            label: 'প্রত্যাখ্যান নিশ্চিত করুন',
-            onPressed: () => Navigator.of(ctx).pop(true),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildRejectDialogContent(TextEditingController reasonController) {
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          'আইনজীবীর সনদ বা নথিপত্র বাতিলের সুনির্দিষ্ট কারণ উল্লেখ করুন:',
-          style: AppTypography.caption(color: AppColors.oxfordMuted),
-        ),
-        const SizedBox(height: 12),
-        TextField(
-          controller: reasonController,
-          maxLines: 2,
-          style: AppTypography.uiBody(color: AppColors.oxford),
-          decoration: InputDecoration(
-            hintText: 'যেমন: বার সনদপত্র অস্পষ্ট বা মেয়াদোত্তীর্ণ...',
-            hintStyle: AppTypography.caption(color: AppColors.stoneText),
-            filled: true,
-            fillColor: AppColors.parchmentElevated,
-            border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(8),
-              borderSide: const BorderSide(color: AppColors.stone),
-            ),
-          ),
-        ),
-      ],
     );
   }
 
@@ -268,7 +183,7 @@ class _AdminVerificationQueueScreenState
               ? null
               : () => _handleViewDocumentPreview(context, item, isNid: true),
           onApprove: () => _handleApprove(context, item.id),
-          onReject: () => _handleReject(context, item.id),
+          onReject: () => rejectAdvocate(context, ref, item),
           onOpenProfile: () => _openProfile(context, item.id),
         );
       },
@@ -591,7 +506,10 @@ class _AdminVerificationQueueScreenState
   void _openProfile(BuildContext context, String advocateId) {
     Navigator.of(context).push(
       MaterialPageRoute(
-        builder: (_) => AdvocateProfileViewScreen(advocateId: advocateId),
+        builder: (_) => AdvocateProfileViewScreen(
+          advocateId: advocateId,
+          adminReview: true,
+        ),
       ),
     );
   }

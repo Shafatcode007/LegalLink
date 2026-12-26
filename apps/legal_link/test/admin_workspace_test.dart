@@ -7,11 +7,20 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:legal_link/shared/shared.dart';
 import 'package:legal_link/features/admin/domain/admin_workspace.dart';
 import 'package:legal_link/features/admin/presentation/widgets/notice_composer.dart';
+import 'package:legal_link/app/di.dart';
+import 'package:legal_link/features/admin/presentation/screens/advocate_profile_view_screen.dart';
 import 'package:legal_link/l10n/app_localizations.dart';
 
 class _Workspace implements AdminWorkspace {
   final attempts = <NoticeDraft>[];
   List<WorkspaceNotice> received = [];
+  @override
+  Future<AdvocateContact?> advocateContact(String advocateId) async =>
+      const AdvocateContact(
+        phone: '+8801712345678',
+        email: 'review@example.test',
+      );
+
   @override
   Future<int> pendingCount() async => 0;
   @override
@@ -38,6 +47,80 @@ class _Workspace implements AdminWorkspace {
 }
 
 void main() {
+  testWidgets('admin profile shows contact and drafts the rejection notice', (
+    tester,
+  ) async {
+    final workspace = _Workspace();
+    const advocateId = 'adv-001';
+    const reason = 'Please upload a clearer certificate.';
+
+    Future<void> showProfile({required bool adminReview}) async {
+      await tester.pumpWidget(
+        ProviderScope(
+          key: ValueKey(adminReview),
+          overrides: [
+            ...appOverrides,
+            adminWorkspaceProvider.overrideWithValue(workspace),
+          ],
+          child: MaterialApp(
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            home: AdvocateProfileViewScreen(
+              advocateId: advocateId,
+              adminReview: adminReview,
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    await showProfile(adminReview: false);
+    expect(find.text('review@example.test'), findsNothing);
+    expect(find.text('Send notice'), findsNothing);
+
+    await showProfile(adminReview: true);
+    expect(find.text('+8801712345678'), findsOneWidget);
+    expect(find.text('review@example.test'), findsOneWidget);
+    final reject = find.widgetWithText(AppButton, 'Reject');
+    await tester.ensureVisible(reject);
+    await tester.tap(reject);
+    await tester.pumpAndSettle();
+    final confirm = find.widgetWithText(AppButton, 'Confirm rejection');
+    expect(tester.widget<AppButton>(confirm).onPressed, isNull);
+    await tester.enterText(find.byType(TextField), reason);
+    await tester.pump();
+    await tester.tap(confirm);
+    await tester.pumpAndSettle();
+
+    final dialog = find.byType(AlertDialog);
+    expect(
+      find.descendant(of: dialog, matching: find.text(reason)),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(
+        of: dialog,
+        matching: find.text('Advocate verification rejected'),
+      ),
+      findsOneWidget,
+    );
+    expect(workspace.attempts, isEmpty);
+    await tester.tap(find.widgetWithText(AppButton, 'Review notice'));
+    await tester.pumpAndSettle();
+    expect(find.text('Recipients · 1'), findsOneWidget);
+    expect(workspace.attempts, isEmpty);
+    await tester.tap(
+      find.descendant(
+        of: dialog,
+        matching: find.widgetWithText(AppButton, 'Send notice'),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(workspace.attempts.single.recipientId, advocateId);
+    expect(workspace.attempts.single.body, reason);
+  });
+
   testWidgets(
     'compact notice row previews the latest subject and opens the full inbox',
     (tester) async {

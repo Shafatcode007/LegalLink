@@ -10,12 +10,19 @@ Future<void> showNoticeComposer(
   AdminWorkspace repo,
   NoticeAudience audience, {
   DirectoryMember? member,
+  String initialTitle = '',
+  String initialBody = '',
 }) async {
   final sent = await showDialog<int>(
     context: context,
     barrierDismissible: false,
-    builder: (_) =>
-        _NoticeComposer(repo: repo, audience: audience, member: member),
+    builder: (_) => _NoticeComposer(
+      repo: repo,
+      audience: audience,
+      member: member,
+      initialTitle: initialTitle,
+      initialBody: initialBody,
+    ),
   );
   if (sent != null && context.mounted) {
     final l = AppLocalizations.of(context);
@@ -32,17 +39,21 @@ class _NoticeComposer extends StatefulWidget {
     required this.repo,
     required this.audience,
     required this.member,
+    required this.initialTitle,
+    required this.initialBody,
   });
   final AdminWorkspace repo;
   final NoticeAudience audience;
   final DirectoryMember? member;
+  final String initialTitle;
+  final String initialBody;
   @override
   State<_NoticeComposer> createState() => _ComposerState();
 }
 
 class _ComposerState extends State<_NoticeComposer> {
-  final title = TextEditingController();
-  final body = TextEditingController();
+  late final title = TextEditingController(text: widget.initialTitle);
+  late final body = TextEditingController(text: widget.initialBody);
   NoticeDraft? draft;
   bool busy = false;
   String? error;
