@@ -51,7 +51,10 @@ import '../features/cases/presentation/providers/case_management_providers.dart'
 import '../features/checklist/data/repositories/stub_checklist_repository.dart';
 import '../features/checklist/data/repositories/supabase_checklist_repository.dart';
 import '../features/checklist/domain/repositories/checklist_repository.dart';
+import '../features/documents/data/platform_case_file_device.dart';
+import '../features/documents/data/supabase_case_files.dart';
 import '../features/documents/data/supabase_document_url_service.dart';
+import '../features/documents/domain/case_files.dart';
 import '../features/documents/data/unavailable_document_url_service.dart';
 import '../features/documents/domain/document_url_service.dart';
 import '../features/sos/data/repositories/noop_sos_realtime_repository.dart';
@@ -159,6 +162,12 @@ List<Override> _sprint3And4Overrides({
               )
             : StubChecklistRepository()),
   ),
+  caseFilesProvider.overrideWith(
+    (_) => AppConfig.useSupabaseAuth
+        ? SupabaseCaseFiles(Supabase.instance.client)
+        : null,
+  ),
+  caseFileDeviceProvider.overrideWithValue(const PlatformCaseFileDevice()),
   caseMessagesRepositoryProvider.overrideWith(
     (_) => AppConfig.useSupabaseAuth
         ? SupabaseCaseMessagesRepository(Supabase.instance.client)

@@ -19,6 +19,7 @@ import '../features/auth/presentation/screens/role_selection_screen.dart';
 import '../features/cases/presentation/screens/billing.dart';
 import '../features/cases/presentation/screens/case_detail_screen.dart';
 import '../features/cases/presentation/screens/case_messages_screen.dart';
+import '../features/documents/presentation/screens/case_files_screen.dart';
 import '../features/cases/presentation/screens/hearing_log_screen.dart';
 import '../features/checklist/presentation/screens/case_checklist_screen.dart';
 import '../features/home/presentation/screens/home_screen.dart';
@@ -289,6 +290,7 @@ List<RouteBase> _caseDetailRoutes() => [
       caseId: state.pathParameters['caseId']!,
     ),
   ),
+  _caseFilesRoute(),
   WorkspaceRoute(
     path: '/cases/:caseId/checklist',
     builder: (context, state) =>
@@ -300,6 +302,14 @@ List<RouteBase> _caseDetailRoutes() => [
         HearingLogScreen(caseId: state.pathParameters['caseId']!),
   ),
 ];
+
+RouteBase _caseFilesRoute() => WorkspaceRoute(
+  path: '/cases/:caseId/files',
+  builder: (_, state) => CaseFilesScreen(
+    key: ValueKey(state.pathParameters['caseId']),
+    caseId: state.pathParameters['caseId']!,
+  ),
+);
 
 List<RouteBase> _adminWorkspaceRoutes() => [
   WorkspaceRoute(

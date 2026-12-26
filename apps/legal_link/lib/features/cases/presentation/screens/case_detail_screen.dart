@@ -405,15 +405,7 @@ class _CaseDetailScreenState extends ConsumerState<CaseDetailScreen> {
     return Card(
       child: Column(
         children: [
-          ListTile(
-            leading: const Icon(Icons.article_outlined),
-            title: const Text('আইনি নোটিশ'),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: () => Navigator.push(
-              context,
-              MaterialPageRoute(builder: (_) => Notices(detail, isAdvocate)),
-            ),
-          ),
+          _caseNoticesLink(context, detail, isAdvocate),
           ListTile(
             leading: const Icon(Icons.receipt_long_outlined),
             title: const Text('বিল ও পরিশোধ'),
@@ -423,16 +415,18 @@ class _CaseDetailScreenState extends ConsumerState<CaseDetailScreen> {
               MaterialPageRoute(builder: (_) => Bills(detail.id, isAdvocate)),
             ),
           ),
-          if (detail.advocateId != null && (isClientOwner || isAdvocate))
-            ListTile(
-              leading: const Icon(Icons.chat_bubble_outline),
-              title: Text(l10n.caseMessagesTitle),
-              trailing: const Icon(Icons.chevron_right),
-              onTap: () => _navigate(
-                context,
-                '/cases/${Uri.encodeComponent(detail.id)}/messages',
-              ),
+          if (detail.advocateId != null && (isClientOwner || isAdvocate)) ...[
+            _caseServiceLink(
+              l10n.caseMessagesTitle,
+              Icons.chat_bubble_outline,
+              'messages',
             ),
+            _caseServiceLink(
+              l10n.caseFilesTitle,
+              Icons.folder_copy_outlined,
+              'files',
+            ),
+          ],
           if (isClientOwner)
             ListTile(
               leading: const Icon(Icons.ios_share_outlined),
@@ -444,4 +438,29 @@ class _CaseDetailScreenState extends ConsumerState<CaseDetailScreen> {
       ),
     );
   }
+
+  Widget _caseNoticesLink(
+    BuildContext context,
+    CaseDetail detail,
+    bool isAdvocate,
+  ) => ListTile(
+    leading: const Icon(Icons.article_outlined),
+    title: const Text('আইনি নোটিশ'),
+    trailing: const Icon(Icons.chevron_right),
+    onTap: () => Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => Notices(detail, isAdvocate)),
+    ),
+  );
+
+  Widget _caseServiceLink(String label, IconData icon, String suffix) =>
+      ListTile(
+        leading: Icon(icon),
+        title: Text(label),
+        trailing: const Icon(Icons.chevron_right),
+        onTap: () => _navigate(
+          context,
+          '/cases/${Uri.encodeComponent(widget.caseId)}/$suffix',
+        ),
+      );
 }
