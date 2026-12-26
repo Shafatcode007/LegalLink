@@ -43,6 +43,7 @@
   "workInvoices": "Invoices",
   "workNoCases": "No cases assigned yet",
   "workNoCasesHint": "Cases assigned to you will appear here. You can also accept an open request from your SOS inbox.",
+  "workNoCasesAction": "View incoming requests",
   "workLocked": "SOS requests become available after your registration is verified. You can still open existing cases.",
   "workEmpty": "No cases match this view.",
   "workError": "Couldn’t load your cases. Check your connection and retry.",

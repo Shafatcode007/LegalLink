@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../home/domain/advocate_work.dart';
 import '../../domain/entities/sos_accept_result.dart';
 import '../../domain/entities/sos_request_item.dart';
 import '../../domain/repositories/sos_realtime_repository.dart';
@@ -190,6 +191,7 @@ class SosInboxNotifier extends Notifier<SosInboxState> {
     CaseCreationResult caseResult,
   ) {
     if (ref.mounted) {
+      refreshAdvocateWork(ref);
       final clearedAccepting = Set<String>.from(state.acceptingIds)
         ..remove(sosId);
       final updatedCases = Map<String, String>.from(state.createdCases)

@@ -60,6 +60,15 @@ class _DashboardState extends ConsumerState<AdvocateDashboard>
     ref.invalidate(workAlertsProvider(id));
   }
 
+  Future<void> _pullToRefresh() async {
+    _refresh();
+    try {
+      await ref.read(workCasesProvider(id).future);
+    } catch (_) {
+      // The cases section renders its own error state with Retry.
+    }
+  }
+
   Future<void> _open(String path) async {
     await context.push(path);
     if (mounted) _refresh();
@@ -89,26 +98,34 @@ class _DashboardState extends ConsumerState<AdvocateDashboard>
         ],
       ),
       body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
-          child: Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 1120),
-              child: LayoutBuilder(
-                builder: (_, constraints) => _workspace(
-                  l,
-                  constraints.maxWidth >= 860,
-                  canAcceptSos,
-                  alerts,
-                  cases,
-                ),
-              ),
+        child: _scrollable(
+          LayoutBuilder(
+            builder: (_, constraints) => _workspace(
+              l,
+              constraints.maxWidth >= 860,
+              canAcceptSos,
+              alerts,
+              cases,
             ),
           ),
         ),
       ),
     );
   }
+
+  Widget _scrollable(Widget child) => RefreshIndicator(
+    onRefresh: _pullToRefresh,
+    child: SingleChildScrollView(
+      physics: const AlwaysScrollableScrollPhysics(),
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 1120),
+          child: child,
+        ),
+      ),
+    ),
+  );
 
   Widget _workspace(
     AppLocalizations l,
@@ -263,7 +280,7 @@ class _DashboardState extends ConsumerState<AdvocateDashboard>
           icon: const Icon(Icons.folder_open),
           label: Text(l.workAll),
         ),
-        AppButton.secondary(label: l.refreshAction, onPressed: _refresh),
+        AppButton.secondary(label: l.retryAction, onPressed: _refresh),
       ],
     ),
     data: (rows) => WorkCases(rows: rows, open: _open, canAccept: canAcceptSos),
