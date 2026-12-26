@@ -34,7 +34,13 @@ String localizedAuthError(AppLocalizations l10n, String? error) {
       return 'ইমেইল লগইন শুধুমাত্র লাইভ Supabase মোডে সক্রিয়।';
 
     case 'Invalid login credentials':
-      return 'ইমেইল বা পাসওয়ার্ড সঠিক নয়।';
+      return l10n.signInInvalidCredentials;
+    case 'Name sign-in unavailable':
+      return l10n.signInNameUnavailable;
+    case 'Name sign-in rate limited':
+      return l10n.signInRateLimited;
+    case 'Unable to save role':
+      return l10n.signInRoleSaveError;
 
     case 'Google sign-in is not available':
       return 'গুগল সাইন-ইন এই মুহূর্তে উপলব্ধ নয়।';

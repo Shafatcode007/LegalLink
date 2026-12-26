@@ -1,4 +1,7 @@
+import 'dart:convert';
+
 import 'package:flutter/foundation.dart';
+import 'package:http/http.dart' as http;
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../domain/app_user.dart';
@@ -14,11 +17,18 @@ class SupabaseAuthRepository
         AuthSessionChanges,
         AuthSessionSignedIn,
         GoogleAuthRepository,
-        EmailPasswordAuthRepository {
-  SupabaseAuthRepository(this._client, {this.beforeSignOut});
+        EmailPasswordAuthRepository,
+        SavedSignupRepository {
+  SupabaseAuthRepository(this._client, {this.beforeSignOut, this.nameLoginUrl});
 
   final Future<void> Function()? beforeSignOut;
+  final Uri? nameLoginUrl;
   final SupabaseClient _client;
+  static const _roleKey = 'legallink_onboarding_role';
+  static const _nameKey = 'legallink_onboarding_name';
+  static const _languageKey = 'legallink_onboarding_language';
+
+  ({String id, Future<AppUser?> result})? _loadingProfile;
 
   @override
   Stream<void> get signedIn => _client.auth.onAuthStateChange
@@ -41,12 +51,9 @@ class SupabaseAuthRepository
   }) async {
     try {
       if (createAccount) {
-        await _client.auth.signUp(email: email.trim(), password: password);
+        await signUp(email: email, password: password);
       } else {
-        await _client.auth.signInWithPassword(
-          email: email.trim(),
-          password: password,
-        );
+        await signIn(email: email, password: password);
       }
     } on AuthException catch (error) {
       throw AuthFailure(error.message);
@@ -90,14 +97,77 @@ class SupabaseAuthRepository
   }
 
   @override
+  Future<void> signUpWithProfile({
+    required String email,
+    required String password,
+    required UserRole role,
+    required String fullName,
+    required String language,
+  }) async {
+    final result = await _client.auth.signUp(
+      email: email.trim(),
+      password: password,
+      data: {
+        _roleKey: role.value,
+        _nameKey: fullName.trim(),
+        _languageKey: language,
+      },
+    );
+    if (result.session == null) {
+      throw const AuthFailure('Email confirmation required');
+    }
+  }
+
+  @override
+  UserRole? get pendingRole =>
+      switch (_client.auth.currentUser?.userMetadata?[_roleKey]) {
+        'client' => UserRole.client,
+        'advocate' => UserRole.advocate,
+        _ => null,
+      };
+
+  @override
+  Future<void> saveRole(UserRole role) async {
+    await _client.auth.updateUser(UserAttributes(data: {_roleKey: role.value}));
+  }
+
+  @override
   Future<void> signIn({required String email, required String password}) async {
+    final identity = email.trim();
     try {
-      await _client.auth.signInWithPassword(
-        email: email.trim(),
-        password: password,
-      );
+      if (identity.contains('@')) {
+        await _client.auth.signInWithPassword(
+          email: identity,
+          password: password,
+        );
+      } else {
+        await _signInByName(identity, password);
+      }
     } on AuthException catch (error) {
       throw AuthFailure(error.message);
+    }
+  }
+
+  Future<void> _signInByName(String name, String password) async {
+    final url = nameLoginUrl;
+    if (url == null) throw const AuthFailure('Name sign-in unavailable');
+    final response = await http
+        .post(
+          url,
+          headers: {'Content-Type': 'application/json'},
+          body: jsonEncode({'name': name, 'password': password}),
+        )
+        .timeout(const Duration(seconds: 15));
+    switch (response.statusCode) {
+      case 200:
+        final data = jsonDecode(response.body) as Map<String, dynamic>;
+        await _client.auth.setSession(data['refresh_token'] as String);
+      case 400 || 401:
+        throw const AuthFailure('Invalid login credentials');
+      case 429:
+        throw const AuthFailure('Name sign-in rate limited');
+      default:
+        throw const AuthFailure('Name sign-in unavailable');
     }
   }
 
@@ -123,17 +193,51 @@ class SupabaseAuthRepository
   Future<AppUser?> getCurrentUser() async {
     final id = _client.auth.currentUser?.id;
     if (id == null) return null;
-    final profiles = await OfflineStore(id).fetch(
-      "profile",
-      () async => _client
-          .from('profiles')
-          .select('id,phone,full_name,language,role')
-          .eq('id', id),
-    );
-    if (profiles.isEmpty || _client.auth.currentUser?.id != id) {
-      return null;
+    final pending = _loadingProfile;
+    if (pending?.id == id) return pending!.result;
+    final result = _loadProfile(id);
+    _loadingProfile = (id: id, result: result);
+    try {
+      return await result;
+    } finally {
+      if (identical(_loadingProfile?.result, result)) _loadingProfile = null;
     }
-    final row = profiles.single;
+  }
+
+  Future<AppUser?> _loadProfile(String id) async {
+    var profiles = await _readProfiles(id);
+    if (_client.auth.currentUser?.id != id) return null;
+    final metadata = _client.auth.currentUser?.userMetadata;
+    final role = pendingRole;
+    final name = metadata?[_nameKey];
+    if (profiles.isEmpty &&
+        role != null &&
+        name is String &&
+        name.trim().isNotEmpty) {
+      await completeSignup(
+        role: role,
+        fullName: name,
+        language: metadata?[_languageKey] == 'en' ? 'en' : 'bn',
+      );
+      profiles = await _readProfiles(id);
+      if (profiles.isEmpty && _client.auth.currentUser?.id == id) {
+        throw const AuthFailure('Unable to complete profile');
+      }
+    }
+    if (profiles.isEmpty || _client.auth.currentUser?.id != id) return null;
+    return _mapProfile(profiles.single);
+  }
+
+  Future<List<Map<String, dynamic>>> _readProfiles(String id) =>
+      OfflineStore(id).fetch(
+        "profile",
+        () async => _client
+            .from('profiles')
+            .select('id,phone,full_name,language,role')
+            .eq('id', id),
+      );
+
+  AppUser _mapProfile(Map<String, dynamic> row) {
     final role = switch (row['role']) {
       'client' => UserRole.client,
       'advocate' => UserRole.advocate,

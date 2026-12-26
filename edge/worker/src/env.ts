@@ -18,6 +18,7 @@ export interface Bindings {
   SUPABASE_ANON_KEY?: string;
   /** KV namespace for rate limiting (TRD §6.8). */
   RATE_LIMIT?: KVNamespace;
+  NAME_LOGIN_LIMIT?: { limit(options: { key: string }): Promise<{ success: boolean }> };
   /** KV namespace for summarize response caching (24h TTL, S5-6). */
   SUMMARIZE_CACHE?: KVNamespace;
   /** Supabase service role key for logging triage/summary sessions (server-side only). */
