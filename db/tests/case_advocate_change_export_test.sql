@@ -509,16 +509,15 @@ end $$;
 -- =====================================================================
 -- CAC-15..18: post-removal RLS proof + history table access
 -- =====================================================================
--- CAC-15: removed advocate loses case access; keeps history rows.
--- NOTE (shipped behaviour): direct invoice reads stay blocked for the
--- removed advocate — the pre-existing W5 restrictive policy
--- current_invoice_party scopes invoice SELECTs to CURRENT case parties
--- (c.advocate_id = invoices.advocate_id AND auth.uid() in current
--- parties). Invoice data for the case remains available server-side via
--- get_case_export_bundle (security definer), and row survival is proven
--- in CAC-12f/g/h. Relaxing current_invoice_party would alter an existing
--- security policy (agent_rules permission gate) — flagged for a
--- follow-up decision, NOT changed here.
+-- CAC-15: removed advocate loses case access; keeps history + own invoices.
+-- NOTE (updated by 20261226000004_invoice_rls_and_removal_guards): the W5
+-- restrictive current_invoice_party policy was SPLIT into a historical-read
+-- SELECT policy (case owner OR issuing advocate OR admin) + locked write
+-- policies. A removed advocate therefore KEEPS SELECT on the invoices they
+-- ISSUED (invoices.advocate_id = auth.uid()), while a newly assigned Advocate
+-- B stays isolated. Case access itself is still lost (has_case_access false,
+-- cases unreadable, get_case_export_bundle 42501) — asserted below + in
+-- invoice_rls_and_removal_guards_test.sql.
 select set_config('request.jwt.claims', json_build_object('sub', 'a7e90000-0000-0000-0000-0000000000b1', 'role', 'authenticated')::text, true);
 do $$
 declare n int;
@@ -533,8 +532,8 @@ begin
   end if;
   select count(*) into n from invoices
    where case_id = 'a7e90000-0000-0000-0000-0000000000e5';
-  if n <> 0 then
-    raise exception 'CAC-15c FAILED: removed advocate bypassed the W5 restrictive invoice policy';
+  if n <> 1 then
+    raise exception 'CAC-15c FAILED: removed advocate lost their own historical invoice read (got %)', n;
   end if;
   select count(*) into n from case_advocate_history
    where case_id = 'a7e90000-0000-0000-0000-0000000000e5';

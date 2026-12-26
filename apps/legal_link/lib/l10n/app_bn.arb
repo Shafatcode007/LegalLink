@@ -494,6 +494,7 @@
   "historyActionRemoved": "সরানো হয়েছে",
   "historyActionChange": "পরিবর্তন শুরু",
   "feeClearanceLoading": "ফি ক্লিয়ারেন্স যাচাই হচ্ছে…",
+  "lawyerAssignmentLockedNote": "বন্ধ বা আর্কাইভড মামলায় আইনজীবী নিয়োগ পরিবর্তন করা যাবে না।",
   "downloadShareCaseAction": "মামলার বিবরণ ডাউনলোড / শেয়ার করুন",
   "exportSheetTitle": "মামলার ডসিয়ার",
   "exportPrintHint": "কাগজের কপি পেতে HTML ফাইলটি খুলে PDF প্রিন্ট করুন।",

@@ -39,7 +39,10 @@ void main() {
       );
   }
 
-  CaseDetail ownedCase({String? advocateId = 'adv-1'}) => CaseDetail(
+  CaseDetail ownedCase({
+    String? advocateId = 'adv-1',
+    CaseLifecycleState state = CaseLifecycleState.active,
+  }) => CaseDetail(
     id: caseId,
     clientId: 'test-user',
     caseNumber: 'GR-9/2026',
@@ -49,7 +52,7 @@ void main() {
     advocateVerified: advocateId != null,
     court: 'Dhaka CMM Court 1',
     district: 'Dhaka',
-    state: CaseLifecycleState.active,
+    state: state,
   );
 
   Future<void> pumpApp(
@@ -140,8 +143,11 @@ void main() {
     await settle(tester);
   }
 
-  StubCaseRepository repoFor(CaseAdvocateFeeStatus fee) => StubCaseRepository(
-    initialCases: {caseId: ownedCase()},
+  StubCaseRepository repoFor(
+    CaseAdvocateFeeStatus fee, {
+    CaseLifecycleState caseState = CaseLifecycleState.active,
+  }) => StubCaseRepository(
+    initialCases: {caseId: ownedCase(state: caseState)},
     feeStatuses: {caseId: fee},
   );
 
@@ -154,6 +160,18 @@ void main() {
     paidTotal: 1150,
     feeStatus: CaseFeeStatus.allPaid,
     canRemove: true,
+  );
+
+  const caseNotOpenFee = CaseAdvocateFeeStatus(
+    caseId: caseId,
+    hasAdvocate: true,
+    advocateId: 'adv-1',
+    advocateDisplayName: 'এডভোকেট রহমান',
+    paidInvoiceCount: 1,
+    paidTotal: 1150,
+    feeStatus: CaseFeeStatus.allPaid,
+    canRemove: false,
+    blockingReason: 'case_not_open',
   );
 
   const unpaidFee = CaseAdvocateFeeStatus(
@@ -198,6 +216,56 @@ void main() {
 
       expect(appBarIcon(tester, Icons.arrow_back), findsOneWidget);
       expect(appBarIcon(tester, Icons.home_outlined), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'closed case: hides Change/Remove/Find CTAs, shows locked note, keeps Download/Share',
+    (tester) async {
+      await openCase(
+        tester,
+        caseRepo: repoFor(caseNotOpenFee, caseState: CaseLifecycleState.closed),
+      );
+
+      // Localized read-only note replaces every lawyer-change CTA.
+      expect(
+        find.text(
+          'বন্ধ বা আর্কাইভড মামলায় আইনজীবী নিয়োগ পরিবর্তন করা যাবে না।',
+        ),
+        findsOneWidget,
+      );
+      expect(find.text('আইনজীবী সরান'), findsNothing);
+      expect(find.text('আইনজীবী পরিবর্তন'), findsNothing);
+      expect(find.text('আইনজীবী খুঁজুন / নিয়োগ করুন'), findsNothing);
+      // Download/Share + bills stay accessible on a closed case.
+      expect(find.text('মামলার বিবরণ ডাউনলোড / শেয়ার করুন'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'archived case: locked note + zero overflow at textScale 2.0 / 360px',
+    (tester) async {
+      await openCase(
+        tester,
+        caseRepo: repoFor(
+          caseNotOpenFee,
+          caseState: CaseLifecycleState.archived,
+        ),
+        textScale: 2.0,
+        surface: const Size(360, 900),
+      );
+
+      expect(
+        find.text(
+          'বন্ধ বা আর্কাইভড মামলায় আইনজীবী নিয়োগ পরিবর্তন করা যাবে না।',
+        ),
+        findsOneWidget,
+      );
+      expect(find.text('আইনজীবী সরান'), findsNothing);
+      expect(find.text('আইনজীবী পরিবর্তন'), findsNothing);
+      expect(find.text('আইনজীবী খুঁজুন / নিয়োগ করুন'), findsNothing);
       expect(tester.takeException(), isNull);
     },
   );

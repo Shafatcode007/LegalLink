@@ -49,6 +49,7 @@ class CaseAdvocateFeeStatus {
     this.paidTotal = 0,
     this.unpaidInvoiceCount = 0,
     this.unpaidTotal = 0,
+    this.draftInvoiceCount = 0,
     this.currency = 'BDT',
     this.feeStatus = CaseFeeStatus.noAdvocate,
     this.canRemove = false,
@@ -63,6 +64,10 @@ class CaseAdvocateFeeStatus {
   final double paidTotal;
   final int unpaidInvoiceCount;
   final double unpaidTotal;
+
+  /// Additive (migration 20261226000004): unsent `draft` invoices — these
+  /// never block removal. Informational only.
+  final int draftInvoiceCount;
   final String currency;
   final CaseFeeStatus feeStatus;
   final bool canRemove;

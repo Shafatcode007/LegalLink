@@ -60,6 +60,42 @@ void main() {
       expect(status.blockingReason, 'unpaid_advocate_fees');
     });
 
+    test('draft_invoice_count + case_not_open blocking_reason map cleanly', () {
+      final status = CaseAdvocateManagementDto.feeStatusFromJson({
+        'case_id': 'c1',
+        'has_advocate': true,
+        'paid_invoice_count': 1,
+        'paid_total': 1150,
+        'unpaid_invoice_count': 0,
+        'unpaid_total': 0,
+        'draft_invoice_count': 2,
+        'currency': 'BDT',
+        'fee_status': 'all_paid',
+        'can_remove': false,
+        'blocking_reason': 'case_not_open',
+      });
+      expect(status.draftInvoiceCount, 2);
+      expect(status.blockingReason, 'case_not_open');
+      expect(status.canRemove, isFalse);
+      expect(status.feeStatus, CaseFeeStatus.allPaid);
+
+      final roundTrip = CaseAdvocateManagementDto.feeStatusToJson(status);
+      expect(roundTrip['draft_invoice_count'], 2);
+      expect(roundTrip['blocking_reason'], 'case_not_open');
+    });
+
+    test(
+      'draft_invoice_count defaults to 0 when the additive key is absent',
+      () {
+        final status = CaseAdvocateManagementDto.feeStatusFromJson({
+          'case_id': 'c1',
+          'has_advocate': false,
+          'fee_status': 'no_advocate',
+        });
+        expect(status.draftInvoiceCount, 0);
+      },
+    );
+
     test('unknown fee_status degrades to no_advocate', () {
       final status = CaseAdvocateManagementDto.feeStatusFromJson({
         'case_id': 'c1',
