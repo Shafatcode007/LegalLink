@@ -40,8 +40,11 @@ import '../features/auth/data/mock_auth_repository.dart';
 import '../features/auth/data/supabase_auth_repository.dart';
 import '../features/auth/presentation/providers/auth_controller.dart';
 import '../features/cases/data/data.dart';
+import '../features/cases/data/sources/case_file_delivery.dart';
 import '../features/cases/data/sources/speech_dictation.dart';
+import '../features/cases/domain/case_file_delivery.dart';
 import '../features/cases/domain/domain.dart';
+import '../features/cases/presentation/providers/case_management_providers.dart';
 import '../features/checklist/data/repositories/stub_checklist_repository.dart';
 import '../features/checklist/data/repositories/supabase_checklist_repository.dart';
 import '../features/checklist/domain/repositories/checklist_repository.dart';
@@ -83,6 +86,7 @@ List<Override> createDiOverrides({
   BanglaDictationService? dictationService,
   AdvocateDiscoveryRepository? advocateDiscoveryRepository,
   AdvocateRequestsRepository? advocateRequestsRepository,
+  CaseFileDelivery? caseFileDelivery,
 }) {
   final (concreteAdminRepo, concreteVerificationRepo) = _resolveAdminRepos(
     adminRepository: adminRepository,
@@ -108,11 +112,8 @@ List<Override> createDiOverrides({
     advocateSosDistrictsProvider.overrideWith(_advocateDistricts),
     _advocateDiscoveryOverride(advocateDiscoveryRepository),
     _advocateRequestsOverride(advocateRequestsRepository),
-    documentUrlServiceProvider.overrideWith(
-      (ref) => AppConfig.useSupabaseAuth
-          ? SupabaseDocumentUrlService.fromClient(Supabase.instance.client)
-          : const UnavailableDocumentUrlService(),
-    ),
+    _caseFileDeliveryOverride(caseFileDelivery),
+    _documentUrlOverride(),
     ..._sprint3And4Overrides(
       checklistRepository: checklistRepository,
       caseRepository: caseRepository,
@@ -253,6 +254,20 @@ Override _advocateRequestsOverride([AdvocateRequestsRepository? override]) =>
               ? SupabaseAdvocateRequestsRepository(Supabase.instance.client)
               : MockAdvocateRequestsRepository()),
     );
+
+/// Binds the platform export-delivery implementation (io vs web resolved
+/// by the conditional export in data/sources) to the domain interface.
+/// Tests pass a fake via [delivery] to avoid platform channels.
+Override _caseFileDeliveryOverride([CaseFileDelivery? delivery]) =>
+    caseFileDeliveryProvider.overrideWith(
+      (ref) => delivery ?? createCaseFileDelivery(),
+    );
+
+Override _documentUrlOverride() => documentUrlServiceProvider.overrideWith(
+  (ref) => AppConfig.useSupabaseAuth
+      ? SupabaseDocumentUrlService.fromClient(Supabase.instance.client)
+      : const UnavailableDocumentUrlService(),
+);
 
 /// Bindings shared by the app and the admin smoke surface.
 List<Override> get appOverrides => createDiOverrides();

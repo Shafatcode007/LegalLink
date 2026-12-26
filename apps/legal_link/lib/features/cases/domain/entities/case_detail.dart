@@ -141,14 +141,17 @@ class CaseDetail {
     CaseLifecycleState? state,
     List<HearingEntry>? hearings,
     DateTime? updatedAt,
+    bool clearAdvocate = false,
   }) {
     return CaseDetail(
       id: id,
       clientId: clientId,
       caseNumber: caseNumber ?? this.caseNumber,
-      advocateId: advocateId ?? this.advocateId,
-      advocateName: advocateName ?? this.advocateName,
-      advocateVerified: advocateVerified ?? this.advocateVerified,
+      advocateId: clearAdvocate ? null : (advocateId ?? this.advocateId),
+      advocateName: clearAdvocate ? null : (advocateName ?? this.advocateName),
+      advocateVerified: clearAdvocate
+          ? false
+          : (advocateVerified ?? this.advocateVerified),
       caseType: caseType ?? this.caseType,
       court: court ?? this.court,
       district: district ?? this.district,

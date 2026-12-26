@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:legal_link/shared/shared.dart';
 
 import '../../../../app/config.dart';
+import '../../../../core/widgets/nav_app_bar_controls.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../advocate_discovery/domain/entities/advocate_request.dart';
 import '../../../auth/presentation/providers/auth_controller.dart';
@@ -49,22 +50,32 @@ class _IncomingRequestsScreenState
     final l10n = AppLocalizations.of(context);
     final state = ref.watch(incomingRequestsProvider);
     final actingAllowed = _actingAllowed();
-    return Scaffold(
-      backgroundColor: AppColors.parchment,
-      appBar: AppBar(
+    return BackToHomePopScope(
+      fallbackRoute: '/home',
+      child: Scaffold(
         backgroundColor: AppColors.parchment,
-        title: Text(l10n.incomingRequestsTitle),
-      ),
-      body: SafeArea(
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 760),
-            child: Column(
-              children: [
-                _banners(state, actingAllowed, l10n),
-                _tabs(state),
-                Expanded(child: _content(state, actingAllowed)),
-              ],
+        appBar: AppBar(
+          backgroundColor: AppColors.parchment,
+          automaticallyImplyLeading: false,
+          leading: const CaseNavLeadingButton(fallbackRoute: '/home'),
+          title: Text(
+            l10n.incomingRequestsTitle,
+            overflow: TextOverflow.ellipsis,
+            maxLines: 1,
+          ),
+          actions: const [GoHomeActionButton(homeRoute: '/home')],
+        ),
+        body: SafeArea(
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 760),
+              child: Column(
+                children: [
+                  _banners(state, actingAllowed, l10n),
+                  _tabs(state),
+                  Expanded(child: _content(state, actingAllowed)),
+                ],
+              ),
             ),
           ),
         ),

@@ -445,5 +445,71 @@
   "applicableLawsTitle": "Applicable Laws",
   "lawsVerifyDisclaimer": "Links open the official source — verify the latest consolidated text on bdlaws.minlaw.gov.bd. Not legal advice.",
   "lawReviewBadge": "2026 review pending",
-  "lawsLinkFailed": "Could not open the link — visit bdlaws.minlaw.gov.bd directly."
+  "lawsLinkFailed": "Could not open the link — visit bdlaws.minlaw.gov.bd directly.",
+  "advocateManagementTitle": "Advocate Management",
+  "currentAdvocateLabel": "Current advocate",
+  "feeBadgeAllPaid": "Fees Paid",
+  "feeBadgeNoInvoices": "No Fee Invoice Issued",
+  "feeBadgeUnpaid": "Unpaid Fees: ৳{amount}",
+  "@feeBadgeUnpaid": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "changeLawyerAction": "Change Lawyer",
+  "removeLawyerAction": "Remove Lawyer",
+  "findAssignLawyerAction": "Find / Assign Lawyer",
+  "unpaidBlockTitle": "Fees must be paid first",
+  "unpaidBlockBody": "You have {count} unpaid invoice(s) totaling ৳{total}. Pay them before removing or changing your lawyer.",
+  "@unpaidBlockBody": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "viewInvoicesAction": "View / Pay Invoices",
+  "changeLawyerConfirmTitle": "Change lawyer for this case?",
+  "removeConfirmTitle": "Remove lawyer from this case?",
+  "removeConfirmAllPaid": "All billed invoices paid (৳{total}).",
+  "@removeConfirmAllPaid": {
+    "placeholders": {
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "removeConfirmNoInvoices": "No fee invoices have been issued.",
+  "removeAckLabel": "I understand the current advocate will be unassigned from this case; billing history stays saved.",
+  "removeReasonLabel": "Reason (optional)",
+  "removeConfirmAction": "Confirm",
+  "removeSuccess": "Lawyer removed from this case.",
+  "changeSuccess": "Lawyer unassigned. Now find a new advocate.",
+  "handoverHistoryTitle": "Advocate handover history",
+  "historyActionRemoved": "Removed",
+  "historyActionChange": "Change initiated",
+  "feeClearanceLoading": "Checking fee clearance…",
+  "lawyerAssignmentLockedNote": "Lawyer assignment cannot be changed on closed or archived cases.",
+  "downloadShareCaseAction": "Download / Share Case Details",
+  "exportSheetTitle": "Case dossier",
+  "exportPrintHint": "Open the HTML file and print to PDF for a paper copy.",
+  "exportSectionsLabel": "Include sections",
+  "exportSectionHearings": "Hearing history",
+  "exportSectionFeeClearance": "Fee clearance",
+  "exportSectionAdvocateHistory": "Advocate history",
+  "exportSectionDocuments": "Documents list",
+  "exportSectionStatutes": "Applicable statutes",
+  "exportDownloadHtml": "Download HTML Dossier",
+  "exportShareText": "Share Text Summary",
+  "exportCopySummary": "Copy Summary",
+  "exportSuccessHtml": "Dossier downloaded.",
+  "exportSuccessShared": "Summary shared.",
+  "exportSuccessCopied": "Summary copied.",
+  "exportFailed": "Could not create the dossier.",
+  "exportLoading": "Preparing dossier…"
 }
