@@ -3,9 +3,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../core/app_mode.dart';
+import '../../../../core/widgets/nav_app_bar_controls.dart';
+import '../../../../l10n/app_localizations.dart';
 import '../../../../shared/shared.dart';
 import '../../../auth/domain/user_role.dart';
 import '../../../auth/presentation/providers/auth_controller.dart';
+import '../../../documents/presentation/screens/case_files_screen.dart';
 import '../../domain/entities/checklist_item.dart';
 import '../notifiers/checklist_notifier.dart';
 import '../widgets/checklist_header_summary.dart';
@@ -86,9 +89,18 @@ class _CaseChecklistScreenState extends ConsumerState<CaseChecklistScreen> {
   }
 
   PreferredSizeWidget _buildAppBar() {
+    final hasRouter =
+        GoRouter.maybeOf(context) != null &&
+        Localizations.of<AppLocalizations>(context, AppLocalizations) != null;
     return AppBar(
       backgroundColor: AppColors.parchment,
       surfaceTintColor: Colors.transparent,
+      leading: hasRouter
+          ? CaseNavLeadingButton(
+              fallbackRoute: '/cases/${Uri.encodeComponent(widget.caseId)}',
+            )
+          : null,
+      actions: [if (hasRouter) const GoHomeActionButton(homeRoute: '/home')],
       title: Text(
         'মামলার নথির চেকলিস্ট',
         style: AppTypography.displayHeading(fontSize: 20),
@@ -379,18 +391,56 @@ class _CaseChecklistScreenState extends ConsumerState<CaseChecklistScreen> {
           Text(title, style: AppTypography.displayHeading(fontSize: 18)),
           const Divider(color: AppColors.stone, height: 18),
           for (final item in items) ...[
-            ChecklistItemTile(
-              item: item,
-              isAdvocateView: isAdvocate,
-              isBusy: state.isUpdating(item.id),
-              onApprove: () =>
-                  notifier.approveItem(item.id, advocateId: advocateId),
-              onReject: () => _confirmReject(context, notifier, item),
-              onUpload: () => notifier.markUploaded(item.id),
-            ),
+            ..._checklistItem(item, state, isAdvocate, advocateId, notifier),
             const SizedBox(height: 12),
           ],
         ],
+      ),
+    );
+  }
+
+  List<Widget> _checklistItem(
+    ChecklistItem item,
+    ChecklistState state,
+    bool isAdvocate,
+    String advocateId,
+    ChecklistNotifier notifier,
+  ) {
+    final live = ref.watch(appModeProvider) == AppMode.live;
+    return [
+      ChecklistItemTile(
+        item: item,
+        isAdvocateView: isAdvocate,
+        isBusy: state.isUpdating(item.id),
+        onApprove: () => notifier.approveItem(item.id, advocateId: advocateId),
+        onReject: () => _confirmReject(context, notifier, item),
+        onUpload: live
+            ? () => _openItemFiles(item, notifier, markUploaded: true)
+            : () => notifier.markUploaded(item.id),
+      ),
+      if (live && (isAdvocate || !item.status.isApproved))
+        TextButton.icon(
+          style: TextButton.styleFrom(minimumSize: const Size(48, 48)),
+          icon: const Icon(Icons.folder_open_outlined),
+          label: Text(AppLocalizations.of(context).caseFilesTitle),
+          onPressed: () => _openItemFiles(item, notifier),
+        ),
+    ];
+  }
+
+  void _openItemFiles(
+    ChecklistItem item,
+    ChecklistNotifier notifier, {
+    bool markUploaded = false,
+  }) {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => CaseFilesScreen(
+          caseId: widget.caseId,
+          checklistItemId: item.id,
+          checklistLabel: item.itemNameBn,
+          onShared: markUploaded ? () => notifier.markUploaded(item.id) : null,
+        ),
       ),
     );
   }

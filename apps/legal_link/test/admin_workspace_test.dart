@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:legal_link/features/admin/presentation/screens/admin_dashboard.dart';
 import 'package:legal_link/features/admin/presentation/screens/workspace_notices.dart';
 import 'package:legal_link/features/home/presentation/widgets/dashboard_notices.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -47,6 +48,42 @@ class _Workspace implements AdminWorkspace {
 }
 
 void main() {
+  testWidgets(
+    'admin dashboard keeps the verification queue and group notices easy to reach',
+    (tester) async {
+      tester.view.physicalSize = const Size(360, 780);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [adminWorkspaceProvider.overrideWithValue(_Workspace())],
+          child: MaterialApp(
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            locale: const Locale('en'),
+            home: const AdminDashboard(),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Verification queue'), findsOneWidget);
+      expect(find.text('Clients'), findsOneWidget);
+      expect(find.text('Advocates'), findsOneWidget);
+      final send = find.text('Send notice');
+      await tester.scrollUntilVisible(send, 160);
+      await tester.ensureVisible(send);
+      await tester.pumpAndSettle();
+      await tester.tap(send);
+      await tester.pumpAndSettle();
+      expect(find.text('All clients'), findsOneWidget);
+      await tester.tap(find.text('All advocates'));
+      await tester.pumpAndSettle();
+      expect(find.text('Subject'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
   testWidgets('admin profile shows contact and drafts the rejection notice', (
     tester,
   ) async {

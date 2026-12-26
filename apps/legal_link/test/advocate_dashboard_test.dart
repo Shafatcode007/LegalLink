@@ -119,6 +119,8 @@ void main() {
       'Add hearing note',
       'Timeline',
       'Checklist (2)',
+      'Case messages',
+      'Case files',
       'Invoices (1)',
     ]) {
       await tester.ensureVisible(find.text(label));
@@ -128,6 +130,8 @@ void main() {
       '/cases/a/hearings/new',
       '/cases/a',
       '/cases/a/checklist',
+      '/cases/a/messages',
+      '/cases/a/files',
       '/invoices?caseId=a',
     ]);
   });

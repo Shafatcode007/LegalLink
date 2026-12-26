@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:legal_link/shared/shared.dart';
 
+import '../../../../shared/widgets/dashboard_actions.dart';
+
 import '../../../../app/config.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../advocate_discovery/presentation/widgets/my_advocate_requests_section.dart';
@@ -36,32 +38,45 @@ class HomeScreen extends ConsumerWidget {
         ),
       );
     }
-    return Scaffold(
-      appBar: _clientAppBar(context, l10n),
-      body: SafeArea(
-        child: Center(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(24),
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 600),
-              child: Column(
-                children: [
-                  ..._welcome(context, l10n),
-                  if (user.role == UserRole.client) ...[
-                    DashboardNotices(userId: user.id),
-                    const SizedBox(height: 16),
-                  ],
-                  _profile(user, l10n),
-                  const SizedBox(height: 24),
-                  ..._actions(context, ref, auth, l10n),
-                ],
-              ),
+    return _clientDashboard(context, ref, auth, l10n, user);
+  }
+
+  Widget _clientDashboard(
+    BuildContext context,
+    WidgetRef ref,
+    AuthState auth,
+    AppLocalizations l,
+    AppUser user,
+  ) => Scaffold(
+    appBar: _clientAppBar(context, l),
+    body: SafeArea(
+      child: Center(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(20),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 970),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                _welcome(context, l, user),
+                const SizedBox(height: 20),
+                ..._clientSections(context, l, user),
+                const SizedBox(height: 20),
+                Text(
+                  l.clientAccountHeading,
+                  style: Theme.of(context).textTheme.titleLarge,
+                ),
+                const SizedBox(height: 8),
+                _profile(user, l),
+                const SizedBox(height: 12),
+                ..._actions(context, ref, auth, l),
+              ],
             ),
           ),
         ),
       ),
-    );
-  }
+    ),
+  );
 
   AppBar _clientAppBar(BuildContext context, AppLocalizations l10n) => AppBar(
     title: Text(l10n.appName),
@@ -94,32 +109,41 @@ class HomeScreen extends ConsumerWidget {
     ),
   );
 
-  List<Widget> _welcome(BuildContext context, AppLocalizations l10n) => [
-    Container(
-      width: 88,
-      height: 88,
-      decoration: BoxDecoration(
-        color: AppColors.oxford,
-        borderRadius: BorderRadius.circular(24),
-      ),
-      child: const Icon(Icons.check_rounded, size: 48, color: AppColors.white),
-    ),
-    const SizedBox(height: 24),
-    Text(
-      l10n.welcome,
-      textAlign: TextAlign.center,
-      style: Theme.of(context).textTheme.headlineMedium
-          ?.copyWith(fontWeight: FontWeight.w700),
-    ),
-    const SizedBox(height: 8),
-    Text(
-      l10n.profileComplete,
-      textAlign: TextAlign.center,
-      style: Theme.of(context).textTheme.bodyLarge
-          ?.copyWith(color: AppColors.oxfordMuted),
-    ),
-    const SizedBox(height: 32),
-  ];
+  Widget _welcome(BuildContext context, AppLocalizations l, AppUser user) =>
+      Container(
+        padding: const EdgeInsets.all(20),
+        decoration: BoxDecoration(
+          color: AppColors.brassWash,
+          borderRadius: BorderRadius.circular(16),
+        ),
+        child: Row(
+          children: [
+            const Padding(
+              padding: EdgeInsetsDirectional.only(end: 14),
+              child: Icon(
+                Icons.account_circle_outlined,
+                color: AppColors.brass,
+                size: 38,
+              ),
+            ),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    l.clientWorkspaceHeading,
+                    style: Theme.of(context).textTheme.titleMedium,
+                  ),
+                  Text(
+                    l.clientDashboardGreeting(user.fullName),
+                    style: Theme.of(context).textTheme.headlineSmall,
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      );
 
   Widget _profile(AppUser user, AppLocalizations l10n) => Card(
     child: Padding(
@@ -166,7 +190,6 @@ class HomeScreen extends ConsumerWidget {
     AuthState auth,
     AppLocalizations l10n,
   ) => [
-    if (auth.user!.role == UserRole.client) ..._clientActions(context, l10n),
     AppButton.secondary(
       label: l10n.signOut,
       icon: const Icon(Icons.logout_rounded),
@@ -182,81 +205,87 @@ class HomeScreen extends ConsumerWidget {
     ],
   ];
 
-  /// Client-only discovery CTAs (Find an Advocate / Post a Case / Find
-  /// Case by Number). OutlinedButton.icon keeps the home's single-AppButton
-  /// contract (sign-out) intact for existing widget tests.
-  List<Widget> _discoveryActions(BuildContext context, AppLocalizations l10n) =>
-      [
-        OutlinedButton.icon(
-          onPressed: () => context.push('/advocates'),
-          style: OutlinedButton.styleFrom(
-            minimumSize: const Size(double.infinity, 48),
-          ),
-          icon: const Icon(Icons.person_search_rounded),
-          label: Text(l10n.findAdvocateAction),
-        ),
-        const SizedBox(height: 12),
-        OutlinedButton.icon(
-          onPressed: () => context.push('/cases/new'),
-          style: OutlinedButton.styleFrom(
-            minimumSize: const Size(double.infinity, 48),
-          ),
-          icon: const Icon(Icons.note_add_outlined),
-          label: Text(l10n.postCaseAction),
-        ),
-        const SizedBox(height: 12),
-        OutlinedButton.icon(
-          onPressed: () => context.push('/cases/lookup'),
-          style: OutlinedButton.styleFrom(
-            minimumSize: const Size(double.infinity, 48),
-          ),
-          icon: const Icon(Icons.manage_search_rounded),
-          label: Text(l10n.findCaseAction),
-        ),
-      ];
-
-  List<Widget> _clientActions(BuildContext context, AppLocalizations l10n) => [
-    ..._discoveryActions(context, l10n),
-    const SizedBox(height: 24),
+  List<Widget> _clientSections(
+    BuildContext context,
+    AppLocalizations l,
+    AppUser user,
+  ) => [
+    _caseActions(context, l),
+    const SizedBox(height: 20),
     const MyAdvocateRequestsSection(),
-    const SizedBox(height: 24),
-    OutlinedButton.icon(
-      onPressed: () => context.push('/triage'),
-      style: OutlinedButton.styleFrom(
-        minimumSize: const Size(double.infinity, 48),
-      ),
-      icon: const Icon(Icons.quiz_outlined),
-      label: Text(l10n.openTriageAction),
-    ),
-    const SizedBox(height: 12),
-    OutlinedButton.icon(
-      onPressed: () => context.push(
-        AppConfig.useSupabaseAuth ? '/cases' : '/cases/CASE-2026-DHAKA-001',
-      ),
-      style: OutlinedButton.styleFrom(
-        minimumSize: const Size(double.infinity, 48),
-      ),
-      icon: const Icon(Icons.timeline_rounded),
-      label: const Text('মামলার বিবরণ ও সময়রেখা (Case Timeline)'),
-    ),
-    const SizedBox(height: 12),
-    OutlinedButton.icon(
-      onPressed: () => context.push('/checklist'),
-      style: OutlinedButton.styleFrom(
-        minimumSize: const Size(double.infinity, 48),
-      ),
-      icon: const Icon(Icons.fact_check_outlined),
-      label: Text(l10n.openChecklistAction),
-    ),
-    const SizedBox(height: 12),
-    TextButton.icon(
-      onPressed: () => context.go('/sos'),
-      style: TextButton.styleFrom(minimumSize: const Size(48, 48)),
-      icon: const Icon(Icons.info_outline),
-      label: Text(l10n.openSos),
-    ),
-    const SizedBox(height: 24),
+    const SizedBox(height: 20),
+    _helpActions(context, l),
+    const SizedBox(height: 20),
+    DashboardNotices(userId: user.id),
   ];
+
+  Widget _caseActions(BuildContext context, AppLocalizations l) =>
+      DashboardActions(
+        children: [
+          DashboardAction(
+            icon: Icons.folder_open_outlined,
+            title: l.workCases,
+            description: l.clientCasesDescription,
+            highlight: true,
+            onTap: () => context.push(
+              AppConfig.useSupabaseAuth
+                  ? '/cases'
+                  : '/cases/CASE-2026-DHAKA-001',
+            ),
+          ),
+          DashboardAction(
+            icon: Icons.note_add_outlined,
+            title: l.postCaseAction,
+            description: l.clientNewCaseDescription,
+            onTap: () => context.push('/cases/new'),
+          ),
+          DashboardAction(
+            icon: Icons.person_search_rounded,
+            title: l.findAdvocateAction,
+            description: l.clientAdvocateDescription,
+            onTap: () => context.push('/advocates'),
+          ),
+          DashboardAction(
+            icon: Icons.manage_search_rounded,
+            title: l.findCaseAction,
+            description: l.clientLookupDescription,
+            onTap: () => context.push('/cases/lookup'),
+          ),
+        ],
+      );
+
+  Widget _helpActions(BuildContext context, AppLocalizations l) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      Text(l.clientHelpHeading, style: Theme.of(context).textTheme.titleLarge),
+      const SizedBox(height: 10),
+      DashboardActions(
+        children: [
+          DashboardAction(
+            icon: Icons.fact_check_outlined,
+            title: l.openChecklistAction,
+            description: l.clientChecklistDescription,
+            onTap: () => context.push('/checklist'),
+          ),
+          DashboardAction(
+            icon: Icons.quiz_outlined,
+            title: l.openTriageAction,
+            description: l.clientTriageDescription,
+            onTap: () => context.push('/triage'),
+          ),
+        ],
+      ),
+      Align(
+        alignment: AlignmentDirectional.centerStart,
+        child: TextButton.icon(
+          onPressed: () => context.go('/sos'),
+          style: TextButton.styleFrom(minimumSize: const Size(48, 48)),
+          icon: const Icon(Icons.info_outline),
+          label: Text(l.openSos),
+        ),
+      ),
+    ],
+  );
 }
 
 class _InfoRow extends StatelessWidget {

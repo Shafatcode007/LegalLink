@@ -185,6 +185,11 @@ class _CaseCard extends StatelessWidget {
           '/cases/$id/messages',
         ),
         action(
+          Icons.folder_copy_outlined,
+          l.caseFilesTitle,
+          '/cases/$id/files',
+        ),
+        action(
           Icons.fact_check_outlined,
           row.reviews == 0
               ? l.workDocuments
