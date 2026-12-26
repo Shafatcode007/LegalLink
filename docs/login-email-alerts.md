@@ -11,7 +11,7 @@ LegalLink sends a security email from **LegalLink <LegalLink0001@gmail.com>** wh
 
 ## Connect LegalLink
 
-Apply `20261226000003_login_emails.sql` to Supabase and set the following bindings on the production Cloudflare Worker.
+Apply `20261226000005_login_emails.sql` to Supabase and set the following bindings on the production Cloudflare Worker.
 
 | Binding | Value |
 | --- | --- |
