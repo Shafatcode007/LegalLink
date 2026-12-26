@@ -80,15 +80,11 @@ class SupabaseAdminDataSource {
 
   AdvocateVerificationItem _mapAdvocateRow(Map<String, dynamic> map) {
     final profile = map['profiles'] as Map<String, dynamic>? ?? {};
-    final rawStatus = map['verification'] as String? ?? 'pending';
-    final VerificationStatus status;
-    if (rawStatus == 'verified' || rawStatus == 'approved') {
-      status = VerificationStatus.approved;
-    } else if (rawStatus == 'rejected') {
-      status = VerificationStatus.rejected;
-    } else {
-      status = VerificationStatus.pending;
-    }
+    final status = switch (map['verification']) {
+      'verified' || 'approved' => VerificationStatus.approved,
+      'rejected' => VerificationStatus.rejected,
+      _ => VerificationStatus.pending,
+    };
 
     final sanadPath = map['sanad_url'] as String?;
     final nidPath = map['nid_url'] as String?;
