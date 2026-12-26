@@ -30,7 +30,7 @@ class SupabaseAdvocateWork implements AdvocateWork {
       final rows = await client
           .from('cases')
           .select(
-            'id,case_number,case_type,court,district,state,'
+            'id,case_number,assigned_client_name,case_type,court,district,state,'
             'hearings(next_hearing_date),checklist_items(count),invoices(count)',
           )
           .eq('advocate_id', owner)
@@ -60,6 +60,7 @@ class SupabaseAdvocateWork implements AdvocateWork {
     return WorkCase(
       id: row['id'],
       number: row['case_number'] ?? '',
+      clientName: row['assigned_client_name'] as String?,
       type: row['case_type'],
       court: [
         row['court'],

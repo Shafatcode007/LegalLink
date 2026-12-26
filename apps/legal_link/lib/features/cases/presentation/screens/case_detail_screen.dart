@@ -423,6 +423,16 @@ class _CaseDetailScreenState extends ConsumerState<CaseDetailScreen> {
               MaterialPageRoute(builder: (_) => Bills(detail.id, isAdvocate)),
             ),
           ),
+          if (detail.advocateId != null && (isClientOwner || isAdvocate))
+            ListTile(
+              leading: const Icon(Icons.chat_bubble_outline),
+              title: Text(l10n.caseMessagesTitle),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => _navigate(
+                context,
+                '/cases/${Uri.encodeComponent(detail.id)}/messages',
+              ),
+            ),
           if (isClientOwner)
             ListTile(
               leading: const Icon(Icons.ios_share_outlined),

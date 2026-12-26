@@ -323,7 +323,39 @@ void main() {
         // one; the threaded parameter wins.
         expect(find.byIcon(Icons.radio_button_checked), findsOneWidget);
         expect(find.text('GR-55/2026'), findsWidgets);
+        expect(find.text('GR-66/2026'), findsNothing);
         expect(_sendEnabled(tester), isTrue);
+      },
+    );
+
+    testWidgets(
+      'an assigned replacement case never falls back to another case',
+      (tester) async {
+        final container = await pumpClientApp(
+          tester,
+          repo: MockAdvocateDiscoveryRepository(
+            cases: const [
+              ClientCaseBrief(
+                id: 'other-open-case',
+                caseType: 'bail',
+                caseNumber: 'OTHER/2026',
+                district: 'Dhaka',
+              ),
+            ],
+          ),
+        );
+        container
+            .read(routerProvider)
+            .go('/advocates/mock-adv-1?requestCaseId=already-assigned');
+        await tester.pumpAndSettle();
+        await openSheetViaProfile(tester);
+
+        final sheet = find.byType(RequestAdvocateSheet);
+        final l10n = AppLocalizations.of(tester.element(sheet));
+        expect(find.text(l10n.caseReplacementUnavailable), findsOneWidget);
+        expect(find.text('OTHER/2026'), findsNothing);
+        expect(find.text(l10n.createNewCaseTab), findsNothing);
+        expect(_sendEnabled(tester), isFalse);
       },
     );
 

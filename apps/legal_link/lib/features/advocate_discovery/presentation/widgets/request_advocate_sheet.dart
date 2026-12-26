@@ -57,7 +57,7 @@ class _RequestAdvocateSheetState extends ConsumerState<RequestAdvocateSheet> {
       return explicit;
     }
     final pre = widget.preselectedCaseId;
-    if (pre != null && list.any((c) => c.id == pre)) return pre;
+    if (pre != null) return list.any((c) => c.id == pre) ? pre : null;
     if (list.length == 1) return list.single.id;
     return null;
   }
@@ -75,7 +75,11 @@ class _RequestAdvocateSheetState extends ConsumerState<RequestAdvocateSheet> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final casesAsync = ref.watch(unassignedClientCasesProvider);
-    final list = casesAsync.value ?? const <ClientCaseBrief>[];
+    final available = casesAsync.value ?? const <ClientCaseBrief>[];
+    final caseId = widget.preselectedCaseId;
+    final list = caseId == null
+        ? available
+        : available.where((item) => item.id == caseId).toList();
     final selected = _resolveSelection(list);
     return DraggableScrollableSheet(
       initialChildSize: 0.85,
@@ -105,8 +109,10 @@ class _RequestAdvocateSheetState extends ConsumerState<RequestAdvocateSheet> {
       controller: scrollController,
       padding: const EdgeInsets.all(24),
       children: [
-        _modeSelector(l10n),
-        const SizedBox(height: 20),
+        if (widget.preselectedCaseId == null) ...[
+          _modeSelector(l10n),
+          const SizedBox(height: 20),
+        ],
         if (_mode == _modeExisting)
           _existingCases(l10n, casesAsync, list, selected)
         else
@@ -128,7 +134,8 @@ class _RequestAdvocateSheetState extends ConsumerState<RequestAdvocateSheet> {
           isLoading: _submitting,
           onPressed: canSubmit ? () => _submit(selected) : null,
         ),
-        if (!canSubmit && !_submitting) _disabledHint(l10n),
+        if (!canSubmit && !_submitting && widget.preselectedCaseId == null)
+          _disabledHint(l10n),
       ],
     );
   }
@@ -200,7 +207,11 @@ class _RequestAdvocateSheetState extends ConsumerState<RequestAdvocateSheet> {
       // mapped cause plus an explicit retry that re-runs the provider.
       error: (e, _) => _queryError(l10n, e),
       data: (_) {
-        if (list.isEmpty) return _emptyExisting(l10n);
+        if (list.isEmpty) {
+          return widget.preselectedCaseId == null
+              ? _emptyExisting(l10n)
+              : _inlineText(l10n.caseReplacementUnavailable);
+        }
         return Column(
           children: [
             for (final brief in list) _caseTile(l10n, brief, selected),

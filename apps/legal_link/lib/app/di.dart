@@ -21,6 +21,7 @@ import '../features/auth/domain/user_role.dart';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+
 import 'package:hive_flutter/hive_flutter.dart';
 import 'package:riverpod/misc.dart' show Override;
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -40,9 +41,11 @@ import '../features/auth/data/mock_auth_repository.dart';
 import '../features/auth/data/supabase_auth_repository.dart';
 import '../features/auth/presentation/providers/auth_controller.dart';
 import '../features/cases/data/data.dart';
+import '../features/cases/data/repositories/supabase_case_messages_repository.dart';
 import '../features/cases/data/sources/case_file_delivery.dart';
 import '../features/cases/data/sources/speech_dictation.dart';
 import '../features/cases/domain/case_file_delivery.dart';
+import '../features/cases/domain/case_messages.dart';
 import '../features/cases/domain/domain.dart';
 import '../features/cases/presentation/providers/case_management_providers.dart';
 import '../features/checklist/data/repositories/stub_checklist_repository.dart';
@@ -155,6 +158,11 @@ List<Override> _sprint3And4Overrides({
                 queue: ref.watch(outboxProvider),
               )
             : StubChecklistRepository()),
+  ),
+  caseMessagesRepositoryProvider.overrideWith(
+    (_) => AppConfig.useSupabaseAuth
+        ? SupabaseCaseMessagesRepository(Supabase.instance.client)
+        : null,
   ),
   caseRepositoryProvider.overrideWith(
     (ref) =>

@@ -123,7 +123,12 @@ class _CaseCard extends StatelessWidget {
     final l = AppLocalizations.of(context);
     final id = Uri.encodeComponent(row.id);
     final date = DateTime.tryParse(row.nextDate ?? '');
-    final title = row.number.isEmpty ? _type(l) : row.number;
+    final name = row.clientName?.trim() ?? '';
+    final number = row.number.trim();
+    final title = [
+      number.isEmpty ? l.noCaseNumberLabel : number,
+      if (name.isNotEmpty) name,
+    ].join(' · ');
     return Card(
       margin: const EdgeInsets.only(bottom: 16),
       child: Padding(
@@ -135,7 +140,7 @@ class _CaseCard extends StatelessWidget {
             Text(title, style: Theme.of(context).textTheme.titleLarge),
             Text(
               [
-                if (row.number.isNotEmpty) _type(l),
+                _type(l),
                 if (row.court.isNotEmpty) row.court,
                 if (row.closed) l.workClosed,
               ].join(' · '),
@@ -174,6 +179,11 @@ class _CaseCard extends StatelessWidget {
         if (!row.closed)
           action(Icons.edit_note, l.workNote, '/cases/$id/hearings/new'),
         action(Icons.timeline, l.workTimeline, '/cases/$id'),
+        action(
+          Icons.chat_bubble_outline,
+          l.caseMessagesTitle,
+          '/cases/$id/messages',
+        ),
         action(
           Icons.fact_check_outlined,
           row.reviews == 0
