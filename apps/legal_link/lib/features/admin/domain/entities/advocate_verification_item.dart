@@ -34,7 +34,7 @@ class AdvocateVerificationItem {
     this.nidUrl,
     this.nidSignedUrl,
     this.signedUrlExpiresAt,
-    this.yearsOfExperience = 8,
+    this.yearsOfExperience,
     String? specialization,
     List<String>? specializations,
     List<String>? courts,
@@ -64,7 +64,7 @@ class AdvocateVerificationItem {
   final String? nidUrl;
   final String? nidSignedUrl;
   final DateTime? signedUrlExpiresAt;
-  final int yearsOfExperience;
+  final int? yearsOfExperience;
   final String? _specialization;
   final List<String>? _specializations;
   final List<String>? _courts;

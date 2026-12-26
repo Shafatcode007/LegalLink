@@ -47,6 +47,21 @@ class SupabaseAdminWorkspace implements AdminWorkspace {
   }
 
   @override
+  Future<DirectoryProfile?> directoryProfile(String profileId) async {
+    final row = await client
+        .rpc('admin_directory_profile', params: {'p_profile_id': profileId})
+        .maybeSingle()
+        .timeout(timeout);
+    if (row == null) return null;
+    return (
+      phone: row['phone'] as String?,
+      email: row['email'] as String?,
+      language: row['language'] as String,
+      createdAt: DateTime.parse(row['created_at'] as String),
+    );
+  }
+
+  @override
   Future<AdvocateContact?> advocateContact(String advocateId) async {
     final row = await client
         .rpc('admin_advocate_contact', params: {'p_advocate_id': advocateId})

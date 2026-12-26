@@ -54,7 +54,7 @@ class SupabaseAdminDataSource {
           .select(
             'profile_id, bar_council_no, courts, districts, specializations, '
             'languages, fee_min_bdt, fee_max_bdt, verification, rejection_reason, '
-            'attempts, sanad_url, nid_url, created_at, profiles!inner(full_name, phone)',
+            'attempts, nid_number, years_practice, sanad_url, nid_url, created_at, profiles!inner(full_name, phone)',
           )
           .orderBy('created_at.asc');
       return data as List<dynamic>;
@@ -101,6 +101,8 @@ class SupabaseAdminDataSource {
       sanadDocUrl: sanadPath,
       sanadUrl: sanadPath,
       nidUrl: nidPath,
+      nidNumber: map['nid_number'] as String?,
+      yearsOfExperience: (map['years_practice'] as num?)?.toInt(),
       status: status,
       rejectionReason: map['rejection_reason'] as String?,
       courts: (map['courts'] as List<dynamic>?)
