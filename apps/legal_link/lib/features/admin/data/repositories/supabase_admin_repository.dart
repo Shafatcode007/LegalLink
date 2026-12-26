@@ -82,33 +82,33 @@ class SupabaseAdminRepository
     // Resolve 15-minute temporary signed URLs for documents per ADR-011
     final List<AdvocateVerificationItem> itemsWithSignedUrls = [];
     for (final item in rawItems) {
-      String? sanadSignedUrl = item.sanadSignedUrl;
-      if (item.sanadUrl != null && item.sanadUrl!.isNotEmpty) {
-        sanadSignedUrl = await _dataSource.createSignedUrl(
-          item.sanadUrl!,
-          expiresInSeconds: 900,
-        );
-      }
-
-      String? nidSignedUrl = item.nidSignedUrl;
-      if (item.nidUrl != null && item.nidUrl!.isNotEmpty) {
-        nidSignedUrl = await _dataSource.createSignedUrl(
-          item.nidUrl!,
-          expiresInSeconds: 900,
-        );
-      }
+      final sanadSignedUrl =
+          await _trySign(item.sanadUrl) ?? item.sanadSignedUrl;
+      final nidSignedUrl = await _trySign(item.nidUrl) ?? item.nidSignedUrl;
 
       itemsWithSignedUrls.add(
         item.copyWith(
           sanadSignedUrl: sanadSignedUrl,
           nidSignedUrl: nidSignedUrl,
-          signedUrlExpiresAt: expiry,
+          signedUrlExpiresAt: sanadSignedUrl != null || nidSignedUrl != null
+              ? expiry
+              : null,
         ),
       );
     }
 
     _cachedItems = itemsWithSignedUrls;
     return _cachedItems;
+  }
+
+  Future<String?> _trySign(String? path) async {
+    if (path == null || path.isEmpty) return null;
+    try {
+      return await _dataSource.createSignedUrl(path);
+    } on AdminFailure {
+      // Reviewers can still load the queue and retry the individual preview.
+      return null;
+    }
   }
 
   @override

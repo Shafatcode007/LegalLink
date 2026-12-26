@@ -53,9 +53,9 @@ class SupabaseAdminDataSource {
           .select(
             'profile_id, bar_council_no, courts, districts, specializations, '
             'languages, fee_min_bdt, fee_max_bdt, verification, rejection_reason, '
-            'attempts, sanad_url, nid_url, submitted_at, profiles!inner(full_name, phone)',
+            'attempts, sanad_url, nid_url, created_at, profiles!inner(full_name, phone)',
           )
-          .order('submitted_at', ascending: true, nullsFirst: false);
+          .order('created_at', ascending: true, nullsFirst: false);
       return data as List<dynamic>;
     } on PostgrestException catch (e) {
       if (e.code == '42501') {
@@ -120,8 +120,8 @@ class SupabaseAdminDataSource {
           const ['bn'],
       feeMinBdt: (map['fee_min_bdt'] as num?)?.toDouble(),
       feeMaxBdt: (map['fee_max_bdt'] as num?)?.toDouble(),
-      submittedAt: map['submitted_at'] != null
-          ? DateTime.tryParse(map['submitted_at'].toString())
+      submittedAt: map['created_at'] != null
+          ? DateTime.tryParse(map['created_at'].toString())
           : null,
     );
   }
