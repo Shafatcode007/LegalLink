@@ -1,3 +1,4 @@
+import 'package:legal_link/core/ordered_query.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../domain/admin_workspace.dart';
@@ -30,8 +31,7 @@ class SupabaseAdminWorkspace implements AdminWorkspace {
     }
     final offset = page * AdminWorkspace.pageSize;
     final rows = await query
-        .order('full_name', ascending: true)
-        .order('id')
+        .orderBy('full_name.asc,id.desc')
         .range(offset, offset + AdminWorkspace.pageSize - 1)
         .timeout(timeout);
     return rows
@@ -113,8 +113,7 @@ class SupabaseAdminWorkspace implements AdminWorkspace {
     }
     final offset = page * AdminWorkspace.pageSize;
     final rows = await query
-        .order('created_at', ascending: false)
-        .order('id')
+        .orderBy('created_at.desc,id.desc')
         .range(offset, offset + AdminWorkspace.pageSize - 1)
         .timeout(timeout);
     return rows

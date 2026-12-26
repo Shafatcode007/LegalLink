@@ -1,3 +1,4 @@
+import 'package:legal_link/core/ordered_query.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../domain/case_services.dart';
@@ -30,14 +31,14 @@ class LiveServices implements CaseServices {
           .select('id,final_bn,state,updated_at')
           .eq('case_id', id)
           .eq('state', 'published')
-          .order('updated_at');
+          .orderBy('updated_at.desc');
     }
     return db
         .from('ai_summaries')
         .select('id,final_bn,draft_bn,state,updated_at,expires_at')
         .eq('case_id', id)
         .inFilter('state', ['draft', 'published'])
-        .order('updated_at');
+        .orderBy('updated_at.desc');
   }
 
   @override
@@ -106,7 +107,7 @@ class LiveServices implements CaseServices {
       .from('invoices')
       .select('*,invoice_items(description,amount_bdt)')
       .eq('case_id', id)
-      .order('created_at');
+      .orderBy('created_at.desc');
 
   @override
   Future<void> pay(

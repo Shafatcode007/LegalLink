@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:legal_link/core/ordered_query.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../domain/entities/advocate_request.dart';
@@ -115,7 +116,7 @@ class SupabaseAdvocateDiscoveryRepository
           .eq('client_id', _uid)
           .isFilter('advocate_id', null)
           .inFilter('state', ['created', 'active'])
-          .order('created_at', ascending: false)
+          .orderBy('created_at.desc')
           .timeout(const Duration(seconds: 12));
       return await _withPendingCounts(rows);
     } on PostgrestException catch (e) {
@@ -189,7 +190,7 @@ class SupabaseAdvocateDiscoveryRepository
           'cases(case_number, case_type, district, court)',
         )
         .eq('client_id', _uid)
-        .order('created_at', ascending: false)
+        .orderBy('created_at.desc')
         .timeout(const Duration(seconds: 12));
     await _cache.saveRequests(
       _uid,

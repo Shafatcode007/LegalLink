@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../l10n/app_localizations.dart';
 import '../../../../shared/shared.dart';
 import '../../domain/entities/sos_request_item.dart';
 import '../notifiers/sos_inbox_notifier.dart';
@@ -283,6 +284,9 @@ class _AdvocateSosInboxScreenState
         ),
       );
     }
+    if (state.items.isEmpty && state.errorMessage != null) {
+      return _buildErrorState(context, notifier);
+    }
     if (state.items.isEmpty) {
       return _buildEmptyState(context);
     }
@@ -323,6 +327,35 @@ class _AdvocateSosInboxScreenState
           ),
         );
       },
+    );
+  }
+
+  Widget _buildErrorState(BuildContext context, SosInboxNotifier notifier) {
+    final l10n = AppLocalizations.of(context);
+    return Center(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          children: [
+            const Icon(
+              Icons.cloud_off_rounded,
+              color: AppColors.burgundy,
+              size: 48,
+            ),
+            const SizedBox(height: 16),
+            Text(
+              l10n.sosInboxLoadError,
+              style: AppTypography.uiBody(),
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: 16),
+            AppButton.primary(
+              label: l10n.retryAction,
+              onPressed: () => notifier.load(),
+            ),
+          ],
+        ),
+      ),
     );
   }
 

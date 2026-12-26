@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:http/http.dart' as http;
+import 'package:legal_link/core/ordered_query.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../domain/entities/case_advocate_management.dart';
@@ -182,7 +183,7 @@ class SupabaseCaseRepository implements CaseRepository {
             'currency, created_at',
           )
           .eq('case_id', caseId)
-          .order('created_at', ascending: false)
+          .orderBy('created_at.desc')
           .timeout(const Duration(seconds: 12));
       return rows.map(CaseAdvocateManagementDto.historyFromJson).toList();
     } on PostgrestException catch (e) {
