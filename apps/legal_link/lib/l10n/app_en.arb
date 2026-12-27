@@ -586,6 +586,9 @@
   },
   "viewInvoicesAction": "View / Pay Invoices",
   "changeLawyerConfirmTitle": "Change lawyer for this case?",
+  "noReplacementWarning": "No other verified advocate currently takes this type of case. If you continue, your case will have no lawyer until one becomes available.",
+  "replacementCheckFailedWarning": "We couldn't check whether another verified advocate can take this case. If you continue, your case may be left without a lawyer.",
+  "requestSpecialtyMismatch": "This case's category is not among your specializations, so you can't accept it. You can decline the request.",
   "removeConfirmTitle": "Remove lawyer from this case?",
   "removeConfirmAllPaid": "All billed invoices paid (৳{total}).",
   "@removeConfirmAllPaid": {

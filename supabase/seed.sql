@@ -48,6 +48,8 @@ values
    '+8801700000202', '{"provider":"phone","providers":["phone"],"role":"advocate"}', '{}'),
   ('11111111-1111-1111-1111-111111111203', 'authenticated', 'authenticated',
    '+8801700000203', '{"provider":"phone","providers":["phone"],"role":"advocate"}', '{}'),
+  ('11111111-1111-1111-1111-111111111204', 'authenticated', 'authenticated',
+   '+8801700000204', '{"provider":"phone","providers":["phone"],"role":"advocate"}', '{}'),
   ('11111111-1111-1111-1111-111111111301', 'authenticated', 'authenticated',
    '+8801700000301', '{"provider":"phone","providers":["phone"],"role":"admin"}', '{}');
 
@@ -59,9 +61,10 @@ values
   ('11111111-1111-1111-1111-111111111201', 'advocate', 'এডভোকেট রহমান', '+8801700000201', 'bn'),
   ('11111111-1111-1111-1111-111111111202', 'advocate', 'এডভোকেট করিম',  '+8801700000202', 'bn'),
   ('11111111-1111-1111-1111-111111111203', 'advocate', 'এডভোকেট অপেক্ষমাণ', '+8801700000203', 'bn'),
+  ('11111111-1111-1111-1111-111111111204', 'advocate', 'এডভোকেট ফারজানা', '+8801700000204', 'bn'),
   ('11111111-1111-1111-1111-111111111301', 'admin',    'প্ল্যাটফর্ম অ্যাডমিন', '+8801700000301', 'bn');
 
--- PIN 1234 for the two verified advocates; hashed, never plain (TRD §9.3).
+-- PIN 1234 for the three verified advocates; hashed, never plain (TRD §9.3).
 -- Column check vs §2.2: profile_id, bar_council_no, years_practice,
 -- specializations/courts/districts/languages (text[]), fee bounds + table
 -- check (max >= min), verification enum, pin_hash — all present.
@@ -78,7 +81,11 @@ values
    'verified', now(), now() + interval '1 year', crypt('1234', gen_salt('bf', 10))),
   ('11111111-1111-1111-1111-111111111203', 'BC-10003', 3,
    '{family}', '{Chattogram Family Court}', '{Chattogram}', '{bn}', null, null,
-   'pending', null, null, null);
+   'pending', null, null, null),
+  -- The only verified family advocate: family cases need a match (#105).
+  ('11111111-1111-1111-1111-111111111204', 'BC-10020', 6,
+   '{family}', '{Dhaka Family Court}', '{Dhaka}', '{bn}', 3000, 9000,
+   'verified', now(), now() + interval '1 year', crypt('1234', gen_salt('bf', 10)));
 
 -- cases: case_type is free text (§2.4), state defaults but is set explicitly;
 -- parties/transfer_log jsonb have defaults; case_number nullable.
@@ -578,8 +585,8 @@ on conflict (case_type, act_id) do nothing;
 
 commit;
 
--- Seed complete. Expected: 10 auth users (7 phone + W5: 2 email, 1 Google)
--- with 3 auth identities (W5), 10 profiles, 4 advocates (3 verified with
+-- Seed complete. Expected: 11 auth users (8 phone + W5: 2 email, 1 Google)
+-- with 3 auth identities (W5), 11 profiles, 5 advocates (4 verified with
 -- PIN 1234, 1 pending), 5 cases, 4 consents, 2 hearings,
 -- 4 ai_summaries (2 drafts invisible to clients, 2 published),
 -- 2 ai_triage_sessions (W4: criminal real-AI, family template fallback),

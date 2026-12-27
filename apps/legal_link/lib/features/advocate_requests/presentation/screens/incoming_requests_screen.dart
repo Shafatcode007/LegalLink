@@ -107,7 +107,12 @@ class _IncomingRequestsScreenState
           _infoBanner(
             '${l10n.showingCachedData} · ${l10n.lastUpdated(formatDhakaTimestamp(state.cachedAt))}\n${l10n.incomingOfflineHint}',
           ),
-        if (state.errorMessage != null) _errorBanner(state.errorMessage!),
+        if (state.errorMessage != null)
+          _errorBanner(
+            state.errorMessage == 'advocate_specialty_mismatch'
+                ? l10n.requestSpecialtyMismatch
+                : state.errorMessage!,
+          ),
         if (state.acceptedCaseId != null) _successBanner(state, l10n),
       ],
     );
