@@ -642,6 +642,21 @@ begin
   end;
 end $$;
 
+-- Discovery above uses distinct specialties. The workflow cases below exercise
+-- rate limits, cancellation and acceptance with otherwise eligible advocates.
+reset role;
+update public.advocates
+set specializations = array['bail','criminal','family','property','labor','women_child']
+where profile_id in (
+    'f6e70000-0000-0000-0000-0000000000b1',
+    'f6e70000-0000-0000-0000-0000000000b2',
+    'f6e70000-0000-0000-0000-0000000000b3',
+    'f6e70000-0000-0000-0000-0000000000b4',
+    'f6e70000-0000-0000-0000-0000000000b5',
+    'f6e70000-0000-0000-0000-0000000000b6'
+);
+set local role authenticated;
+
 -- CAR-29: spam guards (CLIENT_B): 5 pending per case, then 10 per 24h per client
 do $$
 declare adv uuid[] := array[

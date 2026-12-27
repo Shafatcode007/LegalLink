@@ -220,7 +220,11 @@ void main() {
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     final repository = _RevokedDiscovery();
-    const advocate = PublicAdvocate(id: 'v', fullName: 'Revoked Advocate');
+    const advocate = PublicAdvocate(
+      id: 'v',
+      fullName: 'Revoked Advocate',
+      specializations: ['bail'],
+    );
     await tester.pumpWidget(
       ProviderScope(
         overrides: createDiOverrides(advocateDiscoveryRepository: repository),

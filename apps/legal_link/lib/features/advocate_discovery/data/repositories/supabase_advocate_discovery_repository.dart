@@ -429,6 +429,7 @@ class SupabaseAdvocateDiscoveryRepository
   ];
 
   static String mapPostgrestError(PostgrestException e) {
+    if (e.message == 'advocate_specialty_mismatch') return e.message;
     for (final (code, copy) in _errorCopies) {
       if (e.message.contains(code)) return copy;
     }

@@ -20,12 +20,14 @@ class AdvocatesScreen extends ConsumerStatefulWidget {
     this.initialType,
     this.initialDistrict,
     this.initialCourt,
+    this.requiredType,
     super.key,
   });
 
   final String? initialType;
   final String? initialDistrict;
   final String? initialCourt;
+  final String? requiredType;
 
   @override
   ConsumerState<AdvocatesScreen> createState() => _AdvocatesScreenState();
@@ -34,7 +36,7 @@ class AdvocatesScreen extends ConsumerStatefulWidget {
 class _AdvocatesScreenState extends ConsumerState<AdvocatesScreen> {
   late final TextEditingController _search = TextEditingController();
   late AdvocateSearchFilter _filter = AdvocateSearchFilter(
-    type: _nullIfBlank(widget.initialType),
+    type: widget.requiredType ?? _nullIfBlank(widget.initialType),
     district: _nullIfBlank(widget.initialDistrict),
     court: _nullIfBlank(widget.initialCourt),
   );
@@ -176,6 +178,12 @@ class _AdvocatesScreenState extends ConsumerState<AdvocatesScreen> {
     AdvocateSearchState state,
     String? routedCaseId,
   ) {
+    if (widget.requiredType != null) {
+      if (state.filter.type != widget.requiredType || state.isLoading) {
+        return _skeletons();
+      }
+      if (state.errorMessage != null) return _error(l10n, state.errorMessage!);
+    }
     if (state.isLoading && state.advocates.isEmpty) {
       return _skeletons();
     }
@@ -190,11 +198,13 @@ class _AdvocatesScreenState extends ConsumerState<AdvocatesScreen> {
       children: [
         if (state.fromCache) _staleness(l10n, state.cachedAt),
         for (final advocate in state.advocates)
-          AdvocateCard(
-            advocate: advocate,
-            onTap: () =>
-                context.push(advocateProfilePath(advocate.id, routedCaseId)),
-          ),
+          if (widget.requiredType == null ||
+              advocate.specializations.contains(widget.requiredType))
+            AdvocateCard(
+              advocate: advocate,
+              onTap: () =>
+                  context.push(advocateProfilePath(advocate.id, routedCaseId)),
+            ),
       ],
     );
   }
@@ -285,9 +295,10 @@ class _AdvocatesScreenState extends ConsumerState<AdvocatesScreen> {
       backgroundColor: AppColors.parchmentElevated,
       builder: (_) => AdvocateFilterSheet(
         initial: _filter,
+        requiredType: widget.requiredType,
         onApply: (filter) {
-          setState(() => _filter = filter);
-          ref.read(advocateSearchProvider.notifier).search(filter);
+          setState(() => _filter = filter.copyWith(type: widget.requiredType));
+          ref.read(advocateSearchProvider.notifier).search(_filter);
         },
       ),
     );
@@ -303,12 +314,47 @@ class _AdvocatesScreenState extends ConsumerState<AdvocatesScreen> {
 
   void _clearFilters() {
     _search.clear();
-    setState(() => _filter = const AdvocateSearchFilter());
+    setState(() => _filter = AdvocateSearchFilter(type: widget.requiredType));
     ref.read(advocateSearchProvider.notifier).search(_filter);
   }
 
   static String? _nullIfBlank(String? value) =>
       (value == null || value.trim().isEmpty) ? null : value.trim();
+}
+
+/// Loads the actual case category before opening case-specific discovery.
+class CaseAdvocatesScreen extends ConsumerWidget {
+  const CaseAdvocatesScreen({required this.caseId, super.key});
+
+  final String caseId;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l = AppLocalizations.of(context);
+    final cases = ref.watch(unassignedClientCasesProvider);
+    final item = cases.asData?.value
+        .where((item) => item.id == caseId)
+        .firstOrNull;
+    if (item != null) {
+      return AdvocatesScreen(
+        key: ValueKey((item.id, item.caseType)),
+        requiredType: item.caseType,
+      );
+    }
+    return Scaffold(
+      appBar: AppBar(title: Text(l.advocateDirectoryTitle)),
+      body: Center(
+        child: cases.isLoading
+            ? const LegalSkeletonLoader(width: 280, height: 96)
+            : cases.hasError
+            ? AppButton.secondary(
+                label: l.retryAction,
+                onPressed: () => ref.invalidate(unassignedClientCasesProvider),
+              )
+            : Text(l.caseReplacementUnavailable),
+      ),
+    );
+  }
 }
 
 /// Profile path preserving the threaded `requestCaseId` context.

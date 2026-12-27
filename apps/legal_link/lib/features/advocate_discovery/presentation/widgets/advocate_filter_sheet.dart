@@ -12,10 +12,12 @@ class AdvocateFilterSheet extends StatefulWidget {
   const AdvocateFilterSheet({
     required this.initial,
     required this.onApply,
+    this.requiredType,
     super.key,
   });
 
   final AdvocateSearchFilter initial;
+  final String? requiredType;
   final ValueChanged<AdvocateSearchFilter> onApply;
 
   @override
@@ -61,7 +63,7 @@ class _AdvocateFilterSheetState extends State<AdvocateFilterSheet> {
           children: [
             Text(l10n.filtersAction, style: AppTypography.displayHeading()),
             const SizedBox(height: 20),
-            _typeSection(l10n),
+            if (widget.requiredType == null) _typeSection(l10n),
             _field(l10n.districtLabel, _district),
             _field(l10n.courtLabel, _court),
             _yearsSection(l10n),
