@@ -116,6 +116,11 @@ class _CaseLookupScreenState extends ConsumerState<CaseLookupScreen> {
       l10n.caseLookupIntro,
       style: AppTypography.uiBody(color: AppColors.oxfordSoft),
     ),
+    const SizedBox(height: 8),
+    Text(
+      l10n.caseLookupScopeNotice,
+      style: AppTypography.caption(color: AppColors.oxfordMuted),
+    ),
     const SizedBox(height: 20),
     _searchField(
       l10n.caseNumberSearchLabel,
