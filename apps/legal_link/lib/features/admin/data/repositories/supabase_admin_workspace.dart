@@ -47,17 +47,83 @@ class SupabaseAdminWorkspace implements AdminWorkspace {
   }
 
   @override
+  Future<List<AdminCase>> cases(int page) async {
+    final offset = page * AdminWorkspace.pageSize;
+    final rows = await client
+        .from('cases')
+        .select(
+          'id,case_number,case_type,court,state,updated_at,advocate_id,'
+          'client:profiles!cases_client_id_fkey(full_name),'
+          'advocate:profiles!cases_advocate_id_fkey(full_name),'
+          'hearings(next_hearing_date)',
+        )
+        .inFilter('state', ['created', 'active'])
+        .order('hearing_date', referencedTable: 'hearings', ascending: false)
+        .order('created_at', referencedTable: 'hearings', ascending: false)
+        .limit(1, referencedTable: 'hearings')
+        .order('updated_at', ascending: false)
+        .order('id', ascending: false)
+        .range(offset, offset + AdminWorkspace.pageSize - 1)
+        .timeout(timeout);
+    return rows
+        .map(
+          (row) => (
+            id: row['id'] as String,
+            number: row['case_number'] as String?,
+            type: row['case_type'] as String,
+            court: row['court'] as String?,
+            state: AdminCaseState.values.byName(row['state'] as String),
+            updatedAt: DateTime.parse(row['updated_at'] as String),
+            client: _profileName(row['client']),
+            advocate: _profileName(row['advocate']),
+            nextHearing: _nextHearing(row['hearings'] as List),
+            assigned: row['advocate_id'] != null,
+          ),
+        )
+        .toList();
+  }
+
+  DateTime? _nextHearing(List<dynamic> hearings) {
+    final date = hearings.firstOrNull?['next_hearing_date'] as String?;
+    return date == null ? null : DateTime.tryParse(date);
+  }
+
+  String? _profileName(Object? profile) =>
+      (profile as Map<String, dynamic>?)?['full_name'] as String?;
+
+  @override
+  Future<void> archiveCase(String id) async {
+    await client
+        .rpc('admin_archive_case', params: {'p_case_id': id})
+        .timeout(timeout);
+  }
+
+  @override
+  Future<void> deactivateAccount(String id) async {
+    await client.functions
+        .invoke('admin-deactivate-account', body: {'profileId': id})
+        .timeout(const Duration(seconds: 30));
+  }
+
+  @override
   Future<DirectoryProfile?> directoryProfile(String profileId) async {
     final row = await client
         .rpc('admin_directory_profile', params: {'p_profile_id': profileId})
         .maybeSingle()
         .timeout(timeout);
     if (row == null) return null;
+    final removal = await client
+        .from('admin_account_deactivations')
+        .select('completed_at')
+        .eq('profile_id', profileId)
+        .maybeSingle()
+        .timeout(timeout);
     return (
       phone: row['phone'] as String?,
       email: row['email'] as String?,
       language: row['language'] as String,
       createdAt: DateTime.parse(row['created_at'] as String),
+      deactivated: removal?['completed_at'] != null,
     );
   }
 

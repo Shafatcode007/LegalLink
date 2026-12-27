@@ -5,6 +5,7 @@ import '../../../../l10n/app_localizations.dart';
 import '../../../../shared/shared.dart';
 import '../../domain/admin_workspace.dart';
 import '../providers/admin_verification_provider.dart';
+import '../widgets/confirm_admin_action.dart';
 import '../widgets/notice_composer.dart';
 import 'advocate_profile_view_screen.dart';
 
@@ -32,6 +33,7 @@ class _AdminDirectoryProfileState extends ConsumerState<AdminDirectoryProfile> {
     widget.member.id,
   );
   bool openingReview = false;
+  bool deactivating = false;
 
   Future<void> _openReview() async {
     setState(() => openingReview = true);
@@ -142,6 +144,14 @@ class _AdminDirectoryProfileState extends ConsumerState<AdminDirectoryProfile> {
         ],
       );
     }
+    return _profileCard(context, l, details);
+  }
+
+  Widget _profileCard(
+    BuildContext context,
+    AppLocalizations l,
+    DirectoryProfile details,
+  ) {
     return Card(
       child: Column(
         children: [
@@ -162,6 +172,15 @@ class _AdminDirectoryProfileState extends ConsumerState<AdminDirectoryProfile> {
             MaterialLocalizations.of(context)
                 .formatMediumDate(details.createdAt.toLocal()),
           ),
+          Padding(
+            padding: const EdgeInsets.all(12),
+            child: details.deactivated
+                ? Text(l.adminAccountDeactivated)
+                : AppButton.secondary(
+                    label: l.adminAccountDeactivate,
+                    onPressed: deactivating ? null : _deactivate,
+                  ),
+          ),
         ],
       ),
     );
@@ -170,6 +189,28 @@ class _AdminDirectoryProfileState extends ConsumerState<AdminDirectoryProfile> {
   void _reloadProfile() => setState(() {
     profile = widget.workspace.directoryProfile(widget.member.id);
   });
+  Future<void> _deactivate() async {
+    final l = AppLocalizations.of(context);
+    final confirmed = await confirmAdminAction(
+      context,
+      label: l.adminAccountDeactivate,
+      prompt: l.adminAccountDeactivatePrompt,
+    );
+    if (!mounted || !confirmed || deactivating) return;
+    setState(() => deactivating = true);
+    try {
+      await widget.workspace.deactivateAccount(widget.member.id);
+      if (mounted) _reloadProfile();
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(l.adminActionFailed)));
+      }
+    } finally {
+      if (mounted) setState(() => deactivating = false);
+    }
+  }
+
   Widget _field(String label, String value) =>
       ListTile(title: Text(label), subtitle: SelectableText(value));
 }
