@@ -78,7 +78,7 @@ select pg_temp.denied('AVG-01 insert', format(
 select pg_temp.denied('AVG-01 rpc', format(
   $q$select admin_decide(%L, 'verified')$q$, pg_temp.id('21')), '42501');
 select complete_signup('advocate', 'AVG Adv U');
-select submit_verification('AVG-21'::text);
+select submit_verification('AVG-21'::text, p_specializations => '{bail}');
 select pg_temp.ok('AVG-01 still pending',
   (select verification = 'pending' from advocates where profile_id = auth.uid()));
 
