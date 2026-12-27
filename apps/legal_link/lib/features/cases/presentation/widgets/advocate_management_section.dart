@@ -4,6 +4,8 @@ import 'package:go_router/go_router.dart';
 import 'package:legal_link/shared/shared.dart';
 
 import '../../../../l10n/app_localizations.dart';
+import '../../../advocate_discovery/domain/entities/advocate_search_filter.dart';
+import '../../../advocate_discovery/domain/repositories/advocate_discovery_repository.dart';
 import '../../../advocate_discovery/presentation/providers/advocate_discovery_providers.dart';
 import '../../../advocate_discovery/presentation/widgets/unassigned_case_card.dart';
 import '../../domain/entities/case_advocate_management.dart';
@@ -336,20 +338,45 @@ class _AdvocateManagementSectionState
       return;
     }
     if (!mounted) return;
-    setState(() => _busy = false);
-
     if (!fee.canRemove) {
+      setState(() => _busy = false);
       await _showUnpaidBlock(fee);
       return;
     }
 
+    final isChange = intent == 'change_initiated';
+    final warning = isChange ? await _replacementWarning() : null;
+    if (!mounted) return;
+    setState(() => _busy = false);
+
     final outcome = await showRemoveLawyerConfirmDialog(
       context,
       fee: fee,
-      isChangeIntent: intent == 'change_initiated',
+      isChangeIntent: isChange,
+      warning: warning,
     );
     if (outcome == null || !outcome.confirmed || !mounted) return;
     await _runRemoval(intent, outcome);
+  }
+
+  /// Changing lawyer unassigns the current one first, so say beforehand when
+  /// no other verified advocate can take this type of case, or when that
+  /// could not be checked. Null means a replacement exists.
+  Future<String?> _replacementWarning() async {
+    final l10n = AppLocalizations.of(context);
+    final caseType = widget.detail.caseType;
+    if (caseType.isEmpty) return l10n.replacementCheckFailedWarning;
+    try {
+      // Two rows are enough: at most one of them is the current advocate.
+      final matches = await ref
+          .read(advocateDiscoveryRepositoryProvider)
+          .searchAdvocates(AdvocateSearchFilter(type: caseType, limit: 2));
+      return matches.any((a) => a.id != widget.detail.advocateId)
+          ? null
+          : l10n.noReplacementWarning;
+    } catch (_) {
+      return l10n.replacementCheckFailedWarning;
+    }
   }
 
   Future<void> _showUnpaidBlock(CaseAdvocateFeeStatus fee) async {

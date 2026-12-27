@@ -9,6 +9,8 @@ import 'package:legal_link/app/di.dart';
 import 'package:legal_link/app/router.dart';
 import 'package:legal_link/core/app_mode.dart';
 import 'package:legal_link/features/advocate_discovery/data/repositories/mock_advocate_discovery_repository.dart';
+import 'package:legal_link/features/advocate_discovery/domain/entities/advocate_search_filter.dart';
+import 'package:legal_link/features/advocate_discovery/domain/entities/public_advocate.dart';
 import 'package:legal_link/features/auth/domain/app_user.dart';
 import 'package:legal_link/features/auth/domain/user_role.dart';
 import 'package:legal_link/features/auth/presentation/providers/auth_controller.dart';
@@ -22,19 +24,25 @@ import 'package:legal_link/l10n/app_localizations.dart';
 
 import '../../auth_flow_widget_test.dart' show WidgetFakeAuthRepository;
 
+class _BrokenDirectory extends MockAdvocateDiscoveryRepository {
+  @override
+  Future<List<PublicAdvocate>> searchAdvocates(AdvocateSearchFilter filter) =>
+      Future.error(StateError('network_offline'));
+}
+
 /// Client Case Detail: fee-gated Remove/Change Lawyer, export dossier
 /// sheet, deep-link Back/Home visibility, and advocate-view isolation.
 void main() {
   const caseId = '33333333-3333-3333-3333-333333333301';
 
-  WidgetFakeAuthRepository fakeAuthRepo(UserRole role) {
+  WidgetFakeAuthRepository fakeAuthRepo(UserRole role, String language) {
     return WidgetFakeAuthRepository()
       ..verifiedPhone = '+8801700000001'
       ..currentUser = AppUser(
         id: 'test-user',
         phone: '+8801700000001',
         fullName: role == UserRole.client ? 'ক্লায়েন্ট ক' : 'এডভোকেট রহমান',
-        language: 'bn',
+        language: language,
         role: role,
       );
   }
@@ -60,6 +68,8 @@ void main() {
     required UserRole role,
     required StubCaseRepository caseRepo,
     CaseFileDelivery? delivery,
+    MockAdvocateDiscoveryRepository? directory,
+    String language = 'bn',
     double textScale = 1.0,
     Size surface = const Size(1000, 2400),
   }) async {
@@ -71,12 +81,13 @@ void main() {
     final container = ProviderContainer(
       overrides: [
         ...createDiOverrides(
-          advocateDiscoveryRepository: MockAdvocateDiscoveryRepository(),
+          advocateDiscoveryRepository:
+              directory ?? MockAdvocateDiscoveryRepository(),
           caseRepository: caseRepo,
           caseFileDelivery: delivery,
         ),
         appModeProvider.overrideWithValue(AppMode.demo),
-        authRepositoryProvider.overrideWithValue(fakeAuthRepo(role)),
+        authRepositoryProvider.overrideWithValue(fakeAuthRepo(role, language)),
       ],
     );
     addTearDown(container.dispose);
@@ -127,6 +138,8 @@ void main() {
     WidgetTester tester, {
     required StubCaseRepository caseRepo,
     CaseFileDelivery? delivery,
+    MockAdvocateDiscoveryRepository? directory,
+    String language = 'bn',
     double textScale = 1.0,
     Size surface = const Size(1000, 2400),
     UserRole role = UserRole.client,
@@ -136,6 +149,8 @@ void main() {
       role: role,
       caseRepo: caseRepo,
       delivery: delivery,
+      directory: directory,
+      language: language,
       textScale: textScale,
       surface: surface,
     );
@@ -342,6 +357,77 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
+
+  PublicAdvocate bailAdvocate(String id) => PublicAdvocate(
+    id: id,
+    fullName: 'Advocate $id',
+    specializations: const ['bail'],
+  );
+
+  for (final language in ['bn', 'en']) {
+    final l10n = lookupAppLocalizations(Locale(language));
+
+    testWidgets('change lawyer warns when only the current one fits '
+        '($language)', (tester) async {
+      final repo = repoFor(allPaidFee);
+      await openCase(
+        tester,
+        caseRepo: repo,
+        directory: MockAdvocateDiscoveryRepository(
+          advocates: [bailAdvocate('adv-1')],
+        ),
+        language: language,
+        textScale: 2.0,
+        surface: const Size(360, 6000),
+      );
+      await tester.tap(find.text(l10n.changeLawyerAction));
+      await settle(tester);
+      expect(find.text(l10n.noReplacementWarning), findsOneWidget);
+      expect(tester.takeException(), isNull);
+
+      // Backing out keeps the lawyer.
+      await tester.tap(find.widgetWithText(TextButton, l10n.cancelAction));
+      await settle(tester);
+      expect(find.text(l10n.changeLawyerAction), findsOneWidget);
+      expect(routerAt(tester).state.uri.path, '/cases/$caseId');
+    });
+
+    testWidgets('change lawyer warns when the check fails ($language)', (
+      tester,
+    ) async {
+      await openCase(
+        tester,
+        caseRepo: repoFor(allPaidFee),
+        directory: _BrokenDirectory(),
+        language: language,
+      );
+      await tester.tap(find.text(l10n.changeLawyerAction));
+      await settle(tester);
+      expect(find.text(l10n.replacementCheckFailedWarning), findsOneWidget);
+    });
+  }
+
+  testWidgets('no warning when another advocate fits, or when only removing', (
+    tester,
+  ) async {
+    final l10n = lookupAppLocalizations(const Locale('bn'));
+    await openCase(
+      tester,
+      caseRepo: repoFor(allPaidFee),
+      directory: MockAdvocateDiscoveryRepository(
+        advocates: [bailAdvocate('adv-1'), bailAdvocate('adv-2')],
+      ),
+    );
+    for (final action in [l10n.changeLawyerAction, l10n.removeLawyerAction]) {
+      await tester.tap(find.text(action));
+      await settle(tester);
+      expect(find.byType(CheckboxListTile), findsOneWidget);
+      expect(find.text(l10n.noReplacementWarning), findsNothing);
+      expect(find.text(l10n.replacementCheckFailedWarning), findsNothing);
+      await tester.tap(find.widgetWithText(TextButton, l10n.cancelAction));
+      await settle(tester);
+    }
+  });
 
   testWidgets('advocate view never shows Remove/Change or export controls', (
     tester,

@@ -403,6 +403,40 @@ void main() {
     });
   });
 
+  group('Stale specialty mismatch', () {
+    for (final language in ['bn', 'en']) {
+      testWidgets('accept explains the mismatch ($language)', (tester) async {
+        final l10n = lookupAppLocalizations(Locale(language));
+        final repo = MockAdvocateRequestsRepository(
+          incoming: const [_pendingOne],
+          failWith: 'advocate_specialty_mismatch',
+        );
+        final container = await pumpFullApp(
+          tester,
+          role: UserRole.advocate,
+          inboxRepo: repo,
+          language: language,
+        );
+        container.read(routerProvider).go('/advocate/requests');
+        await tester.pumpAndSettle();
+
+        await tester.tap(_buttonWith(l10n.acceptRequestAction));
+        await tester.pumpAndSettle();
+        await tester.tap(
+          find.descendant(
+            of: find.byType(AlertDialog),
+            matching: find.text(l10n.acceptConfirmAccept),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.text(l10n.requestSpecialtyMismatch), findsOneWidget);
+        expect(find.textContaining('advocate_specialty'), findsNothing);
+        expect(repo.requests.single.isPending, isTrue);
+      });
+    }
+  });
+
   group('Reject reason BVA', () {
     testWidgets('blank submits null; 500 valid; 501 capped', (tester) async {
       final repo = MockAdvocateRequestsRepository(

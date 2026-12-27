@@ -149,6 +149,9 @@ class SupabaseAdvocateRequestsRepository implements AdvocateRequestsRepository {
     if (message.contains('case_already_assigned')) {
       return 'case_already_assigned';
     }
+    if (message.contains('advocate_specialty_mismatch')) {
+      return 'advocate_specialty_mismatch';
+    }
     if (message.contains('request_not_found')) return 'request_not_found';
     if (message.contains('reason_too_long')) return 'reason_too_long';
     if (message.contains('invalid_filter')) return 'invalid_filter';

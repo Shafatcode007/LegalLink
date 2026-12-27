@@ -19,9 +19,9 @@ insert into profiles (id, role, full_name, phone, language) values
   ('ad5b0000-0000-0000-0000-0000000000c1', 'client',   'ADA Client C',   '+8801799800101', 'bn'),
   ('ad5b0000-0000-0000-0000-0000000000a1', 'advocate', 'ADA Advocate A', '+8801799800201', 'bn'),
   ('ad5b0000-0000-0000-0000-0000000000b1', 'advocate', 'ADA Advocate B', '+8801799800202', 'bn');
-insert into advocates (profile_id, bar_council_no, verification, districts) values
-  ('ad5b0000-0000-0000-0000-0000000000a1', 'ADA-10001', 'verified', '{Dhaka}'),
-  ('ad5b0000-0000-0000-0000-0000000000b1', 'ADA-10002', 'verified', '{Dhaka}');
+insert into advocates (profile_id, bar_council_no, verification, districts, specializations) values
+  ('ad5b0000-0000-0000-0000-0000000000a1', 'ADA-10001', 'verified', '{Dhaka}', '{family}'),
+  ('ad5b0000-0000-0000-0000-0000000000b1', 'ADA-10002', 'verified', '{Dhaka}', '{family}');
 insert into sos_requests (id, client_id, thana, district, contact_phone) values
   ('ad5b0000-0000-0000-0000-0000000000f1', 'ad5b0000-0000-0000-0000-0000000000c1',
    'Dhanmondi', 'Dhaka', '+8801799800101');

@@ -183,6 +183,26 @@ void main() {
       );
     });
 
+    test('a specialty mismatch keeps its own machine code', () async {
+      final client = buildClient(
+        (request) async => (
+          status: 400,
+          body: {'code': 'P0001', 'message': 'advocate_specialty_mismatch'},
+        ),
+      );
+      await signIn(client);
+      await expectLater(
+        SupabaseAdvocateRequestsRepository(client).acceptIncoming('r-1'),
+        throwsA(
+          isA<StateError>().having(
+            (e) => e.message,
+            'message',
+            'advocate_specialty_mismatch',
+          ),
+        ),
+      );
+    });
+
     test('neither accept nor reject ever touches the offline outbox', () async {
       final log = <http.Request>[];
       final client = buildClient(

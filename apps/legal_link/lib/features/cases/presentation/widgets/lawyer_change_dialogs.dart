@@ -74,11 +74,13 @@ Widget _unpaidBlockContent(
 );
 
 /// Confirmation dialog with the exact fee-clearance line, a mandatory
-/// acknowledgment checkbox and an optional ≤500-char reason.
+/// acknowledgment checkbox and an optional ≤500-char reason. A [warning]
+/// is shown first, above everything the user has to acknowledge.
 Future<LawyerChangeOutcome?> showRemoveLawyerConfirmDialog(
   BuildContext context, {
   required CaseAdvocateFeeStatus fee,
   required bool isChangeIntent,
+  String? warning,
 }) {
   final l10n = AppLocalizations.of(context);
   final reasonController = TextEditingController();
@@ -96,6 +98,7 @@ Future<LawyerChangeOutcome?> showRemoveLawyerConfirmDialog(
           child: _confirmContent(
             l10n,
             fee,
+            warning,
             reasonController,
             acknowledged,
             (value) => setDialogState(() => acknowledged = value),
@@ -115,6 +118,7 @@ Future<LawyerChangeOutcome?> showRemoveLawyerConfirmDialog(
 Widget _confirmContent(
   AppLocalizations l10n,
   CaseAdvocateFeeStatus fee,
+  String? warning,
   TextEditingController reasonController,
   bool acknowledged,
   ValueChanged<bool> onAckChanged,
@@ -122,6 +126,7 @@ Widget _confirmContent(
   mainAxisSize: MainAxisSize.min,
   crossAxisAlignment: CrossAxisAlignment.stretch,
   children: [
+    if (warning != null) ...[_warningBox(warning), const SizedBox(height: 12)],
     Text(
       fee.feeStatus == CaseFeeStatus.allPaid
           ? l10n.removeConfirmAllPaid(fee.paidTotal.toStringAsFixed(2))
@@ -151,6 +156,15 @@ Widget _confirmContent(
       ),
     ),
   ],
+);
+
+Widget _warningBox(String warning) => Container(
+  padding: const EdgeInsets.all(12),
+  decoration: BoxDecoration(
+    color: AppColors.burgundyWash,
+    borderRadius: BorderRadius.circular(12),
+  ),
+  child: Text(warning, style: AppTypography.uiBody(fontSize: 14)),
 );
 
 List<Widget> _confirmActions(
