@@ -504,6 +504,7 @@
   "findCaseAction": "Find Case by Number",
   "caseLookupTitle": "Find Case Details by Case Number",
   "caseLookupIntro": "Search your own cases or the public cause-list snapshot. Another user's private case is never shown here.",
+  "caseLookupScopeNotice": "Searches your saved cases and available demo or verified court snapshots, not live court servers.",
   "caseNumberSearchLabel": "Case number",
   "caseNumberTooShort": "Case number must be at least 2 characters",
   "searchCaseAction": "Find Case Details",
