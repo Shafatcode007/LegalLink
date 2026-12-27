@@ -135,11 +135,18 @@ ShellRoute _buildShellRoute(AuthState auth) => ShellRoute(
     ),
     WorkspaceRoute(
       path: '/advocates',
-      builder: (context, state) => AdvocatesScreen(
-        initialType: state.uri.queryParameters['type'],
-        initialDistrict: state.uri.queryParameters['district'],
-        initialCourt: state.uri.queryParameters['court'],
-      ),
+      builder: (context, state) {
+        final query = state.uri.queryParameters;
+        final requestCaseId = query['requestCaseId'];
+        if (requestCaseId != null && requestCaseId.isNotEmpty) {
+          return CaseAdvocatesScreen(caseId: requestCaseId);
+        }
+        return AdvocatesScreen(
+          initialType: query['type'],
+          initialDistrict: query['district'],
+          initialCourt: query['court'],
+        );
+      },
     ),
     WorkspaceRoute(
       path: '/advocates/:advocateId',

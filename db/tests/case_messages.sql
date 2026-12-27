@@ -1,5 +1,9 @@
 begin;
 
+-- Both advocates must match the test case to exercise reassignment.
+update public.advocates set specializations = array_append(specializations, 'bail')
+where profile_id = '11111111-1111-1111-1111-111111111202';
+
 insert into public.cases (id, case_number, client_id, advocate_id, case_type, state)
 values (
     '91919191-0000-0000-0000-000000000001', 'TEST-97/2026',

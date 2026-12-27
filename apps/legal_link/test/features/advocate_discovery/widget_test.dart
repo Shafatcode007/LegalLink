@@ -107,6 +107,31 @@ Future<void> pumpApp(
 }
 
 void main() {
+  testWidgets(
+    'case discovery uses the saved category after filters are cleared',
+    (tester) async {
+      final repo = MockAdvocateDiscoveryRepository(cases: [..._seedCases]);
+      await pumpApp(tester, role: UserRole.client, language: 'en', repo: repo);
+      final container = ProviderScope.containerOf(
+        tester.element(find.byType(AinSohayApp)),
+      );
+      container
+          .read(routerProvider)
+          .go('/advocates?requestCaseId=mock-case-1&type=family');
+      await tester.pumpAndSettle();
+      expect(find.text('Karim Rahman'), findsOneWidget);
+      expect(find.text('Nasrin Akter'), findsNothing);
+      await tester.tap(find.text('Filters'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Clear filters'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Apply filters'));
+      await tester.pumpAndSettle();
+      expect(find.text('Karim Rahman'), findsOneWidget);
+      expect(find.text('Nasrin Akter'), findsNothing);
+    },
+  );
+
   setUp(() {
     TestWidgetsFlutterBinding.ensureInitialized()
         .platformDispatcher
@@ -272,9 +297,19 @@ void main() {
       await pumpApp(
         tester,
         role: UserRole.client,
-        repo: MockAdvocateDiscoveryRepository(cases: _seedCases),
+        repo: MockAdvocateDiscoveryRepository(
+          cases: [
+            ..._seedCases,
+            const ClientCaseBrief(
+              id: 'different-type',
+              caseType: 'family',
+              caseNumber: 'FAMILY-1',
+            ),
+          ],
+        ),
       );
       await openSheet(tester);
+      expect(find.text('FAMILY-1'), findsNothing);
 
       await tester.tap(find.text('GR-124/2026'));
       await tester.pumpAndSettle();

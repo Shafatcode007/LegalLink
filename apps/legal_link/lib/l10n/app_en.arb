@@ -1,4 +1,5 @@
 {
+  "advocateSpecialtyMismatch": "This advocate does not specialize in the selected case category.",
   "adminOngoingCases": "Ongoing cases",
   "adminCasesDescription": "See case progress and assigned advocates.",
   "adminCaseNew": "Created",

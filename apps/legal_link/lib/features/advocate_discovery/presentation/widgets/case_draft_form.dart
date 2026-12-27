@@ -17,6 +17,7 @@ class CaseDraftForm extends StatefulWidget {
     this.initialCaseType,
     this.initialDistrict,
     this.initialCourt,
+    this.allowedCaseTypes,
     super.key,
   });
 
@@ -25,6 +26,7 @@ class CaseDraftForm extends StatefulWidget {
   final String? initialCaseType;
   final String? initialDistrict;
   final String? initialCourt;
+  final Iterable<String>? allowedCaseTypes;
 
   @override
   State<CaseDraftForm> createState() => CaseDraftFormState();
@@ -107,7 +109,9 @@ class CaseDraftFormState extends State<CaseDraftForm> {
           spacing: 8,
           runSpacing: 8,
           children: [
-            for (final type in caseTypeWireValues)
+            for (final type in caseTypeWireValues.where(
+              (type) => widget.allowedCaseTypes?.contains(type) ?? true,
+            ))
               ChoiceChip(
                 label: Text(caseTypeLabel(type, l10n)),
                 selected: _caseType == type,

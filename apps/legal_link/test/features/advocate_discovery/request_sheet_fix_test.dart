@@ -422,12 +422,17 @@ void main() {
       },
     );
 
+    const matchingCases = [
+      ClientCaseBrief(id: 'bail-case', caseType: 'bail'),
+      ClientCaseBrief(id: 'criminal-case', caseType: 'criminal'),
+    ];
+
     testWidgets('disabled send explains itself on both tabs (bn), hint in en', (
       tester,
     ) async {
       final container = await pumpClientApp(
         tester,
-        repo: MockAdvocateDiscoveryRepository(), // default seed: 2 cases
+        repo: MockAdvocateDiscoveryRepository(cases: matchingCases),
       );
       container.read(routerProvider).go('/advocates/mock-adv-1');
       await tester.pumpAndSettle();
@@ -450,7 +455,7 @@ void main() {
     testWidgets('english rendering smoke for the new hints', (tester) async {
       final container = await pumpClientApp(
         tester,
-        repo: MockAdvocateDiscoveryRepository(),
+        repo: MockAdvocateDiscoveryRepository(cases: matchingCases),
         language: 'en',
       );
       container.read(routerProvider).go('/advocates/mock-adv-1');

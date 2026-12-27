@@ -68,7 +68,7 @@ class _RequestAdvocateSheetState extends ConsumerState<RequestAdvocateSheet> {
     final draft = _draft;
     return draft != null &&
         draft.validationError() == null &&
-        draft.caseType.isNotEmpty;
+        widget.advocate.specializations.contains(draft.caseType);
   }
 
   @override
@@ -77,9 +77,13 @@ class _RequestAdvocateSheetState extends ConsumerState<RequestAdvocateSheet> {
     final casesAsync = ref.watch(unassignedClientCasesProvider);
     final available = casesAsync.value ?? const <ClientCaseBrief>[];
     final caseId = widget.preselectedCaseId;
-    final list = caseId == null
-        ? available
-        : available.where((item) => item.id == caseId).toList();
+    final list = available
+        .where(
+          (item) =>
+              (caseId == null || item.id == caseId) &&
+              widget.advocate.specializations.contains(item.caseType),
+        )
+        .toList();
     final selected = _resolveSelection(list);
     return DraggableScrollableSheet(
       initialChildSize: 0.85,
@@ -117,6 +121,7 @@ class _RequestAdvocateSheetState extends ConsumerState<RequestAdvocateSheet> {
           _existingCases(l10n, casesAsync, list, selected)
         else
           CaseDraftForm(
+            allowedCaseTypes: widget.advocate.specializations,
             onDraftChange: (draft) {
               setState(() => _draft = draft);
             },
@@ -206,7 +211,15 @@ class _RequestAdvocateSheetState extends ConsumerState<RequestAdvocateSheet> {
       // A failed query is NEVER rendered as "no open cases" — show the
       // mapped cause plus an explicit retry that re-runs the provider.
       error: (e, _) => _queryError(l10n, e),
-      data: (_) {
+      data: (available) {
+        if (list.isEmpty &&
+            available.any(
+              (item) =>
+                  widget.preselectedCaseId == null ||
+                  item.id == widget.preselectedCaseId,
+            )) {
+          return _inlineText(l10n.advocateSpecialtyMismatch);
+        }
         if (list.isEmpty) {
           return widget.preselectedCaseId == null
               ? _emptyExisting(l10n)
@@ -407,7 +420,11 @@ class _RequestAdvocateSheetState extends ConsumerState<RequestAdvocateSheet> {
           message == describeFailure(StateError('not_verified_advocate'));
       setState(() {
         _submitting = false;
-        _error = unverified ? l10n.advocateNotFound : message;
+        _error = unverified
+            ? l10n.advocateNotFound
+            : message == 'advocate_specialty_mismatch'
+            ? l10n.advocateSpecialtyMismatch
+            : message;
       });
       if (unverified) _dropStaleAdvocate();
     }

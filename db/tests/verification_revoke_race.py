@@ -56,8 +56,8 @@ def fixture():
           insert into profiles (id, role, phone, language) values ('{actor}', '{role}', '{phone}', 'bn');
         """)
     query(f"""
-      insert into advocates (profile_id, bar_council_no, verification, districts)
-      values ('{advocate}', 'revoke-{advocate}', 'verified', array['Dhaka']);
+      insert into advocates (profile_id, bar_council_no, verification, districts, specializations)
+      values ('{advocate}', 'revoke-{advocate}', 'verified', array['Dhaka'], array['bail']);
       insert into sos_requests (id, client_id, thana, district, contact_phone)
       values ('{sos}', '{client}', 'Thana', 'Dhaka', '+8801800000000');
       insert into cases (id, client_id, case_type, state) values ('{case}', '{client}', 'bail', 'created');

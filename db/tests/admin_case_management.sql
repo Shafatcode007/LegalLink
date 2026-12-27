@@ -3,7 +3,7 @@ begin;
 insert into public.cases (id, client_id, advocate_id, case_type, state)
 values ('e9111111-1111-1111-1111-111111111001',
         '11111111-1111-1111-1111-111111111101',
-        '11111111-1111-1111-1111-111111111201', 'family', 'active');
+        '11111111-1111-1111-1111-111111111201', 'bail', 'active');
 
 insert into public.advocate_requests (case_id, client_id, advocate_id)
 values ('e9111111-1111-1111-1111-111111111001',

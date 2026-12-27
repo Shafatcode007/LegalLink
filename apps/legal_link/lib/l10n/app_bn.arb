@@ -1,4 +1,5 @@
 {
+  "advocateSpecialtyMismatch": "এই আইনজীবীর বিশেষত্বের সঙ্গে নির্বাচিত মামলার ধরন মেলে না।",
   "adminOngoingCases": "চলমান মামলা",
   "adminCasesDescription": "মামলার অগ্রগতি ও নিযুক্ত আইনজীবী দেখুন।",
   "adminCaseNew": "তৈরি হয়েছে",
