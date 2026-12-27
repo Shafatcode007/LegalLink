@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../features/admin/presentation/screens/admin_cases_screen.dart';
 import '../features/admin/presentation/screens/admin_directory.dart';
 import '../features/admin/presentation/screens/workspace_notices.dart';
 import '../features/admin/presentation/screens/admin_verification_queue_screen.dart';
@@ -312,6 +313,10 @@ RouteBase _caseFilesRoute() => WorkspaceRoute(
 );
 
 List<RouteBase> _adminWorkspaceRoutes() => [
+  WorkspaceRoute(
+    path: '/admin/cases',
+    builder: (_, _) => const AdminCasesScreen(),
+  ),
   WorkspaceRoute(
     path: '/admin/clients',
     builder: (_, _) => const AdminDirectory(advocates: false),

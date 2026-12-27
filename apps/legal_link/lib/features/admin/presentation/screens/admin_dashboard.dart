@@ -32,6 +32,13 @@ class AdminDashboard extends ConsumerWidget {
               const SizedBox(height: 18),
               _verification(context, ref, l, pending),
               const SizedBox(height: 24),
+              DashboardAction(
+                icon: Icons.folder_open_outlined,
+                title: l.adminOngoingCases,
+                description: l.adminCasesDescription,
+                onTap: () => context.push('/admin/cases'),
+              ),
+              const SizedBox(height: 24),
               _directories(context, l),
               const SizedBox(height: 24),
               _notices(context, l, workspace),

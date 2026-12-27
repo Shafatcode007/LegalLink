@@ -24,6 +24,22 @@ typedef DirectoryProfile = ({
   String? email,
   String language,
   DateTime createdAt,
+  bool deactivated,
+});
+
+enum AdminCaseState { created, active, closed, archived }
+
+typedef AdminCase = ({
+  String id,
+  String? number,
+  String type,
+  String? court,
+  AdminCaseState state,
+  DateTime updatedAt,
+  DateTime? nextHearing,
+  String? client,
+  String? advocate,
+  bool assigned,
 });
 
 class WorkspaceNotice {
@@ -63,6 +79,9 @@ abstract interface class AdminWorkspace {
     required String? verification,
     required int page,
   });
+  Future<List<AdminCase>> cases(int page);
+  Future<void> archiveCase(String id);
+  Future<void> deactivateAccount(String id);
   Future<DirectoryProfile?> directoryProfile(String profileId);
   Future<AdvocateContact?> advocateContact(String advocateId);
   Future<int> pendingCount();

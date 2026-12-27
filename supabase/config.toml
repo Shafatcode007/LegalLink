@@ -415,3 +415,7 @@ enabled = true
 # format_options = "{\"keywordCase\":\"upper\",\"indent\":2,\"maxWidth\":180,\"commaStyle\":\"trailing\"}"
 # The phone-OTP / TextBee Edge Functions (send-sms, send-otp, verify-otp) were
 # removed for W5 (Email/Password + Google OAuth). Their config blocks are gone.
+
+[functions.admin-deactivate-account]
+# The function verifies the signed token through Supabase Auth before any mutation.
+verify_jwt = false
