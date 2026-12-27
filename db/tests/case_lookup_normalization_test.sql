@@ -1,5 +1,5 @@
 -- db/tests/case_lookup_normalization_test.sql
--- Covers 20261226000012 and seeds/public_case_records_demo_seed.sql.
+-- Covers 20261226000013 and seeds/public_case_records_demo_seed.sql.
 -- Needs db/seed.sql loaded. Everything rolls back; safe to run twice:
 --   psql -v ON_ERROR_STOP=1 "$PG_URL" -f db/tests/case_lookup_normalization_test.sql
 begin;

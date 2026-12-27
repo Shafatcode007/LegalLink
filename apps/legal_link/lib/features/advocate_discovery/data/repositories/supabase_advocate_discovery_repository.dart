@@ -8,12 +8,14 @@ import '../../domain/entities/advocate_search_filter.dart';
 import '../../domain/entities/case_lookup.dart';
 import '../../domain/entities/client_case.dart';
 import '../../domain/entities/legal_statute.dart';
+import '../../domain/entities/offence.dart';
 import '../../domain/entities/public_advocate.dart';
 import '../../domain/repositories/advocate_discovery_repository.dart';
 import '../models/advocate_request_dto.dart';
 import '../models/case_lookup_dto.dart';
 import '../models/client_case_dto.dart';
 import '../models/legal_statute_dto.dart';
+import '../models/offence_dto.dart';
 import '../models/public_advocate_dto.dart';
 import '../sources/advocate_discovery_cache.dart';
 
@@ -382,6 +384,39 @@ class SupabaseAdvocateDiscoveryRepository
     }
   }
 
+  @override
+  Future<OffenceGuide> getOffenceGuide({
+    String? caseType,
+    String? caseId,
+  }) async => offenceGuideFromJson(
+    Map<String, dynamic>.from(
+      await _rpc('get_offence_guide', {
+        'p_case_type': caseType,
+        'p_case_id': caseId,
+      }) as Map,
+    ),
+  );
+
+  @override
+  Future<void> setCaseOffence({required String caseId, String? offenceId}) =>
+      _rpc('set_case_offence', {
+        'p_case_id': caseId,
+        'p_offence_id': offenceId,
+      });
+
+  Future<Object?> _rpc(String fn, Map<String, dynamic> params) async {
+    if (_uid.isEmpty) throw StateError('session_required');
+    try {
+      return await _client
+          .rpc<Object?>(fn, params: params)
+          .timeout(const Duration(seconds: 12));
+    } on PostgrestException catch (e) {
+      throw StateError(mapPostgrestError(e));
+    } on Exception {
+      throw StateError(offlineMessage);
+    }
+  }
+
   Future<AdvocateRequest> _rpcRequest(
     String fn,
     Map<String, dynamic> params,
@@ -411,6 +446,8 @@ class SupabaseAdvocateDiscoveryRepository
     ),
     ('case_already_assigned', 'এই মামলায় ইতিমধ্যে আইনজীবী নির্ধারিত হয়েছে।'),
     ('case_not_open', 'এই মামলাটি এখন অনুরোধের জন্য খোলা নেই।'),
+    ('case_closed', 'মামলাটি বন্ধ — আইনের ধারা আর পরিবর্তন করা যাবে না।'),
+    ('offence_not_found', 'এই আইনের ধারাটি আর পাওয়া যাচ্ছে না।'),
     ('case_not_found', 'মামলাটি পাওয়া যায়নি — এটি আপনার মামলা নয়।'),
     ('request_not_pending', 'অনুরোধটি আর অপেক্ষমাণ নেই।'),
     (

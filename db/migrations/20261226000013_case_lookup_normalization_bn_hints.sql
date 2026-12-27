@@ -1,4 +1,4 @@
--- db/migrations/20261226000012_case_lookup_normalization_bn_hints.sql
+-- db/migrations/20261226000013_case_lookup_normalization_bn_hints.sql
 -- Case lookup input tolerance (additive). Signatures, grants, JSON shape and
 -- the three-tier order from 20261225000004 are unchanged.
 --

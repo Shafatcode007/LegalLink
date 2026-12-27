@@ -6,6 +6,7 @@ import '../../domain/entities/advocate_search_filter.dart';
 import '../../domain/entities/case_lookup.dart';
 import '../../domain/entities/client_case.dart';
 import '../../domain/entities/legal_statute.dart';
+import '../../domain/entities/offence.dart';
 import '../../domain/entities/public_advocate.dart';
 import '../../domain/repositories/advocate_discovery_repository.dart';
 import '../../domain/use_cases/cancel_advocate_request.dart';
@@ -225,3 +226,12 @@ final statutesForCaseTypeProvider = FutureProvider.autoDispose
     .family<List<LegalStatuteRef>, String>((ref, caseType) async {
       return ref.watch(getStatutesForCaseTypeProvider)(caseType);
     });
+
+/// Offence descriptions and punishments for a case type, plus the section
+/// recorded for a case. A null case type loads every offence.
+final offenceGuideProvider = FutureProvider.autoDispose
+    .family<OffenceGuide, ({String? caseType, String? caseId})>(
+      (ref, key) => ref
+          .watch(advocateDiscoveryRepositoryProvider)
+          .getOffenceGuide(caseType: key.caseType, caseId: key.caseId),
+    );

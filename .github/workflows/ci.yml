@@ -105,6 +105,8 @@ jobs:
             psql -v ON_ERROR_STOP=1 "$PG_URL" -f db/tests/admin_directory_profile.sql
             psql -v ON_ERROR_STOP=1 "$PG_URL" -f db/tests/admin_case_management.sql
             psql -v ON_ERROR_STOP=1 "$PG_URL" -f db/tests/case_specialty.sql
+            psql -v ON_ERROR_STOP=1 "$PG_URL" -f db/tests/case_lookup_normalization_test.sql
+            psql -v ON_ERROR_STOP=1 "$PG_URL" -f db/tests/case_offence_guide_test.sql
             psql -v ON_ERROR_STOP=1 "$PG_URL" -f db/tests/case_messages.sql
             psql -v ON_ERROR_STOP=1 "$PG_URL" -f db/tests/case_shared_files.sql
             psql -v ON_ERROR_STOP=1 "$PG_URL" -f db/tests/login_emails.sql

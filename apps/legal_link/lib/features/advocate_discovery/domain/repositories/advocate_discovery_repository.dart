@@ -5,6 +5,7 @@ import '../entities/advocate_search_filter.dart';
 import '../entities/case_lookup.dart';
 import '../entities/client_case.dart';
 import '../entities/legal_statute.dart';
+import '../entities/offence.dart';
 import '../entities/public_advocate.dart';
 
 /// Pure Dart repository interface for the client Find Advocate +
@@ -74,6 +75,13 @@ abstract class AdvocateDiscoveryRepository {
     String caseType, {
     int limit = 4,
   });
+
+  /// `get_offence_guide` RPC — the section recorded for [caseId] plus common
+  /// offences for [caseType] (every offence when null).
+  Future<OffenceGuide> getOffenceGuide({String? caseType, String? caseId});
+
+  /// `set_case_offence` RPC — records the case's law section; null clears it.
+  Future<void> setCaseOffence({required String caseId, String? offenceId});
 }
 
 final advocateDiscoveryRepositoryProvider =
