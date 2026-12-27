@@ -6,8 +6,10 @@ import '../../domain/entities/advocate_search_filter.dart';
 import '../../domain/entities/case_lookup.dart';
 import '../../domain/entities/client_case.dart';
 import '../../domain/entities/legal_statute.dart';
+import '../../domain/entities/offence.dart';
 import '../../domain/entities/public_advocate.dart';
 import '../../domain/repositories/advocate_discovery_repository.dart';
+import 'mock_offences.dart';
 
 /// In-memory repository for demo mode (`USE_SUPABASE_AUTH=false`) and
 /// widget tests. Mirrors the seeded directory shape (verified advocates
@@ -672,6 +674,33 @@ class MockAdvocateDiscoveryRepository implements AdvocateDiscoveryRepository {
     await Future<void>.delayed(Duration.zero);
     final laws = _statuteCatalog[caseType] ?? const <LegalStatuteRef>[];
     return laws.take(limit.clamp(1, 15)).toList();
+  }
+
+  /// Recorded law sections by case id.
+  final Map<String, String> caseOffences = {};
+
+  @override
+  Future<OffenceGuide> getOffenceGuide({
+    String? caseType,
+    String? caseId,
+  }) async => OffenceGuide(
+    known: mockOffences.where((o) => o.id == caseOffences[caseId]).firstOrNull,
+    possible: [
+      for (final o in mockOffences)
+        if (caseType == null || o.caseType == caseType) o,
+    ],
+  );
+
+  @override
+  Future<void> setCaseOffence({
+    required String caseId,
+    String? offenceId,
+  }) async {
+    if (offenceId == null) {
+      caseOffences.remove(caseId);
+    } else {
+      caseOffences[caseId] = offenceId;
+    }
   }
 
   static String? _blankToNull(String? value) {

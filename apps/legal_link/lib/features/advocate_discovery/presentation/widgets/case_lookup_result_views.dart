@@ -11,6 +11,7 @@ import '../providers/advocate_discovery_providers.dart';
 import 'advocate_card.dart' show formatFeeRange;
 import 'applicable_laws_section.dart';
 import 'case_type_labels.dart';
+import 'offence_guide_section.dart';
 
 /// Result views for /cases/lookup (three tiers + error state). Every
 /// surface here is honest about provenance: public snapshots always carry
@@ -106,6 +107,7 @@ class OwnCaseResultView extends StatelessWidget {
                 l10n.statusLabelTitle,
                 caseStateLabel(result.ownCaseState!, l10n),
               ),
+            _offenceSection(),
             ApplicableLawsSection(caseType: result.ownCaseType, topSpacing: 16),
             const SizedBox(height: 16),
             AppButton.primary(
@@ -119,6 +121,12 @@ class OwnCaseResultView extends StatelessWidget {
       ),
     );
   }
+
+  Widget _offenceSection() => OffenceGuideSection(
+    caseType: result.ownCaseType,
+    caseId: result.ownCaseId,
+    canEdit: !const {'closed', 'archived'}.contains(result.ownCaseState),
+  );
 
   Widget _metaRow(String label, String value) => Padding(
     padding: const EdgeInsets.only(bottom: 6),
@@ -171,6 +179,7 @@ class PublicRecordResultView extends StatelessWidget {
             onAdd: () => onAdd(record),
             isAdding: addingRecordId == record.id,
           ),
+        OffenceGuideSection(caseType: first.caseType),
         ApplicableLawsSection(caseType: first.caseType, topSpacing: 16),
         _MatchedSpecialistsSection(
           filter: AdvocateSearchFilter(
@@ -434,6 +443,7 @@ class _NotFoundResultViewState extends State<NotFoundResultView> {
             ..._introBlock(l10n),
             // Tier 3 shows statutes ONLY when the RPC returned a prefix
             // hint (the section self-hides on a null suggested type).
+            OffenceGuideSection(caseType: widget.result.suggestedCaseType),
             ApplicableLawsSection(
               caseType: widget.result.suggestedCaseType,
               topSpacing: 16,
